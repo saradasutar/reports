@@ -9,7 +9,7 @@ let currentNav=null,resizeObserver=null,observedTabs=null,scheduled=false;
 function syncTabHeight(){
  const tabs=document.querySelector('#app .entry-main-tabs, #app .tabs');
  if(tabs&&tabs!==observedTabs){resizeObserver?.disconnect();observedTabs=tabs;if(typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(syncTabHeight);resizeObserver.observe(tabs);}}
- const h=tabs?.getBoundingClientRect().height||0;document.documentElement.style.setProperty('--v18-tabs-height',Math.ceil(h)+'px');
+ const h=Math.ceil(tabs?.getBoundingClientRect().height||0)+'px';if(document.documentElement.style.getPropertyValue('--v18-tabs-height')!==h)document.documentElement.style.setProperty('--v18-tabs-height',h);
 }
 function refreshAnnexures(){
  const host=document.getElementById('allAnnexures');
@@ -35,12 +35,33 @@ function refreshAnnexures(){
 }
 function annotate(states){const host=document.getElementById('allAnnexures');if(!host)return;ids.forEach(a=>{const el=host.querySelector('[data-shared-annexure="'+a+'"]');if(el&&states[a])el.dataset.v18State=String(states[a]);});refreshAnnexures();}
 function enhance(){
- syncTabHeight();const host=document.getElementById('allAnnexures');
+ updateConnection();syncTabHeight();const host=document.getElementById('allAnnexures');
  if(currentNav&&(!host||!host.querySelector('[data-shared-annexure]'))){currentNav.remove();currentNav=null;}
  const tab=document.querySelector('#app .entry-main-tabs, #app .tabs');
  tab?.querySelectorAll('.tab,.entry-main-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));
 }
+
+/* V18.5 — connection and unsaved-state indicator. No office data is persisted locally. */
+let saveMonitor=null,connectionBar=null;
+function updateConnection(){
+ if(!connectionBar)return;const online=navigator.onLine!==false;
+ const state=saveMonitor?.snapshot?.()||{},pending=Number(state.pending)||0,busy=!!state.busy,failed=Number(state.failed)||0;
+ const status=connectionBar.querySelector('[data-v185-status]'),retry=connectionBar.querySelector('button');
+ const message=(!online?'Offline — keep this tab open':failed?'Connection or save needs attention':busy?'Saving / processing…':pending?'Unsaved changes — save before leaving':'Network available')+(pending?' · '+pending+' annexure(s) pending':'');
+ if(status.textContent!==message)status.textContent=message;
+ connectionBar.dataset.state=!online||failed?'warning':busy||pending?'busy':'normal';
+ retry.hidden=!pending||!saveMonitor?.retry;retry.disabled=!online||busy;
+}
+function registerSaveMonitor(cfg){saveMonitor=cfg;updateConnection();}
+function bootConnection(){
+ if(connectionBar)return;connectionBar=make('div','v185-connection');const status=make('span','','');status.dataset.v185Status='1';status.setAttribute('role','status');status.setAttribute('aria-live','polite');const retry=make('button','v185-retry','Retry pending saves');retry.type='button';retry.hidden=true;
+ retry.onclick=async()=>{retry.disabled=true;try{await saveMonitor?.retry?.();}finally{updateConnection();}};
+ connectionBar.append(status,retry);const header=document.querySelector('body>header');if(header)header.after(connectionBar);else document.body.prepend(connectionBar);
+ window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateConnection();});updateConnection();
+}
+
 function boot(){
+ bootConnection();
  const head=document.querySelector('body>header .top-inner,body>header .head');
  if(head&&!head.querySelector('.v18-header-tools')){
   const tools=make('div','v18-header-tools'),clock=make('span','v18-clock'),toggle=make('button','','Compact view');toggle.type='button';
@@ -53,6 +74,6 @@ function boot(){
  const app=document.getElementById('app');if(app){new MutationObserver(records=>{if(!records.some(r=>r.type==='childList'||r.attributeName==='class'))return;if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;enhance();});}).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
  enhance();
 }
-globalThis.ADGBReportingV18={annotate,refreshAnnexures};
+globalThis.ADGBReportingV18={annotate,refreshAnnexures,registerSaveMonitor,updateConnection};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
