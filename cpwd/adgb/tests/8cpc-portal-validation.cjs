@@ -58,7 +58,7 @@ for (const source of adminScript) new Function(source);
 assert.match(admin, /const chunks=\[fs\.slice\(0,9\),fs\.slice\(9,18\)\]/, 'Annexure N must print official 9 + 9 data-column pages.');
 assert(admin.includes('Annexure Q — Karnataka'), 'Authenticated print must use Karnataka-only Annexure Q.');
 assert(admin.includes('Karnataka Mysuru (44)') && admin.includes('Karnataka (Sum of Column (44) to (49)) (50)'), 'Official Karnataka column numbers must be retained.');
-assert.match(admin, /No\. of Employee ≥30 Years\\' Qualifying Service \(11\)/, 'Annexure R must include the inclusive 30-years-or-more threshold.');
+assert.match(admin, /No\. of Employees ≥30 Years\\' Qualifying Service \(11\)/, 'Annexure R must include the inclusive 30-years-or-more threshold.');
 assert(shared.includes('<th>HRA-X cities</th>'), 'Annexure P must retain the official first-column heading.');
 assert(admin.includes("['payLevel','city5_position','city5_hra']"), 'Annexure P must retain the pay-level key and only Bengaluru count fields.');
 assert.match(admin, /Person in Position in Bengaluru \(11\)/, 'Annexure P must preserve official Bengaluru column 11.');
@@ -71,7 +71,7 @@ assert.match(shared, /adgbCityPatterns\[name\.toLowerCase\(\)\]\?\.test\(v\)/, '
 assert.match(shared, /mangalore:\/mangalore\|mangaluru\/i/, 'Annexure Q must recognise Mangalore and Mangaluru.');
 assert.match(shared, /kalaburgi:\/kalaburgi\|kalaburagi\|gulbarga\/i/, 'Annexure Q must recognise Kalaburgi variants.');
 assert.match(shared, /Annexure Q \(cont\.\)/, 'Shared Annexure Q must retain the continuation sheet.');
-assert.match(shared, /No\. of Employee ≥30 Years\\' Qualifying Service \(11\)/, 'Shared Annexure R must use the official inclusive 30-years-or-more threshold.');
+assert.match(shared, /No\. of Employees ≥30 Years\\' Qualifying Service \(11\)/, 'Shared Annexure R must use the official inclusive 30-years-or-more threshold.');
 
 
 assert.match(admin, /function xlsxZipStore\(files\)/, 'The Excel export must package a genuine Open XML ZIP workbook.');
