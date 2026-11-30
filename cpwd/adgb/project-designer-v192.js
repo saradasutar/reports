@@ -1,0 +1,19 @@
+
+(function(global){
+'use strict';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function groups(fields){const map=new Map();for(const f of fields||[]){const name=String(f.group||'General information').trim()||'General information';if(!map.has(name))map.set(name,[]);map.get(name).push(f);}return [...map.entries()];}
+function render(fields,attribute,prefix,preview=false){
+ if(!['data-key','data-dyn'].includes(attribute))throw Error('Invalid field attribute');
+ return groups(fields).map(([name,fs])=>'<section class="v192-group"><h4>'+esc(name)+'</h4><div class="v192-fields">'+fs.map((f,i)=>{const id=prefix+'-'+f.key,attr=' id="'+esc(id)+'" '+attribute+'="'+esc(f.key)+'"'+(preview?' disabled':'')+(f.help?' aria-describedby="'+esc(id+'-help')+'"':'');let input=f.type==='select'?'<select'+attr+'><option value="">Select…</option>'+(f.options||[]).map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select>':f.type==='textarea'?'<textarea'+attr+' rows="3"></textarea>':'<input'+attr+' type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" '+(f.type==='number'?'min="0" step="any"':'')+'>';return '<div class="v192-field"><label for="'+esc(id)+'">'+esc(f.label)+(f.required?' *':'')+'</label>'+input+(f.help?'<small id="'+esc(id+'-help')+'">'+esc(f.help)+'</small>':'')+'</div>';}).join('')+'</div></section>').join('');
+}
+const field=(key,label,type,group,required=true,options=[],help='')=>({key,label,type,group,required,options,help});
+const templates=[
+ {id:'establishment',title:'Staff strength and vacancies',fields:[field('cadre','Cadre / designation','text','Post details'),field('pay_level','Pay level','text','Post details'),field('sanctioned','Sanctioned posts','number','Strength'),field('in_position','Persons in position','number','Strength'),field('vacant','Vacancies','number','Strength'),field('as_on','Position as on','date','Reporting period'),field('remarks','Remarks','textarea','Reporting period',false)]},
+ {id:'works',title:'Works progress report',fields:[field('work_name','Name of work','text','Work details'),field('work_id','Work reference','text','Work details',false),field('estimated_cost','Estimated cost (₹)','number','Financial progress'),field('expenditure','Expenditure to date (₹)','number','Financial progress'),field('physical_progress','Physical progress (%)','number','Physical progress',true,[],'Enter a percentage from 0 to 100.'),field('target_date','Target completion date','date','Physical progress',false),field('stage','Current stage','select','Physical progress',true,['Not started','In progress','Completed','On hold']),field('remarks','Remarks','textarea','Physical progress',false)]},
+ {id:'budget',title:'Budget and expenditure return',fields:[field('head','Head of account','text','Budget head'),field('period','Reporting period','text','Budget head'),field('allocation','Allocation (₹)','number','Financial figures'),field('expenditure','Expenditure (₹)','number','Financial figures'),field('balance','Balance (₹)','number','Financial figures'),field('remarks','Remarks','textarea','Financial figures',false)]},
+ {id:'assets',title:'Assets and inventory register',fields:[field('asset_name','Asset / equipment name','text','Identification'),field('asset_ref','Asset reference','text','Identification',false),field('quantity','Quantity','number','Inventory'),field('location','Location','text','Inventory'),field('condition','Condition','select','Inventory',true,['Good','Needs repair','Unserviceable']),field('remarks','Remarks','textarea','Inventory',false)]},
+ {id:'custom',title:'Custom information return',fields:[field('subject','Subject / item','text','General information'),field('details','Information required','textarea','General information')]}
+];
+global.ADGBProjectDesigner={groups,render,templates};
+})(typeof window!=='undefined'?window:globalThis);
