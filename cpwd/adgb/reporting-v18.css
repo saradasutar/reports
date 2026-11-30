@@ -66,6 +66,13 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 #app .v18-progress-table .tag{display:inline-block;min-width:48px;text-align:center;border-radius:4px;font-size:11px!important}
 #app .v18-progress-table td:first-child{font-weight:650;white-space:normal}
 #app .v18-progress-table{min-width:850px}
+#app .v18-cell-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:5px;padding:3px;background:transparent;font:inherit;color:inherit;cursor:pointer;min-height:32px}
+#app .v18-cell-link:hover{border-color:#99b8cf;background:#edf4f9}
+#app .v18-cell-link:focus-visible{outline:2px solid #1765a5!important;outline-offset:2px!important}
+#app .v18-progress-table .tag.nil,#app .v18-progress-table .tag.submitted{background:#e7f4ed!important;color:#176c4c!important}
+#app .v18-progress-table .tag.pending{background:#edf1f5!important;color:#506579!important}
+#app .v18-progress-table .tag.unknown{background:#edf1f5!important;color:#506579!important}
+#app .v18-progress-table .tag.reopened,#app .v18-progress-table .tag.conflict{background:#fce9e9!important;color:#a32626!important}
 @media(max-width:720px){
  #app .tabs,#app .entry-main-tabs{gap:5px!important;padding:6px 0!important}
  #app .tab,#app .entry-main-tab{font-size:12px!important;padding:7px 9px!important;min-height:44px!important;flex:1 1 auto!important}
