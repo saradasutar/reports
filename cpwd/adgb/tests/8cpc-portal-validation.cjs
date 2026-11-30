@@ -396,3 +396,20 @@ assert.equal(grid181.planBlock(fakeGrid,0,0,[['0']])[0].value,'0');
 assert.match(sharedHtml,/reporting-grid-v181\.js/);
 assert.match(admin,/reporting-grid-v181\.js/);
 console.log('V18.1 numeric grid validation passed.');
+
+
+/* V18.2 — mutually exclusive formal status counts and attention filters. */
+const summary182=workflowUI.progressSummary([{id:'A',name:'Office A',status:'PENDING',submitted:1,total:4,units:[
+ {name:'A1',status:'SUBMITTED',annexures:[],eventId:'e'},
+ {name:'A2',status:'PENDING',annexures:[{id:'N',status:'DRAFT'}]},
+ {name:'A3',status:'PENDING',annexures:[]},
+ {name:'A4',status:'REOPENED',annexures:[{id:'Q',status:'REOPENED'}]}
+]}]);
+assert.deepEqual([summary182.total,summary182.SUBMITTED,summary182.DRAFT,summary182.PENDING,summary182.REVISION,summary182.percent],[4,1,1,1,1,25]);
+assert.equal(workflowUI.progressSummary([readyOffice]).mainAwaiting,1);
+assert.equal(workflowUI.progressSummary([{...readyOffice,orphans:[{unit:'old'}]}]).mainAwaiting,0);
+assert.deepEqual(workflowUI.missingAnnexures({annexures:[{id:'L',status:'NIL'},{id:'N',status:'DRAFT'},{id:'P',status:'CONFLICT'}]}),['O','P','Q','R']);
+assert.equal(workflowUI.progressSummary([]).percent,0);
+assert.match(shared,/CPCWorkflowUI\.bindProgressFilters\(host\)/);
+assert.match(admin,/canOpenUnit:\(p,u\)=>activeEntryAccess\(\)/);
+console.log('V18.2 completion dashboard regression checks passed.');
