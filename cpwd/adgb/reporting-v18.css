@@ -151,3 +151,15 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 @media(max-width:720px){#app .v183-tools label{min-width:100%}#app .v183-shortcuts button{flex:1 1 auto}#app .v183-explorer{padding:9px}}
 }
 @media print{.v183-explorer,.v183-shortcuts{display:none!important}}
+
+/* V18.4 — potential discrepancies, not certification */
+@media screen{
+#app .v184-quality{border:1px solid #d5e1ea;border-left:4px solid #b7791f;background:#fff;border-radius:8px;padding:12px;margin:14px 0;color:#29465f}
+#app .v184-quality summary{cursor:pointer;font-size:14px;color:#123451;padding:4px}
+#app .v184-quality p{font-size:12px;color:#52677b}
+#app .v184-quality table{min-width:740px}
+#app .v184-quality th{background:#123451;color:#fff;text-transform:none;letter-spacing:0}
+#app .v184-quality td{font-size:12px;vertical-align:middle}
+#app .v184-quality tbody tr:nth-child(even){background:#f5f8fb}
+}
+@media print{.v184-quality{display:none!important}}
