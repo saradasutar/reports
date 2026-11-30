@@ -25,6 +25,7 @@ jobs:
           CPC_XLSX_TEST_FILE: /tmp/cpc-export-test.xlsx
         run: |
           node --check reporting-grid-v181.js
+          node --check project-designer-v192.js
           node --check project-shared.js
           node --check reporting-v18.js
           node --check 8cpc-shared.js
