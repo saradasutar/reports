@@ -363,3 +363,20 @@ const expiry=new Date(Date.now()+86400000).toISOString(),linkRow={status:'ACTIVE
 assert(workflowUI.linkMatches(linkRow,{ok:true,kind:'ENTRY',parentOffice:{id:'CEB'},linkExpiresAt:new Date(expiry).getTime()}),'Restoration checks parent, kind and exact active expiry.');
 assert(!workflowUI.linkMatches(linkRow,{ok:true,kind:'MANAGE',parentOffice:{id:'CEB'},linkExpiresAt:new Date(expiry).getTime()}),'Management token cannot restore an entry link.');
 assert(!workflowUI.linkMatches({...linkRow,status:'REVOKED'},{ok:true,kind:'ENTRY',parentOffice:{id:'CEB'},linkExpiresAt:new Date(expiry).getTime()}),'Revoked links are never restored.');
+
+
+/* V18.0 presentation regression guards. No backend or official schema changes. */
+const presentation18=fs.readFileSync('reporting-v18.js','utf8');
+const theme18=fs.readFileSync('reporting-v18.css','utf8');
+assert.match(sharedHtml,/reporting-v18\.css/,'Shared workspace loads common design.');
+assert.match(admin,/reporting-v18\.css/,'Authenticated workspace loads common design.');
+assert.match(sharedHtml,/reporting-v18\.js/,'Shared workspace loads presentation helper.');
+assert.match(admin,/reporting-v18\.js/,'Authenticated workspace loads presentation helper.');
+assert.match(presentation18,/Asia\/Kolkata/,'Header clock is explicitly IST.');
+assert.match(presentation18,/adgb\.reporting\.density/,'Only presentation density preference is persisted by the helper.');
+assert.match(theme18,/@media screen/,'Visual overrides are scoped to screen.');
+assert.match(shared,/refreshV18AnnexureState\(\)/,'Shared navigator receives actual save state.');
+assert.match(shared,/data-staff-annexure/,'Regional progress links directly to source annexures.');
+assert.match(shared,/openUnit:ctx\.kind==='ENTRY'/,'Main-office progress can open source forms.');
+assert.match(presentation18,/aria-label/,'Annexure navigation has accessible labels.');
+console.log('V18.0 presentation regression checks passed.');
