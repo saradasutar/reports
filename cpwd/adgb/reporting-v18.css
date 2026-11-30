@@ -106,3 +106,27 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 #app .p-matrix-wrap table tbody th,#app .q-matrix-wrap table tbody th{position:sticky;left:0;z-index:1;background:#f1f5f8}
 }
 @media print{.v181-tools{display:none!important}}
+
+/* V18.2 — completion dashboard; preserve the existing official print layouts. */
+@media screen {
+#app .v182-overview{display:grid;gap:8px;margin:10px 0 14px}
+#app .v182-completion{background:#fff;border:1px solid #d5e1ea;border-left:4px solid #087e78;border-radius:8px;padding:12px 14px}
+#app .v182-completion>div{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#123451}
+#app .v182-completion>div>b{font-size:26px;color:#087e78;font-variant-numeric:tabular-nums}
+#app .v182-completion small{color:#52677b}
+#app .v182-counts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;margin:0!important}
+#app .v182-metric{font:inherit;cursor:pointer;color:#29465f;text-align:left;min-width:0!important;border-top:3px solid #8196aa!important}
+#app .v182-metric[data-progress-filter="SUBMITTED"]{border-top-color:#16835d!important}
+#app .v182-metric[data-progress-filter="DRAFT"]{border-top-color:#b7791f!important}
+#app .v182-metric[data-progress-filter="REVISION"]{border-top-color:#a32626!important}
+#app .v182-metric[aria-pressed="true"]{outline:2px solid #1765a5;outline-offset:1px;background:#edf4f9!important}
+#app .v182-meta,#app .v182-results{font-size:12px;color:#52677b;margin:5px 0}
+#app .v182-filters{display:flex;align-items:end;gap:10px;background:#f3f6fa;padding:10px;border-radius:7px}
+#app .v182-filters>label{display:grid;gap:4px;font-weight:650;font-size:12px;color:#29465f;flex:1;min-width:145px}
+#app .v182-filters input,#app .v182-filters select{width:100%;max-width:none!important;min-height:38px;border:1px solid #bdcedc;border-radius:6px;background:#fff;color:#21364a;padding:7px 9px;font:inherit}
+#app .v182-ready{display:inline-block;color:#176c4c;background:#e7f4ed;border:1px solid #bedbc9;padding:4px 8px;border-radius:5px;font-weight:650}
+#app [data-wf-unit][hidden],#app [data-wf-office][hidden]{display:none!important}
+#app .wf-table,#app .v18-progress-table{font-variant-numeric:tabular-nums}
+@media(max-width:760px){#app .v182-counts{grid-template-columns:repeat(2,minmax(0,1fr))}#app .v182-metric:last-child{grid-column:1/-1}#app .v182-filters>label{min-width:100%}}
+}
+@media print{.v182-filters,.v182-results{display:none!important}}
