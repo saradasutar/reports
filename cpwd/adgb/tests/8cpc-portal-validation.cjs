@@ -480,7 +480,7 @@ assert.match(admin,/post\('projectLinkIssue'/);
 assert.match(admin,/post\('projectLinkRevoke'/);
 assert.match(admin,/projectFeatures\.projectLinks/);
 assert.match(admin,/pfLinkTokens=new Map/);
-assert.match(projectHtml191,/project-shared\.js\?v=19\.3\.0/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.4\.0/);
 assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
 assert.match(projectShared191,/projectToken:token/);
 assert.match(projectShared191,/call\('projectLinkWorkspace'/);
@@ -516,3 +516,13 @@ assert.match(admin,/projectFeatures\.intelligentRules/);
 assert.match(admin,/ADGBProjectDesigner\.bindRules/);
 assert.match(projectShared191,/ADGBProjectDesigner\.applyRules/);
 console.log('V19.3 intelligent rule regression checks passed.');
+
+/* V19.4 project deadlines */
+const schedule194=fs.readFileSync('project-schedule-v194.js','utf8');
+assert.match(admin,/post\('projectScheduleSet'/);
+assert.match(admin,/post\('projectScheduleProgress'/);
+assert.match(admin,/expectedUpdatedAt:scheduleSnapshot\.schedule/);
+assert.match(projectShared191,/ADGBProjectSchedule\.render/);
+assert.match(schedule194,/BEGIN:VALARM/);
+assert.match(schedule194,/Copy reminder draft/);
+console.log('V19.4 schedule integration checks passed.');
