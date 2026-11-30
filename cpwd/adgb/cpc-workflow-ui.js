@@ -50,12 +50,12 @@ function parent(root,p,cfg){
 // The existing backend retains only one-way token hashes. Never manufacture a URL.
 const validLinkToken=t=>/^[a-f0-9]{50,80}$/i.test(String(t||''));
 function extractLinkToken(value){
- try{const url=new URL(String(value||'').trim());if(url.protocol!=='https:'||url.hostname!=='saradasutar.github.io'||!url.pathname.endsWith('/8cpc-shared.html'))return '';const token=url.searchParams.get('t');return validLinkToken(token)?token:'';}catch(e){return '';}
+ try{const url=new URL(String(value||'').trim());if(url.protocol!=='https:'||url.hostname!=='saradasutar.github.io')return '';if(['/reports/c/','/reports/c','/reports/c/index.html'].includes(url.pathname)){const compact=url.hash.slice(1);if(!/^[A-Za-z0-9_-]{43}$/.test(compact))return '';const bytes=atob(compact.replace(/-/g,'+').replace(/_/g,'/')+'=');const token=Array.from(bytes,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');return bytes.length===32&&linkUrl(token).endsWith('#'+compact)?token:'';}if(!url.pathname.endsWith('/8cpc-shared.html'))return '';const token=url.searchParams.get('t');return validLinkToken(token)?token:'';}catch(e){return '';}
 }
 function readLinkToken(id){try{const t=localStorage.getItem('adgb8cpcLink_'+id);return validLinkToken(t)?t:'';}catch(e){return '';}}
 function rememberLinkToken(id,token){if(!id||!validLinkToken(token))throw Error('Invalid link token.');try{localStorage.setItem('adgb8cpcLink_'+id,token);}catch(e){throw Error('This browser blocked local storage. Keep a secure copy of the original link.');}}
 function forgetLinkToken(id){try{localStorage.removeItem('adgb8cpcLink_'+id);}catch(e){}}
-function linkUrl(token){if(!validLinkToken(token))throw Error('The original link token is not available.');return 'https://saradasutar.github.io/reports/cpwd/adgb/8cpc-shared.html?t='+encodeURIComponent(token);}
+function linkUrl(token){if(!validLinkToken(token))throw Error('The original link token is not available.');if(/^[a-f0-9]{64}$/.test(token)){const bytes=token.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('');return 'https://saradasutar.github.io/reports/c/#'+btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}return 'https://saradasutar.github.io/reports/cpwd/adgb/8cpc-shared.html?t='+encodeURIComponent(token);}
 function linkMatches(row,reply){const expected=new Date(row?.expiresAt).getTime(),actual=new Date(reply?.linkExpiresAt).getTime();return row?.status==='ACTIVE'&&reply?.ok===true&&row.parentOfficeId===reply.parentOffice?.id&&row.type===reply.kind&&Number.isFinite(expected)&&expected>Date.now()&&expected===actual;}
 async function restoreLinkToken(row,verify){
  if(row?.status!=='ACTIVE')throw Error('Only an active link can be restored.');
