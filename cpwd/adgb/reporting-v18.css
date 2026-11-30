@@ -239,3 +239,20 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 @media(max-width:720px){#app #projectsPanel .v198-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app #projectsPanel .v198-nav button{min-height:44px;overflow-wrap:anywhere}#app #projectsPanel .v198-context{align-items:stretch;gap:8px}#app #projectsPanel .v198-context .control,#app #projectsPanel #pfContextSummary{flex-basis:100%}#app #projectsPanel .v198-context button{min-height:40px}}
 }
 @media print{.v198-nav,.v198-context,#pfCommandNotice{display:none!important}.v198-view[hidden]{display:none!important}}
+
+/* V20 — consolidated reporting operations */
+@media screen{
+#app .v20-ops{min-width:0;padding:12px;border:1px solid #c9dbe7;background:#fff;border-radius:8px}
+#app .v20-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0;border-bottom:1px solid #d5e1ea;padding-bottom:10px}
+#app .v20-nav button{font:600 13px "Segoe UI",Arial,sans-serif;background:#edf4f9;color:#123451;border:1px solid #b9cfdf;border-radius:6px;padding:9px 12px;cursor:pointer;min-height:40px}
+#app .v20-nav button[aria-pressed=true]{background:#1765a5;color:#fff;border-color:#1765a5}
+#app .v20-ops [data-pane][hidden]{display:none!important}
+#app .v20-ops [data-status]:not(:empty){background:#edf4f9;border-left:3px solid #1765a5;padding:10px;color:#123451;overflow-wrap:anywhere}
+#app .v20-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+#app .v20-grid label,#app .v20-ops label:has(textarea){display:grid;gap:5px;min-width:0;font-size:13px;font-weight:600;color:#29465f}
+#app .v20-ops input:not([type=checkbox]),#app .v20-ops select,#app .v20-ops textarea{width:100%;min-width:0;border:1px solid #b9cfdf;border-radius:6px;padding:9px;font:inherit}
+#app .v20-ops table{min-width:520px}#app .v20-ops td{overflow-wrap:anywhere;white-space:pre-wrap}
+#app .v20-ops details{background:#f3f6fa;margin:12px 0;padding:9px;border-radius:6px}
+@media(max-width:720px){#app .v20-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app .v20-nav button{min-height:44px;overflow-wrap:anywhere}#app .v20-grid{grid-template-columns:1fr}#app .v20-ops{padding:8px}}
+}
+@media print{.v20-ops{display:none!important}}
