@@ -462,3 +462,14 @@ assert.match(presentation18,/registerSaveMonitor/);
 assert.match(shared,/w\.uncertain&&!confirm/);
 assert.match(admin,/w\.uncertain&&!confirm/);
 console.log('V18.5 saving reliability and network safety regression guards passed.');
+
+/* V19.0 — catalogue and project context guards. */
+const catalogue19=fs.readFileSync('information-projects.html','utf8');
+assert.match(catalogue19,/post\('projectFormBootstrap'/);
+assert.match(catalogue19,/8cpc\.html\?view=projects&amp;project=/);
+assert.match(admin,/projectFeatures\.editableRecords/);
+assert.match(admin,/expectedUpdatedAt:new Date\(projectEdit\.updatedAt\)\.getTime\(\)/);
+assert.match(admin,/projectSelection\.project/);
+assert.match(admin,/projectDirty\|\|projectSaving/);
+assert.match(admin,/Recipient must sign in and have office access/);
+console.log('V19.0 project workspace regression checks passed.');
