@@ -480,7 +480,7 @@ assert.match(admin,/post\('projectLinkIssue'/);
 assert.match(admin,/post\('projectLinkRevoke'/);
 assert.match(admin,/projectFeatures\.projectLinks/);
 assert.match(admin,/pfLinkTokens=new Map/);
-assert.match(projectHtml191,/project-shared\.js\?v=19\.5\.0/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.8\.1/);
 assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
 assert.match(projectShared191,/projectToken:token/);
 assert.match(projectShared191,/call\('projectLinkWorkspace'/);
@@ -579,3 +579,8 @@ assert.match(admin,/setProjectCommandView\('designer'\)/);
 assert.match(admin,/setProjectCommandView\('entry'\)/);
 assert.match(admin,/admin\?\['overview','designer','links','entry','records','monitor','audit','system'\]:\['entry','records','monitor'\]/);
 console.log('V19.8 command centre navigation and project definition guards passed.');
+
+/* V19.8.1 stale shared-workspace isolation */
+assert.match(projectShared191,/ctx=null;compiled=null;\$\('workspace'\)\.hidden=true/);
+assert.match(projectShared191,/catch\(e\)\{ctx=null;\$\('workspace'\)\.hidden=true/);
+console.log('V19.8.1 revoked-refresh isolation guards passed.');
