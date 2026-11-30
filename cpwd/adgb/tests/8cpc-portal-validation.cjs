@@ -554,3 +554,14 @@ assert.match(auditCode196,/projectAuditDetail/);
 assert.match(auditCode196,/Download recovery snapshot/);
 assert.doesNotMatch(projectShared191,/projectAuditList|projectAuditDetail/);
 console.log('V19.6 audit frontend and snapshot comparison checks passed.');
+
+/* V19.7 — administrative backup control integration */
+assert.match(admin,/projectFeatures\.privateBackup/);
+assert.match(admin,/post\('adminBackupHealth'/);
+assert.match(admin,/post\('adminBackupRun',\{sessionToken:state.token,confirm:true\}/);
+assert.match(admin,/function backupCurrent\(\)\{return state.boot\?\.user\?\.role==='ADMIN'/);
+assert.match(admin,/setupADGBPrivateBackups/);
+assert.match(admin,/enableADGBDailyBackups/);
+assert.match(admin,/No automatic deletion or restoration/);
+assert.doesNotMatch(projectShared191,/adminBackupRun|adminBackupHealth/);
+console.log('V19.7 private backup administrator controls passed.');
