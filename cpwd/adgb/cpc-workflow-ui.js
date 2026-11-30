@@ -136,5 +136,31 @@ function compilationShortcuts(host,sections){
  const all=document.createElement('button');all.type='button';all.className='btn secondary small';all.textContent='Collapse all';all.onclick=()=>{const open=all.textContent==='Expand all';sections.forEach(([,s])=>s.open=open);all.textContent=open?'Collapse all':'Expand all';};nav.append(all);host.prepend(nav);
 }
 
-global.CPCWorkflowUI={compilationSources,renderCompilationExplorer,compilationShortcuts,progress,progressKind,missingAnnexures,progressSummary,progressOverview,progressFilters,progressRowAttrs,bindProgressFilters,unit,waiting,parent,parentSnapshot,parentReady,extractLinkToken,readLinkToken,rememberLinkToken,forgetLinkToken,linkUrl,linkMatches,restoreLinkToken};
+
+/* V18.4 — exact source identity and read-only data-quality checks. */
+function sourceKey(row){return JSON.stringify([String(row.parentOfficeId||''),String(row.subOffice||'')]);}
+function sourceOptions(records){const map=new Map();for(const r of records||[]){if(!r.parentOfficeId||!r.subOffice)continue;const key=sourceKey(r);if(!map.has(key))map.set(key,{key,label:String(r.parentOffice||r.parentOfficeId)+' — '+String(r.subOffice),parentId:String(r.parentOfficeId),unit:String(r.subOffice)});}return [...map.values()].sort((a,b)=>a.label.localeCompare(b.label,'en-IN'));}
+function filterSource(records,key){return key==='ALL'?(records||[]):(records||[]).filter(r=>sourceKey(r)===key);}
+function signature(office){return '<div class="signature-block"><div class="signature-line"></div><strong>Signature</strong><div>Designation: ____________________</div><div>Office: '+esc(office||'')+'</div></div>';}
+function qualityIssues(results){
+ const issues=[];
+ for(const r of results||[]){const a=r.annexure,fields=(r.fields||[]).filter(f=>!['reportingOfficer','contactEmail','remarks'].includes(f.key)&&(a!=='P'||['payLevel','city5_position','city5_hra'].includes(f.key))),seen=new Set();
+ (r.records||[]).forEach((row,i)=>{
+  const add=(field,message)=>issues.push({annexure:a,parentId:String(row.parentOfficeId||''),parent:String(row.parentOffice||row.parentOfficeId||''),unit:String(row.subOffice||''),row:i+1,field,message});
+  for(const f of fields){const v=row[f.key],blank=v==null||String(v).trim()==='';
+   if(blank&&f.required)add(f.label||f.key,'Required field blank');
+   else if(!blank&&f.type==='number'&&(!Number.isFinite(Number(v))||Number(v)<0))add(f.label||f.key,'Invalid or negative number');
+  }
+  if(a==='P'){const x=row.city5_position,y=row.city5_hra;if(x!=null&&y!=null&&String(x).trim()!==''&&String(y).trim()!==''&&Number.isFinite(Number(x))&&Number.isFinite(Number(y))&&Number(y)>Number(x))add('Bengaluru HRA (12)','HRA count exceeds persons in position (11); review source.');}
+  if(['N','O','P','Q','R'].includes(a)&&String(row.payLevel||'').trim()&&row.parentOfficeId&&row.subOffice){const key=JSON.stringify([row.parentOfficeId,row.subOffice,row.payLevel,a==='Q'?row.location:'']);if(seen.has(key))add('Pay level / location','Repeated reporting key; check for duplicate records.');seen.add(key);}
+ });
+ }
+ return issues;
+}
+function renderQuality(host,results,openUnit){
+ if(!host)return;const issues=qualityIssues(results);host.innerHTML='<details class="v184-quality"><summary><strong>Data quality review</strong> · '+issues.length+' potential issue(s)</summary><p>Checks apply only to loaded source records, not missing returns or Nil declarations. Warnings require review; they do not change data or block submission.</p>'+(issues.length?'<div class="table-wrap"><table><thead><tr><th>Annexure</th><th>Office</th><th>Source row</th><th>Field</th><th>Review finding</th>'+(openUnit?'<th>Action</th>':'')+'</tr></thead><tbody>'+issues.slice(0,500).map((x,i)=>'<tr><td>'+esc(x.annexure)+'</td><td>'+esc(x.parent+' — '+x.unit)+'</td><td>'+x.row+'</td><td>'+esc(x.field)+'</td><td>'+esc(x.message)+'</td>'+(openUnit?'<td><button type="button" class="btn secondary small" data-quality-open="'+i+'">Review source</button></td>':'')+'</tr>').join('')+'</tbody></table></div>'+(issues.length>500?'<p>Showing first 500 findings. Narrow the compilation scope for review.</p>':''):'<p>No issues detected by these limited checks. This is not certification of accuracy.</p>')+'<p data-quality-message role="status"></p></details>';
+ host.querySelectorAll('[data-quality-open]').forEach(b=>b.onclick=async()=>{const x=issues[Number(b.dataset.qualityOpen)];try{await openUnit(x);}catch(e){host.querySelector('[data-quality-message]').textContent=e.message;}});
+}
+
+global.CPCWorkflowUI={sourceKey,sourceOptions,filterSource,signature,qualityIssues,renderQuality,compilationSources,renderCompilationExplorer,compilationShortcuts,progress,progressKind,missingAnnexures,progressSummary,progressOverview,progressFilters,progressRowAttrs,bindProgressFilters,unit,waiting,parent,parentSnapshot,parentReady,extractLinkToken,readLinkToken,rememberLinkToken,forgetLinkToken,linkUrl,linkMatches,restoreLinkToken};
 })(window);
