@@ -480,7 +480,7 @@ assert.match(admin,/post\('projectLinkIssue'/);
 assert.match(admin,/post\('projectLinkRevoke'/);
 assert.match(admin,/projectFeatures\.projectLinks/);
 assert.match(admin,/pfLinkTokens=new Map/);
-assert.match(projectHtml191,/project-shared\.js\?v=19\.4\.0/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.5\.0/);
 assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
 assert.match(projectShared191,/projectToken:token/);
 assert.match(projectShared191,/call\('projectLinkWorkspace'/);
@@ -526,3 +526,18 @@ assert.match(projectShared191,/ADGBProjectSchedule\.render/);
 assert.match(schedule194,/BEGIN:VALARM/);
 assert.match(schedule194,/Copy reminder draft/);
 console.log('V19.4 schedule integration checks passed.');
+
+/* V19.5 — MIS scoped counts and honest update-date activity */
+const misCode195=fs.readFileSync('project-mis-v195.js','utf8'),misWindow195={};new Function('window',misCode195)(misWindow195);
+const mis195=misWindow195.ADGBProjectMIS;
+const progress195={today:'2026-11-30',units:[{parentId:'A',parentName:'CE(A)',unit:'HQ',status:'RECEIVED'},{parentId:'B',parentName:'CE(B)',unit:'HQ',status:'NOT_STARTED',overdue:true},{parentId:'B',parentName:'CE(B)',unit:'D1',status:'DRAFT',overdue:true}]};
+const records195=[{parentOfficeId:'A',subOffice:'HQ',status:'VERIFIED',updatedAt:'2026-11-29T19:00:00Z'},{parentOfficeId:'B',subOffice:'D1',status:'DRAFT',updatedAt:'2026-11-29T10:00:00Z'},{parentOfficeId:'X',subOffice:'HQ',status:'RETURNED',updatedAt:''}];
+const stats195=mis195.summarize(progress195,records195);
+assert.equal(stats195.total,3);assert.equal(stats195.units.RECEIVED,1);assert.equal(stats195.overdue,2);assert.equal(stats195.receivedPercent,33);
+assert.equal(stats195.offices.length,2);assert.equal(stats195.offices[0].percent,100);assert.equal(stats195.offices[1].percent,0);
+assert.equal(stats195.outside,1);assert.equal(stats195.undated,1);assert.equal(stats195.trend.length,14);assert.equal(stats195.trend.at(-1).count,1);
+assert.equal(mis195.istDay('2026-11-29T19:00:00Z'),'2026-11-30');
+assert.equal(mis195.summarize(null,[]),null);assert.equal(mis195.summarize({units:[],today:'2026-11-30'},[]).total,0);
+assert.match(mis195.exportRows('=unsafe',stats195),/"'=unsafe"/);
+assert.match(admin,/ADGBProjectMIS\.render/);assert.match(projectShared191,/ADGBProjectMIS\.render/);assert.match(admin,/function loadProjectPortfolio/);
+console.log('V19.5 MIS count, scope, date and CSV regression checks passed.');
