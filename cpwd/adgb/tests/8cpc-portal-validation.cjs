@@ -480,7 +480,7 @@ assert.match(admin,/post\('projectLinkIssue'/);
 assert.match(admin,/post\('projectLinkRevoke'/);
 assert.match(admin,/projectFeatures\.projectLinks/);
 assert.match(admin,/pfLinkTokens=new Map/);
-assert.match(projectHtml191,/project-shared\.js\?v=19\.2\.0/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.3\.0/);
 assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
 assert.match(projectShared191,/projectToken:token/);
 assert.match(projectShared191,/call\('projectLinkWorkspace'/);
@@ -502,3 +502,17 @@ assert.match(admin,/ADGBProjectDesigner\.render\(p.fields/);
 assert.match(projectShared191,/ADGBProjectDesigner\.render\(ctx.project.fields/);
 assert.match(admin,/projectFeatures\.groupedFields/);
 console.log('V19.2 project templates and grouped form validation passed.');
+
+/* V19.3 — shared intelligent reporting rules */
+const rule193=[{key:'a',label:'Sanctioned',type:'number',required:true},{key:'b',label:'In position',type:'number',compare:{key:'a',op:'<='}},{key:'c',label:'Vacancies',type:'number',calc:{left:'a',right:'b',op:'-'}},{key:'note',label:'Explanation',type:'text',required:true,visibleWhen:{key:'a',equals:'10'}}];
+design192.validateRules(rule193);
+let checked193=design192.applyRules(rule193,{a:'10',b:'4',c:'99',note:'OK'},true);
+assert.equal(checked193.data.c,'6');assert.equal(checked193.errors.length,0);
+checked193=design192.applyRules(rule193,{a:'8',b:'0',note:'hidden'},true);
+assert.equal(checked193.data.note,'');assert.equal(checked193.data.c,'8');assert.equal(checked193.errors.length,0);
+assert(design192.applyRules(rule193,{a:'2',b:'3'},true).errors.length>0);
+assert.throws(()=>design192.validateRules([...rule193,{key:'bad',label:'Invalid',type:'number',calc:{left:'c',right:'a',op:'+'}}]));
+assert.match(admin,/projectFeatures\.intelligentRules/);
+assert.match(admin,/ADGBProjectDesigner\.bindRules/);
+assert.match(projectShared191,/ADGBProjectDesigner\.applyRules/);
+console.log('V19.3 intelligent rule regression checks passed.');
