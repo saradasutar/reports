@@ -50,11 +50,11 @@ main{max-width:1680px!important;margin:14px auto!important;padding:0 clamp(10px,
 #app .v18-annexure-nav .v18-label{font-size:12px;font-weight:700;color:#123451;margin-right:4px}
 #app .v18-annexure-nav a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;padding:6px 9px;border:1px solid #d5e1ea;border-radius:5px;color:#174c76;background:#f5f8fb;font-weight:650;font-size:13px;min-height:34px}
 #app .v18-annexure-nav a[data-state="SUBMITTED"],#app .v18-annexure-nav a[data-state="NIL"]{background:#e7f4ed;color:#176c4c;border-color:#bedbc9}
-#app .v18-annexure-nav a[data-state="DRAFT"],#app .v18-annexure-nav a[data-state="LIVE"]{background:#fff2da;color:#785000;border-color:#ead3a2}
+#app .v18-annexure-nav a[data-state="UNSAVED"],#app .v18-annexure-nav a[data-state="SAVING"],#app .v18-annexure-nav a[data-state="DRAFT"],#app .v18-annexure-nav a[data-state="LIVE"]{background:#fff2da;color:#785000;border-color:#ead3a2}
 #app .v18-annexure-nav a[data-state="ERROR"]{background:#fce9e9;color:#a32626;border-color:#ecc1c1}
 #app .v18-annexure-nav a small{font-size:10px;font-weight:500}
 #app .v18-annexure-nav a[aria-current="location"]{outline:2px solid #1765a5;outline-offset:1px}
-#app .v18-clock{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d2e4f2}
+.v18-clock{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d2e4f2}
 .v18-header-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .v18-header-tools button{font:inherit;font-size:12px;min-height:32px;border:1px solid #a9c1d4;border-radius:6px;background:transparent;color:#fff;cursor:pointer;padding:5px 10px}
 .v18-header-tools button:focus-visible{outline:2px solid #fff;outline-offset:3px}
