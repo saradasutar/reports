@@ -190,3 +190,18 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 #app #pfList .record{padding:12px;border:1px solid #d5e1ea;border-radius:8px;margin:6px 0}
 @media(max-width:720px){#app .v19-record-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app .v19-record-metrics .progress-metric:last-child{grid-column:1/-1}}
 }
+
+/* V19.2 — grouped project designer and common preview */
+@media screen{
+#app #pfForm,#app #pfPreview{display:block}
+#app #pfPreview.hidden{display:none!important}
+#app .v192-group{border:1px solid #d5e1ea;border-radius:8px;padding:12px;margin:10px 0;background:#fff}
+#app .v192-group h4{margin:0 0 10px;color:#123451;border-bottom:1px solid #d5e1ea;padding-bottom:8px}
+#app .v192-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#app .v192-field{display:grid;gap:5px;min-width:0;align-content:start}
+#app .v192-field label{font-weight:650;color:#29465f}
+#app .v192-field input,#app .v192-field select,#app .v192-field textarea{width:100%;border:1px solid #b9cfdf;border-radius:6px;padding:9px;font:inherit}
+#app .v192-field small{color:#52677b;font-size:12px}
+#app .project-field-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+@media(max-width:720px){#app .v192-fields{grid-template-columns:1fr}}
+}
