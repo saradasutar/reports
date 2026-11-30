@@ -68,7 +68,7 @@ function staffOpenUnit(parentId,unit,reference=''){
 async function staffLoadProgress(){
  const host=$('#staffProgress');if(!host)return;const seq=++staffProgressSeq,scope=$('#staffProgressScope').value;host.innerHTML='<div class="notice">Loading latest formal submission status…</div>';
  try{const r=await post({action:'cpcWorkflow',operation:'progress'});if(!host.isConnected||seq!==staffProgressSeq)return;if(r.enabled!==true){host.textContent=r.message||'Submission workflow is inactive.';return;}const all=r.offices||[],offices=all.filter(p=>!scope||p.id===scope),submitted=all.reduce((n,p)=>n+p.submitted,0),total=all.reduce((n,p)=>n+p.total,0);
- host.innerHTML='<div class="notice success"><strong>'+submitted+' / '+total+' units submitted · '+all.filter(p=>p.status==='SUBMITTED').length+' / '+all.length+' main offices submitted to ADG(B)</strong></div>'+offices.map((p,i)=>'<section class="panel"><div class="toolbar"><div><h3>'+esc(p.name)+'</h3><p class="small muted">'+esc(p.submitted)+' / '+esc(p.total)+' units submitted · Main-office status: '+esc(p.status)+(p.submittedBy?' · '+esc(p.submittedBy):'')+'</p></div></div><progress max="'+Math.max(1,p.total)+'" value="'+p.submitted+'" style="width:100%"></progress><div class="table-wrap"><table><thead><tr><th>Reporting unit</th><th>Status</th><th>Annexures</th><th>Submitted by</th><th>Submitted at</th><th>Forms</th></tr></thead><tbody>'+p.units.map((u,j)=>'<tr><td><strong>'+esc(u.name)+'</strong></td><td>'+statusTag(u.status)+'</td><td>'+((u.annexures||[]).map(a=>'<small title="'+esc(a.id+' '+a.status)+'">'+esc(a.id)+': '+esc(a.status)+'</small>').join(' · '))+'</td><td>'+esc(u.submittedBy||'—')+'</td><td>'+esc(date(u.submittedAt))+'</td><td><button class="btn secondary" data-staff-office="'+i+'" data-staff-unit="'+j+'">'+(u.locked?'View':'Open / Edit')+'</button></td></tr>').join('')+'</tbody></table></div></section>').join('');
+ host.innerHTML='<div class="notice success"><strong>'+submitted+' / '+total+' units submitted · '+all.filter(p=>p.status==='SUBMITTED').length+' / '+all.length+' main offices submitted to ADG(B)</strong></div>'+offices.map((p,i)=>'<section class="panel"><div class="toolbar"><div><h3>'+esc(p.name)+'</h3><p class="small muted">'+esc(p.submitted)+' / '+esc(p.total)+' units submitted · Main-office status: '+esc(p.status)+(p.submittedBy?' · '+esc(p.submittedBy):'')+'</p></div></div><progress class="v18-bar" aria-label="'+esc(p.name)+' submission progress" max="'+Math.max(1,p.total)+'" value="'+p.submitted+'"></progress><div class="table-wrap"><table class="v18-progress-table"><thead><tr><th>Reporting unit</th><th>Return status</th>'+ALL_ANNEXURES.map(a=>'<th scope="col">'+a+'</th>').join('')+'<th>Submitted by</th><th>Submitted at</th><th>Forms</th></tr></thead><tbody>'+p.units.map((u,j)=>'<tr><td><strong>'+esc(u.name)+'</strong></td><td>'+statusTag(u.status)+'</td>'+ALL_ANNEXURES.map(a=>{const f=(u.annexures||[]).find(x=>x.id===a),status=f?.status||'PENDING';return '<td><span title="'+esc(a+' · '+status)+'">'+statusTag(status)+'</span></td>';}).join('')+'<td>'+esc(u.submittedBy||'—')+'</td><td>'+esc(date(u.submittedAt))+'</td><td><button class="btn secondary" data-staff-office="'+i+'" data-staff-unit="'+j+'">'+(u.locked?'View':'Open / Edit')+'</button></td></tr>').join('')+'</tbody></table></div></section>').join('');
  host.querySelectorAll('[data-staff-office]').forEach(b=>b.onclick=()=>{const p=offices[Number(b.dataset.staffOffice)],u=p?.units[Number(b.dataset.staffUnit)];if(p&&u)staffOpenUnit(p.id,u.name);});
  }catch(e){if(host.isConnected&&seq===staffProgressSeq)host.innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}
 }
@@ -678,10 +678,17 @@ function renderSharedAnnexure(a){
  html+='<div class="actions no-print shared-annexure-actions"><button type="button" class="btn secondary" data-action="shared-print-annexure" data-annexure="'+a+'">Print this annexure</button><button type="button" class="btn danger" data-action="shared-reset-annexure" data-annexure="'+a+'">Reset form</button>'+(a==='N'||a==='Q'||a==='P'?'':'<button type="button" class="btn secondary" data-action="shared-add-record" data-annexure="'+a+'">+ Add Record</button>')+'<span style="flex:1"></span><span class="small muted" data-version-label>'+(w.submission?'Version '+esc(w.submission.version||'1'):'Waiting for first entry')+'</span><button type="button" class="btn secondary" data-action="shared-save" data-annexure="'+a+'">Save now</button></div></section>';
  return html;
 }
+function refreshV18AnnexureState(){
+ const states={};for(const a of ['L','N','O','P','Q','R']){
+  const w=sharedWorkspace[a],formal=wfUnit?.annexures?.find(x=>x.id===a);
+  states[a]=w?.error?'ERROR':sharedSaving[a]?'SAVING':sharedDirty[a]?'UNSAVED':wfUnit?.locked?(formal?.status||'LOCKED'):w?.submission?'DRAFT':formal?.status==='NIL'?'NIL':'PENDING';
+ }
+ globalThis.ADGBReportingV18?.annotate(states);
+}
 function renderAllSharedAnnexures(){
  const host=$('#allAnnexures');const ids=['L','N','O','P','Q','R'].filter(a=>ctx.schemas&&ctx.schemas[a]);
  host.innerHTML=ids.map(renderSharedAnnexure).join('');
- ids.forEach(a=>{const card=document.querySelector('[data-shared-annexure="'+a+'"]');if(sharedWorkspace[a]?.error||(ctx.workflowEnabled&&(!wfUnit||wfUnit.locked||wfBusy))){card?.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=!el.matches('[data-action="shared-print-annexure"]')||!!sharedWorkspace[a]?.error;});return;}updateSharedFieldStates(a);updateSharedQuality(a);});
+ ids.forEach(a=>{const card=document.querySelector('[data-shared-annexure="'+a+'"]');if(sharedWorkspace[a]?.error||(ctx.workflowEnabled&&(!wfUnit||wfUnit.locked||wfBusy))){card?.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=!el.matches('[data-action="shared-print-annexure"]')||!!sharedWorkspace[a]?.error;});return;}updateSharedFieldStates(a);updateSharedQuality(a);});refreshV18AnnexureState();
 }
 async function loadOwn(){
  const selector=$('#subOffice');if(!selector)return;const sub=selector.value;
@@ -770,7 +777,7 @@ async function saveSharedAnnexure(a,submit,silent=false,allowEmpty=false){
  }
  if(sharedSaveTimers[a]){clearTimeout(sharedSaveTimers[a]);delete sharedSaveTimers[a];}
  if(sharedSaving[a]){sharedSaveAgain[a]={silent:silent,submit:submit,allowEmpty:allowEmpty};return;}
- sharedSaving[a]=true;
+ sharedSaving[a]=true;refreshV18AnnexureState();
  const card=document.querySelector('[data-shared-annexure="'+a+'"]'),note=card?.querySelector('[data-autosave-status]');
  if(note){note.className='notice';note.textContent='Saving Annexure '+a+' securely…';}
  try{
@@ -782,10 +789,10 @@ async function saveSharedAnnexure(a,submit,silent=false,allowEmpty=false){
   const heading=card?.querySelector('.workspace-entry-heading p');if(heading)heading.textContent=getOfficialSharedFields(ctx.schemas[a].fields||[],a).length+' official fields · '+rows.length+' record(s) · '+(submit?'SUBMITTED · awaiting review':(w.submission?.status||'LIVE')+' · saved');
   if(!silent)say(submit?'Annexure '+a+' submitted for review.':'Annexure '+a+' saved and shared compilation updated.','success');
  }catch(e){sharedDirty[a]=true;if(note){note.className='notice error';note.textContent='Not saved: '+e.message+'. Your entries remain on screen; use Save now to retry.';}if(!silent)say(e.message,'error');}
- finally{delete sharedSaving[a];if(sharedSaveAgain[a]){const again=sharedSaveAgain[a];delete sharedSaveAgain[a];saveSharedAnnexure(a,!!again.submit,!!again.silent,!!again.allowEmpty);}}
+ finally{delete sharedSaving[a];refreshV18AnnexureState();if(sharedSaveAgain[a]){const again=sharedSaveAgain[a];delete sharedSaveAgain[a];saveSharedAnnexure(a,!!again.submit,!!again.silent,!!again.allowEmpty);}}
 }
 function scheduleSharedAutosave(a){
- const w=sharedWorkspace[a];if(!w||w.error||w.office!==sharedOffice)return;w.rows=collectSharedRecords(a);w.editRevision=(w.editRevision||0)+1;sharedDirty[a]=true;
+ const w=sharedWorkspace[a];if(!w||w.error||w.office!==sharedOffice)return;w.rows=collectSharedRecords(a);w.editRevision=(w.editRevision||0)+1;sharedDirty[a]=true;refreshV18AnnexureState();
  if(sharedSaveTimers[a])clearTimeout(sharedSaveTimers[a]);
  const note=document.querySelector('[data-shared-annexure="'+a+'"] [data-autosave-status]');
  if(note){note.className='notice';note.textContent='Changes detected · Saving automatically in a moment…';}
