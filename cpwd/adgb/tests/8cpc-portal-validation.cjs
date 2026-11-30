@@ -541,3 +541,16 @@ assert.equal(mis195.summarize(null,[]),null);assert.equal(mis195.summarize({unit
 assert.match(mis195.exportRows('=unsafe',stats195),/"'=unsafe"/);
 assert.match(admin,/ADGBProjectMIS\.render/);assert.match(projectShared191,/ADGBProjectMIS\.render/);assert.match(admin,/function loadProjectPortfolio/);
 console.log('V19.5 MIS count, scope, date and CSV regression checks passed.');
+
+/* V19.6 — audit view and snapshot comparison */
+const auditCode196=fs.readFileSync('project-audit-v196.js','utf8'),auditWindow196={};new Function('window',auditCode196)(auditWindow196);
+const audit196=auditWindow196.ADGBProjectAudit;
+assert.deepEqual(audit196.changes({a:'1',b:'0',c:'old'},{a:'2',b:'0',d:'new'}),[{key:'a',before:'1',after:'2'},{key:'c',before:'old',after:''},{key:'d',before:'',after:'new'}]);
+assert.deepEqual(audit196.changes(null,{a:'0'}),[{key:'a',before:'',after:'0'}]);
+assert.match(admin,/projectFeatures\.recordAudit/);
+assert.match(admin,/ADGBProjectAudit\.render/);
+assert.match(auditCode196,/projectAuditList/);
+assert.match(auditCode196,/projectAuditDetail/);
+assert.match(auditCode196,/Download recovery snapshot/);
+assert.doesNotMatch(projectShared191,/projectAuditList|projectAuditDetail/);
+console.log('V19.6 audit frontend and snapshot comparison checks passed.');
