@@ -48,12 +48,17 @@ jobs:
       - name: Stage public application files
         run: |
           set -euo pipefail
-          mkdir -p _site/cpwd/adgb
+          mkdir -p _site/cpwd/adgb _site/c
           cp index.html _site/
+          cp c/index.html _site/c/index.html
           cp cpwd/index.html _site/cpwd/
           find cpwd/adgb -maxdepth 1 -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.png' -o -name '*.ico' -o -name '*.webmanifest' \) -exec cp {} _site/cpwd/adgb/ \;
           git rev-parse HEAD > _site/cpwd/adgb/source-revision.txt
           for f in index.html 8cpc.html 8cpc-shared.html 8cpc-shared.js project-shared.html project-shared.js portal-v1767.js sticky-v1767.js; do test -s "_site/cpwd/adgb/$f"; done
+          test -s _site/c/index.html
+      - name: Verify packaged reporting routes and assets
+        working-directory: cpwd/adgb
+        run: node tests/release-package-smoke.cjs ../../_site
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch'
         with:
