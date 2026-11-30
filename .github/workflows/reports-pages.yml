@@ -25,6 +25,7 @@ jobs:
           CPC_XLSX_TEST_FILE: /tmp/cpc-export-test.xlsx
         run: |
           node --check reporting-grid-v181.js
+          node --check project-shared.js
           node --check reporting-v18.js
           node --check 8cpc-shared.js
           node --check cpc-workflow-ui.js
@@ -42,7 +43,7 @@ jobs:
           cp cpwd/index.html _site/cpwd/
           find cpwd/adgb -maxdepth 1 -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.png' -o -name '*.ico' -o -name '*.webmanifest' \) -exec cp {} _site/cpwd/adgb/ \;
           git rev-parse HEAD > _site/cpwd/adgb/source-revision.txt
-          for f in index.html 8cpc.html 8cpc-shared.html 8cpc-shared.js portal-v1767.js sticky-v1767.js; do test -s "_site/cpwd/adgb/$f"; done
+          for f in index.html 8cpc.html 8cpc-shared.html 8cpc-shared.js project-shared.html project-shared.js portal-v1767.js sticky-v1767.js; do test -s "_site/cpwd/adgb/$f"; done
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch'
         with:
