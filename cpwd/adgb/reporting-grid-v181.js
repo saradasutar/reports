@@ -63,7 +63,7 @@ document.addEventListener('input',e=>{if(relevant(e.target))paint(e.target);});
 function enhance(){
  document.querySelectorAll(selector).forEach(table=>{
   if(!table.closest('[data-shared-annexure],[data-annexure-card]')||!table.querySelector('tbody input[type="number"]'))return;
-  table.querySelectorAll('tbody input[type="number"]').forEach(paint);
+  table.querySelectorAll('tbody input[type="number"]').forEach(el=>{paint(el);if(!el.getAttribute('aria-label')){const cell=el.closest('td'),row=cell?.closest('tr'),key=el.dataset.key||el.dataset.field||el.dataset.pField||el.dataset.qLocation||'';const label=row?.querySelector('th')?.textContent?.trim()||'Reporting row';el.setAttribute('aria-label',label+' — '+(key||'Column '+((cell?.cellIndex||0)+1)));}});
   const wrap=table.closest('.n-grid-scroll,.p-matrix-wrap,.q-matrix-wrap');if(!wrap)return;
   if(wrap.previousElementSibling?.classList.contains('v181-tools'))return;
   const bar=document.createElement('div');bar.className='v181-tools';
