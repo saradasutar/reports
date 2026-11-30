@@ -27,8 +27,8 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(compact.length,43);
  await page.goto(base+'c/#'+compact);await page.waitForURL(base+'cpwd/adgb/8cpc-shared.html?t='+token);assert.equal(page.url(),base+'cpwd/adgb/8cpc-shared.html?t='+token);
  await page.goto(base+'c/#s'+compact);await page.waitForURL(base+'cpwd/adgb/8cpc-shared.html?staff=1#'+token);assert.equal(page.url(),base+'cpwd/adgb/8cpc-shared.html?staff=1#'+token);
- for(const hash of ['','invalid-link',compact.slice(0,-1)+'x']){
-  await page.goto(base+'c/#'+hash);await page.locator('#status').waitFor({state:'visible'});assert.match(await page.locator('#status').textContent(),/incomplete or invalid/);
+ for(const [i,hash] of ['','invalid-link',compact.slice(0,-1)+'x'].entries()){
+  await page.goto(base+'c/?case='+i+'#'+hash);await page.locator('#status').waitFor({state:'visible'});assert.match(await page.locator('#status').textContent(),/incomplete or invalid/);
  }
  assert.equal(external,0,'Compact router must not contact external services');
  console.log('Staged release verified: required pages, local assets, compact office/staff redirects and invalid-link rejection.');
