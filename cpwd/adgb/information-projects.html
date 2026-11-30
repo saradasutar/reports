@@ -7,8 +7,8 @@
 <title>Information Projects | ADG(B) Report Portal</title>
 <style>
 :root{--navy:#0b3568;--blue:#1765a8;--teal:#087f70;--ink:#19324f;--muted:#62758b;--line:#d8e3ee;--bg:#f2f6fb}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#edf5ff,#f7f3ff 52%,#effaf5);font:14px "Segoe UI",Arial,sans-serif;color:var(--ink)}
-header{background:linear-gradient(105deg,#082f63,#174a9b 55%,#087f70);color:#fff;padding:18px max(20px,calc((100% - 1400px)/2));box-shadow:0 5px 18px #173a6728}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;font:14px "Segoe UI",Arial,sans-serif;color:var(--ink)}
+header{background:#123451;color:#fff;padding:18px max(20px,calc((100% - 1400px)/2));box-shadow:0 5px 18px #173a6728}
 .head{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border:1px solid #ffffff80;border-radius:13px;display:grid;place-items:center;font-weight:900;background:#ffffff18}.brand h1{font-size:21px;margin:0}.brand p{margin:4px 0 0;color:#dcecff;font-size:11px}.back{color:#fff;text-decoration:none;border:1px solid #ffffff65;border-radius:9px;padding:9px 13px;font-weight:700;font-size:12px}
 main{max-width:1400px;margin:22px auto;padding:0 18px 35px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:17px}.eyebrow{font-size:10px;font-weight:900;letter-spacing:.12em;color:#087f70;text-transform:uppercase}.intro h2{margin:5px 0;font-size:27px;color:#183f71}.intro p{margin:0;color:var(--muted);max-width:760px;line-height:1.5}.pill{border:1px solid #ead49a;background:#fff8e5;color:#825700;padding:7px 11px;border-radius:999px;font-size:11px;font-weight:800}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0}.metric,.panel,.project{background:#ffffffdc;border:1px solid var(--line);border-radius:14px;box-shadow:0 7px 20px #173d6810}.metric{padding:15px}.metric small{display:block;color:var(--muted);font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.06em}.metric strong{display:block;margin-top:5px;font-size:24px;color:#164b80}.metric span{font-size:11px;color:var(--muted)}
@@ -18,28 +18,30 @@ main{max-width:1400px;margin:22px auto;padding:0 18px 35px}.intro{display:flex;j
 footer{text-align:center;color:#78899b;font-size:10px;padding:12px}
 @media(max-width:760px){main{margin:15px auto}.intro h2{font-size:23px}.metrics{grid-template-columns:1fr}.streams,.offices,.future{grid-template-columns:1fr}.project-body{padding:13px}.brand h1{font-size:17px}}
 @media print{header{position:static}.back{display:none}body{background:#fff}.metric,.panel,.project{box-shadow:none;break-inside:avoid}}
+.v19-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.v19-tools label{display:grid;gap:4px;font-weight:650;flex:1;min-width:145px}.v19-tools input,.v19-tools select,.v19-tools button{font:inherit;padding:9px;border:1px solid #b8cbdc;border-radius:6px;background:#fff;color:#123451}.v19-open{display:inline-block;background:#1765a5;color:#fff;margin-top:8px}.future .stream p{font-size:12px;color:#52677b;white-space:pre-wrap;overflow-wrap:anywhere}.future .stream strong{font-size:15px;margin-top:6px}.v19-tools :focus-visible,.v19-open:focus-visible{outline:3px solid #1765a5;outline-offset:2px}
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand"><div class="mark">ADG(B)</div><div><h1>Information Projects</h1><p>O/o ADG(B), CPWD · Information Collection & Compilation</p></div></div><a class="back" href="./index.html">← Back to Report Portal</a></div></header>
 <main>
-<div class="intro"><div><div class="eyebrow">Reusable information collection framework</div><h2>Project Dashboard</h2><p>Manage structured information-collection exercises through one common framework. Each project will have its own forms, office mapping, review workflow, records and compiled outputs.</p></div><span class="pill">Framework setup in progress</span></div>\n<div style="display:flex;justify-content:flex-end;margin:-5px 0 12px"><a class="back" href="./office-directory.html" style="background:#0b5e8e;color:#fff;border:0">⚙ Manage Office Directory</a></div>
+<div class="intro"><div><div class="eyebrow">Reusable information collection framework</div><h2>Project Dashboard</h2><p>Manage structured information-collection exercises through one common framework. Each project will have its own forms, office mapping, review workflow, records and compiled outputs.</p></div><span class="pill">Project catalogue</span></div>\n<div style="display:flex;justify-content:flex-end;margin:-5px 0 12px"><a class="back" href="./office-directory.html" style="background:#0b5e8e;color:#fff;border:0">⚙ Manage Office Directory</a></div>
 <div class="metrics" id="directoryMetrics">
-<div class="metric"><small>Registered projects</small><strong>01</strong><span>8th Central Pay Commission</span></div>
+<div class="metric"><small>Registered projects</small><strong id="projectCount">—</strong><span>8th CPC and visible reusable projects</span></div>
 <div class="metric"><small>Reporting streams</small><strong id="streamCount">Loading…</strong><span>Live from master office directory</span></div>
 <div class="metric"><small>Active reporting units</small><strong id="unitCount">Loading…</strong><span>Live active offices</span></div>
 </div>
 <section class="project">
-<div class="project-head"><div class="project-title"><div class="project-icon">📋</div><div><h3>Project 01 · 8th Central Pay Commission</h3><p>Information collection, office-level scrutiny and regional compilation</p></div></div><a class="back" href="./8cpc.html" style="background:#0b5e8e;color:#fff;border:0">Open 8th CPC Workspace →</a><span class="status">Configuration in progress</span></div>
+<div class="project-head"><div class="project-title"><div class="project-icon">📋</div><div><h3>Project 01 · 8th Central Pay Commission</h3><p>Information collection, office-level scrutiny and regional compilation</p></div></div><a class="back" href="./8cpc.html" style="background:#0b5e8e;color:#fff;border:0">Open 8th CPC Workspace →</a><span class="status">Dedicated reporting workspace</span></div>
 <div class="project-body">
 <p class="section-title">Six reporting streams</p>
 <div class="streams" id="liveStreams"><div class="stream"><strong>Loading reporting streams…</strong><small>Reading the master office directory.</small></div></div>
 <div class="offices" id="liveOfficeGroups"><div class="office"><h4>Loading office directory…</h4><p>Names and reporting units will be shown from the master directory.</p></div></div>
 
-<div class="note"><strong>Workflow rule:</strong> Subordinate offices submit to their designated controlling office. The controlling office reviews, returns corrections where required, verifies and compiles the records. ADG(B) compiles the five verified controlling-office streams together with its independent own-office stream. Draft and returned records are excluded from official totals; only verified/accepted records count.</div>
+<div class="note"><strong>Workflow rule:</strong> Reporting units submit their complete six-annexure returns to their main office. Main offices review and submit the consolidated return to ADG(B). Drafts are excluded from official compilation; no separate verification click is required for 8th CPC.</div>
 <div class="note" id="directorySyncStatus" role="status" aria-live="polite"><strong>Office directory sync:</strong> Connecting to the master Office Directory Manager. This dashboard does not maintain a separate office-name list.</div>
 </div>
 </section>
+<section class="project"><div class="project-head"><div class="project-title"><div><h3>Reusable reporting projects</h3><p>Live project registry · access follows existing portal permissions</p></div></div><a class="back" href="./8cpc.html?view=projects" style="background:#1765a5;color:#fff">Open project workspace</a></div><div class="project-body"><div class="v19-tools"><label>Find a project <input type="search" id="projectSearch" placeholder="Search title or description"></label><label>Status <select id="projectStatus"><option value="ALL">All visible projects</option><option>ACTIVE</option><option>DRAFT</option><option>ARCHIVED</option></select></label><button type="button" id="projectRefresh">Refresh catalogue</button></div><p id="projectNotice" role="status">Sign in to load the live project registry.</p><div id="liveProjects" class="future"></div></div></section>
 <section class="project">
 <div class="project-head"><div class="project-title"><div class="project-icon">🧩</div><div><h3>Future Information Projects</h3><p>Additional exercises can be configured without creating a separate application</p></div></div><span class="status">Ready for configuration</span></div>
 <div class="project-body"><div class="future">
@@ -51,7 +53,7 @@ footer{text-align:center;color:#78899b;font-size:10px;padding:12px}
 <div class="stream"><strong>Custom Project</strong><small>Configurable fields, annexures, validation and reporting hierarchy</small></div>
 </div></div>
 </section>
-<footer>ADG(B) Report Portal · Information Projects · Project structure view</footer>
+<footer>ADG(B) Report Portal · Information Projects · Live project catalogue</footer>
 </main>
 <script>
 (()=>{'use strict';
@@ -62,6 +64,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function nonce(){return(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'');}
 function jsonp(action,params={}){return new Promise((resolve,reject)=>{const cb='ipJsonp_'+nonce(),sc=document.createElement('script'),to=setTimeout(()=>done(new Error('Office directory read timed out.')),20000);function done(e,d){clearTimeout(to);try{delete window[cb]}catch(x){}sc.remove();e?reject(e):resolve(d)}window[cb]=d=>done(null,d);sc.onerror=()=>done(new Error('Could not reach the office directory backend.'));sc.src=API+'?'+new URLSearchParams({...params,action,callback:cb,_:Date.now()});document.head.appendChild(sc);});}
 function post(action,data={}){return new Promise((resolve,reject)=>{const n=nonce(),frame=document.createElement('iframe'),form=document.createElement('form'),field=document.createElement('textarea');frame.name='ipFrame_'+n;frame.style.display='none';form.method='POST';form.action=API;form.target=frame.name;form.style.display='none';field.name='payload';field.value=JSON.stringify({action,nonce:n,...data});form.appendChild(field);let done=false,timer;const timeout=setTimeout(()=>finish(new Error('Directory request could not be confirmed.')),60000);function finish(e,r){if(done)return;done=true;clearTimeout(timeout);if(timer)clearTimeout(timer);window.removeEventListener('message',onMessage);setTimeout(()=>{form.remove();frame.remove()},0);e?reject(e):resolve(r)}function onMessage(e){const p=e.data;if(p?.source==='ADGB_PORTAL'&&p?.data?.nonce===n){p.data.ok?finish(null,p.data):finish(new Error(p.data.message||'Directory request failed.'))}}async function poll(){if(done)return;try{const r=await jsonp('receipt',{nonce:n});if(r&&!r.pending){r.ok?finish(null,r):finish(new Error(r.message||'Directory request failed.'));return}}catch(e){}if(!done)timer=setTimeout(poll,1000)}window.addEventListener('message',onMessage);document.body.append(frame,form);form.submit();timer=setTimeout(poll,700)});}
+let projects=[],loadingProjects=false;
+function renderProjects(){const q=$('projectSearch').value.trim().toLowerCase(),status=$('projectStatus').value;const rows=projects.filter(p=>(status==='ALL'||p.status===status)&&(!q||(p.title+' '+(p.description||'')).toLowerCase().includes(q)));$('liveProjects').innerHTML=rows.map(p=>'<article class="stream"><small>'+esc(p.status)+' · '+(p.fields||[]).length+' fields</small><strong>'+esc(p.title)+'</strong><p>'+esc(p.description||'')+'</p><a class="back v19-open" href="./8cpc.html?view=projects&amp;project='+encodeURIComponent(p.projectId)+'">Open project →</a></article>').join('')||'<p>No projects match this filter.</p>';if($('projectCount').textContent!=='—')$('projectNotice').textContent='Showing '+rows.length+' of '+projects.length+' reusable projects visible to your login.';}
+async function loadProjects(){if(loadingProjects)return;const token=sessionStorage.getItem(TOKEN_KEY)||'';if(!token){$('projectNotice').textContent='Sign in to the main portal to see projects assigned to your existing office permissions.';return;}loadingProjects=true;$('projectRefresh').disabled=true;try{const r=await post('projectFormBootstrap',{sessionToken:token});if(!Array.isArray(r.projects))throw Error('Project registry unavailable.');projects=r.projects;$('projectCount').textContent=String(projects.length+1);renderProjects();}catch(e){$('projectNotice').textContent=e.message+' — project count not confirmed.';$('projectCount').textContent='—';}finally{loadingProjects=false;$('projectRefresh').disabled=false;}}
+$('projectSearch').oninput=renderProjects;$('projectStatus').onchange=renderProjects;$('projectRefresh').onclick=loadProjects;
 function renderDirectory(data){
  const parents=data.parents||[],offices=(data.offices||[]).filter(o=>String(o.status||'ACTIVE').toUpperCase()==='ACTIVE');
  $('streamCount').textContent=parents.length;
@@ -71,7 +77,7 @@ function renderDirectory(data){
  $('directorySyncStatus').innerHTML='<strong>Office directory synchronised:</strong> Reporting streams and unit names are loaded from the live Office Directory Manager. Last refreshed '+new Date().toLocaleString('en-IN')+'.';
 }
 async function init(){const token=sessionStorage.getItem(TOKEN_KEY)||'';if(!token){$('directorySyncStatus').innerHTML='<strong>Sign-in required:</strong> Open this page after signing in to the ADG(B) Report Portal. The page will not show a stale manually maintained office list.';return;}try{const r=await post('ipDirectoryBootstrap',{sessionToken:token});if(!r||!Array.isArray(r.parents)||!Array.isArray(r.offices))throw new Error('The backend did not return a valid master office directory.');renderDirectory(r);}catch(e){$('liveStreams').innerHTML='<div class="stream"><strong>Directory unavailable</strong><small>'+esc(e.message)+'</small></div>';$('liveOfficeGroups').innerHTML='<div class="office"><h4>Unable to load master directory</h4><p>'+esc(e.message)+'</p></div>';$('directorySyncStatus').innerHTML='<strong>Sync failed:</strong> '+esc(e.message)+' Please sign in as an administrator and refresh.';}}
-init();
+init();loadProjects();
 })();
 </script>
 </body>
