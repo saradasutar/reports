@@ -324,3 +324,8 @@ assert.match(shared,/if\(ctx\.workflowEnabled===true\)\{wfShowProgress\(\);\}/,'
 
 assert.match(admin,/<div id="entryAnnexures"><\/div><div id="adminWFUnit"><\/div>/,'Authenticated formal submission follows all annexures.');
 assert.equal((shared.match(/<div id="allAnnexures"><div class="notice">[^<]*<\/div><\/div><div id="wfUnit"><\/div>/g)||[]).length,2,'Both shared entry and headquarters entry place formal submission after all annexures.');
+
+assert.match(shared,/<div id="entryCompiledResult"><\/div><div id="wfParentFinal"><\/div>/,'Management formal submission follows the complete consolidated report.');
+assert.match(shared,/submitAfterCompilation:true/,'Progress directs management users to compilation instead of immediately submitting.');
+assert.match(admin,/submitAfterCompilation:true/,'Signed-in progress directs reviewers to the full official compilation.');
+assert.match(admin,/parts\.join\(''\)\+\(canSubmit\?/,'Signed-in main-office submission appears after all six annexures.');
