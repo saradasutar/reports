@@ -23,7 +23,7 @@ async function initAdmin(){physicalEntry=null;if(staffMode){const r=await post({
 
 
 
-let staffCompileSeq=0,staffProgressSeq=0,staffLoadedCompilation=null,staffTab='entry';
+let staffCompileSeq=0,staffProgressSeq=0,staffLoadedCompilation=null,staffTab='entry',staffCompileFocus='L';
 function staffSelectionGuard(){
  if(sharedBusy()){say('Complete pending saves before changing office or opening another view.','error');return false;}
  if(sharedUnsaved()){say('Unsaved changes remain. Save or retry them before switching views.','error');return false;}
@@ -81,9 +81,9 @@ async function staffLoadCompilation(){
  const included=workspaces.reduce((n,w)=>n+w.rows.length,0),submitted=progress.reduce((n,p)=>n+p.submitted,0),total=progress.reduce((n,p)=>n+p.total,0);
  staffLoadedCompilation={annexures,workspaces,mode:official?(central?'ADGB_SUBMITTED':'MAIN_OFFICE_SUBMITTED'):'LIVE_DRAFTS',workflowEnabled:true,progress:{submitted,total},generatedAt:r.generatedAt?date(r.generatedAt):new Date().toLocaleString('en-IN'),officeLabel:name};
  host.innerHTML='<div class="notice '+(official?'success':'')+'"><strong>'+esc(name)+'</strong> · '+(official?'Official submitted returns':'Live saved data — monitoring only')+' · '+included+' source records · '+submitted+'/'+total+' units submitted</div>'+annexures.map(a=>{const rows=getMergedAnnexureRecords(workspaces,a.id),fields=getOfficialSharedFields(a.fields,a.id);return '<details class="compiled-annexure compiled-form-annexure" open><summary><strong>Annexure '+esc(a.id)+' — '+esc(a.title)+'</strong><span>'+rows.length+' source records</span></summary><div class="compiled-annexure-body">'+entryConsolidatedTable(a.id,rows,fields)+'</div></details>';}).join('');
- const units=offices.flatMap(p=>p.subOffices.map(u=>({p,u,progress:progress.find(x=>x.id===p.id)?.units?.find(x=>x.name===u)})));
- sources.innerHTML='<section class="panel"><h3>Open / edit the source office</h3><p class="small muted">Compiled totals are calculated from the underlying returns. Edit the appropriate office to update its figures without creating duplicate records.</p><div class="table-wrap"><table><thead><tr><th>Main office</th><th>Reporting unit</th><th>Status</th><th>Source forms</th></tr></thead><tbody>'+units.map((x,i)=>'<tr><td>'+esc(x.p.name)+'</td><td>'+esc(x.u)+'</td><td>'+statusTag(x.progress?.status||'UNKNOWN')+'</td><td><button class="btn secondary" data-staff-source="'+i+'">'+(x.progress?.locked?'View return':'Open / Edit')+'</button></td></tr>').join('')+'</tbody></table></div></section>';
- $('#staffJumpSources').disabled=false;sources.querySelectorAll('[data-staff-source]').forEach(b=>b.onclick=()=>{const x=units[Number(b.dataset.staffSource)];if(x)staffOpenUnit(x.p.id,x.u);});if(staffTab==='compile')print.disabled=!official;
+ CPCWorkflowUI.compilationShortcuts(host,annexures.map((a,i)=>[a.id,host.querySelectorAll('.compiled-annexure')[i]]).filter(x=>x[1]));
+ CPCWorkflowUI.renderCompilationExplorer(sources,{directory:offices,workspaces:workspaces.map(w=>({...w,rows:(w.rows||[]).filter(row=>hasOfficialSharedData(row,w.annexure))})),annexures:annexures.map(a=>a.id),initialAnnexure:staffCompileFocus,renderTable:(id,rows)=>{const a=annexures.find(x=>x.id===id);return entryConsolidatedTable(id,rows,getOfficialSharedFields(a.fields,id));},openUnit:async(x,id)=>{if(!staffSelectionGuard())return;staffCompileFocus=id;await staffOpenUnit(x.parentId,x.unit);if(physicalEntry?.parentOfficeId===x.parentId&&physicalEntry?.unit===x.unit&&staffTab==='entry')$('#shared-annexure-'+id)?.scrollIntoView({block:'start'});},openParent:central?async(x,id)=>{staffCompileFocus=id;$('#staffCompileScope').value=x.parentId;await staffLoadCompilation();}:null});
+ $('#staffJumpSources').disabled=false;if(staffTab==='compile')print.disabled=!official;
  }catch(e){if(seq===staffCompileSeq&&host.isConnected)host.innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}finally{if(button.isConnected&&seq===staffCompileSeq)button.disabled=false;}
 }
 
@@ -508,7 +508,7 @@ function entryConsolidatedTable(a,rows,fields){
  if(a==='Q')return renderSharedQPrintTable(rows);
  return renderOfficialAnnexureTable(a,rows,fields);
 }
-let entryLastCompilation=null;
+let entryLastCompilation=null,entryCompileFocus='L';
 function renderEntryCompilationResult(compilation,generated,selectedOffice='__ALL__'){
  const host=$('#entryCompiledResult'),allWorkspaces=compilation.workspaces||[];
  const workspaces=selectedOffice==='__ALL__'?allWorkspaces:allWorkspaces.filter(x=>String(x.subOffice||'')===selectedOffice);
@@ -523,8 +523,11 @@ function renderEntryCompilationResult(compilation,generated,selectedOffice='__AL
   return '<details class="compiled-annexure compiled-form-annexure" open><summary><strong>'+esc(a.title||('Annexure '+a.id))+'</strong><span>'+rows.length+' source record(s)</span></summary><div class="compiled-annexure-body">'+table+(rows.length?'':empty)+'</div></details>';
  }).join('');
  host.innerHTML='<div class="notice '+(total?'success':'')+'" data-entry-compiled="1">'+esc(officeLabel)+' · '+contributed+'/'+offices.length+' units with data · '+total+' source records · Updated '+esc(generated)+'<br><small>Numeric counts are combined across units. Annexure L combines only matching cadre/post attributes; differing attributes remain separate. Blank cells remain blank.</small></div>'+sections;
+ CPCWorkflowUI.compilationShortcuts(host,annexures.map((a,i)=>[a.id,host.querySelectorAll('.compiled-annexure')[i]]).filter(x=>x[1]));
+ const sourceHost=document.createElement('div');host.append(sourceHost);const parent=ctx.parentOffice;
+ CPCWorkflowUI.renderCompilationExplorer(sourceHost,{directory:[{id:parent.id,name:parent.name,subOffices:offices}],workspaces:allWorkspaces.map(w=>({...w,parentOfficeId:parent.id,subOffice:w.subOffice||w.office,rows:(w.rows||[]).filter(row=>hasOfficialSharedData(row,w.annexure))})),annexures:annexures.map(a=>a.id),initialAnnexure:entryCompileFocus,renderTable:(id,rows)=>entryConsolidatedTable(id,rows,getOfficialSharedFields(annexures.find(a=>a.id===id).fields||[],id)),openUnit:ctx.kind==='ENTRY'?async(x,id)=>{if(sharedBusy()||sharedUnsaved())throw Error('Save all pending changes before opening another office.');const sel=$('#subOffice');if(!sel||!Array.from(sel.options).some(o=>o.value===x.unit))throw Error('Reporting unit is unavailable.');entryCompileFocus=id;switchEntryTab('data');sel.value=x.unit;await loadOwn();if(sel.value===x.unit&&sharedOffice===x.unit)$('#shared-annexure-'+id)?.scrollIntoView({block:'start'});}:null});
  entryLastCompilation={compilation,generated};
- const print=$('#entryToolbarPrint');if(print&&print.dataset.action==='entry-print-consolidated')print.disabled=false;
+ const print=$('#entryToolbarPrint');if(print&&print.dataset.action==='entry-print-consolidated')print.disabled=compilation.mode==='LIVE_DRAFTS';
 }
 let entryCompilationRequestInFlight=false;
 async function loadEntryCombinedCompilation(options={}){
