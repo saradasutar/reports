@@ -283,3 +283,8 @@ assert(officialModel[5].columns[9].label.includes('2nd MACP (9)'));
 assert(officialModel[5].columns[10].label.includes('3rd MACP (10)'));
 assert.throws(()=>builderContext.officialExcelLayout({annexure:'Q',records:[{payLevel:'Level 1',location:'Unknown',employeesDrawingHra:4}]}),/unmapped/);
 if(process.env.CPC_XLSX_TEST_FILE)fs.writeFileSync(process.env.CPC_XLSX_TEST_FILE.replace(/\.xlsx$/,'-official.xlsx'),builderContext.buildAllAnnexuresExcelWorkbook(officialSamples));
+
+assert.match(shared,/generation!==sharedLoadGeneration\|\|\$\('#subOffice'\)\?\.value!==sub/,'Stale office loads must be ignored.');
+assert.match(shared,/w\.office!==sub\|\|sub!==sharedOffice\|\|w\.error/,'Saves must use the loaded office identity and block unreadable forms.');
+assert.match(shared,/if\(sharedBusy\(\)\)\{selector\.value=sharedOffice/,'Switching offices while a save is in flight must be blocked.');
+assert.match(shared,/window\.addEventListener\('beforeunload'/,'Pending edits must warn before leaving.');
