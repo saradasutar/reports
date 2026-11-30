@@ -163,3 +163,17 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 #app .v184-quality tbody tr:nth-child(even){background:#f5f8fb}
 }
 @media print{.v184-quality{display:none!important}}
+
+/* V18.5 — connection health and accessibility; screen only. */
+@media screen {
+.v185-connection{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:5px clamp(12px,2vw,28px);background:#eaf1f6;color:#29465f;font:600 12px "Segoe UI",Arial,sans-serif;border-bottom:1px solid #d5e1ea;min-height:28px}
+.v185-connection[data-state="warning"]{background:#fff1da;color:#754700;border-bottom-color:#e6c78d}
+.v185-connection[data-state="busy"]{background:#edf4fb;color:#164d79}
+.v185-retry{font:inherit;background:#fff;color:#174c76;border:1px solid #9db7cc;border-radius:5px;padding:5px 9px;cursor:pointer;min-height:30px}
+.v185-retry[hidden]{display:none!important}
+.v185-retry:disabled{opacity:.55;cursor:not-allowed}
+.v185-retry:focus-visible{outline:3px solid #1765a5;outline-offset:2px}
+#app .v18-cell-link:focus-visible,#app .v183-shortcuts button:focus-visible{outline:3px solid #1765a5!important}
+@media(max-width:720px){.v185-connection{justify-content:space-between;flex-wrap:wrap;line-height:1.4}.v185-retry{min-height:40px}#app .v182-filters button,#app .v183-actions button{min-height:40px}}
+}
+@media print{.v185-connection{display:none!important}}
