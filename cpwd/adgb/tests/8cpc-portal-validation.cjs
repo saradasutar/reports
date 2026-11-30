@@ -82,7 +82,8 @@ assert.doesNotMatch(admin, /ADGB_8CPC_All_Six_Annexures_Consolidated\.xls['"]/, 
 assert.match(admin, /function printCompilation\(\)\{\s*if\(!state\.compile\|\|!state\.boot\?\.user\)return;/, 'Print requires authenticated state but permits empty records.');
 assert.doesNotMatch(admin, /function printCompilation\(\)\{if\(!state\.compile\|\|!state\.compile\.records\?\.length\)/, 'Printing must not be blocked when an annexure has no saved rows.');
 assert.match(admin, /Designation: <span class="designation-blank"><\/span>/, 'The printed designation field must remain blank for manual completion.');
-assert.match(shared, /Designation: <span class="designation-blank"><\/span>/, 'Shared office print copies must leave designation blank.');
+assert.match(shared,/CPCWorkflowUI\.signature\(/,'Shared office print copies use the common signature helper.');
+assert.match(fs.readFileSync('cpc-workflow-ui.js','utf8'),/Designation: <span class="designation-blank"><\/span>/,'Common signature leaves designation blank.');
 assert(admin.includes("pages.push(makePage(table(th,tr,'matrix'),'Annexure Q — Karnataka'))"), 'Blank Karnataka Q must still render all pay-level rows.');
 
 // Execute the XLSX package builder with six synthetic annexures and inspect the ZIP entries.
@@ -428,3 +429,20 @@ assert.match(shared,/CPCWorkflowUI\.renderCompilationExplorer\(sources/);
 assert.match(admin,/function renderAdminSourceExplorer\(/);
 assert.match(admin,/state\.boot\.submissions=fresh\.submissions/);
 console.log('V18.3 compilation source explorer regression checks passed.');
+
+/* V18.4 — source identity, print signatures, read-only quality flags. */
+const sources184=[{parentOfficeId:'A',parentOffice:'CE(B)',subOffice:'HQ',city5_position:2,city5_hra:3,payLevel:'Level 1'},{parentOfficeId:'B',parentOffice:'SE(PD)',subOffice:'HQ',city5_position:0,city5_hra:0,payLevel:'Level 1'}];
+assert.equal(workflowUI.sourceOptions(sources184).length,2);
+assert.deepEqual(workflowUI.filterSource(sources184,workflowUI.sourceKey(sources184[0])),[sources184[0]]);
+assert.equal(workflowUI.filterSource(sources184,'ALL').length,2);
+const data184=[{annexure:'P',fields:[{key:'payLevel',required:true},{key:'city5_position',type:'number',required:true},{key:'city5_hra',type:'number',required:true}],records:sources184}];
+assert.equal(workflowUI.qualityIssues(data184).length,1);
+assert.equal(workflowUI.qualityIssues([{...data184[0],records:[sources184[1]]}]).length,0);
+assert.equal(workflowUI.qualityIssues([{...data184[0],records:[sources184[1],sources184[1]]}]).length,1);
+assert.equal(workflowUI.qualityIssues([{...data184[0],records:[{...sources184[1],city5_position:''}]}]).length,1);
+assert.match(workflowUI.signature('A & B'),/A &amp; B/);
+assert.doesNotMatch(workflowUI.signature('A'),/Prepared by|Checked by|Approved by|Name:/);
+assert.match(admin,/CPCWorkflowUI\.filterSource\(state.compile.records,unit\)/);
+assert.match(admin,/Excel export stopped/);
+assert.match(shared,/CPCWorkflowUI\.renderQuality\(/);
+console.log('V18.4 print and quality regression checks passed.');
