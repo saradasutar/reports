@@ -334,7 +334,7 @@ for(const tab of ['entry','compile','progress'])assert(staffWorkspace.includes('
 assert.match(staffWorkspace,/post\(\{action:'cpcWorkflow',operation:'progress'\}\)/,'Staff progress must query all main offices, independent of the selected source unit.');
 assert.match(staffWorkspace,/post\(\{action:'cpcCompilationAll',parentOfficeId:scope,mode\}\)/,'Staff compilation must support selected main office and regional scope.');
 assert.match(staffWorkspace,/entryConsolidatedTable\(a\.id,rows,fields\)/,'Staff must use the official consolidated tables.');
-assert.match(staffWorkspace,/staffOpenUnit\(x\.p\.id,x\.u\)/,'Compiled records must link to source-unit entry.');
+assert.match(staffWorkspace,/staffOpenUnit\(x\.parentId,x\.unit\)/,'Compiled records must link to source-unit entry using parent and unit identity.');
 assert.match(staffWorkspace,/staffSelectionGuard\(\)/,'Staff navigation must invoke the unsaved-change guard.');
 assert.match(shared.slice(shared.indexOf('function staffSelectionGuard('),staffStart),/sharedUnsaved\(\)/,'The staff navigation guard must block unsaved changes.');
 
@@ -413,3 +413,18 @@ assert.equal(workflowUI.progressSummary([]).percent,0);
 assert.match(shared,/CPCWorkflowUI\.bindProgressFilters\(host\)/);
 assert.match(admin,/canOpenUnit:\(p,u\)=>activeEntryAccess\(\)/);
 console.log('V18.2 completion dashboard regression checks passed.');
+
+/* V18.3 — scoped source indexing and explorer navigation. */
+const source183=workflowUI.compilationSources(
+ [{id:'A',name:'Office A',subOffices:['HQ','D1']},{id:'B',name:'Office B',subOffices:['HQ']}],
+ [{annexure:'L',parentOfficeId:'A',subOffice:'HQ',rows:[{count:3}]},{annexure:'L',parentOfficeId:'B',subOffice:'HQ',rows:[{count:8}]},{annexure:'N',parentOfficeId:'A',subOffice:'HQ',rows:[{count:0}]},{annexure:'L',parentOfficeId:'C',subOffice:'HQ',rows:[{count:99}]}],['L','N']);
+assert.equal(source183.length,3);
+assert.equal(source183[0].rows.L[0].count,3);
+assert.equal(source183[2].rows.L[0].count,8);
+assert.equal(source183[0].rows.N[0].count,0);
+assert.equal(source183[1].rows.L,undefined);
+assert.match(shared,/CPCWorkflowUI\.renderCompilationExplorer\(sourceHost/);
+assert.match(shared,/CPCWorkflowUI\.renderCompilationExplorer\(sources/);
+assert.match(admin,/function renderAdminSourceExplorer\(/);
+assert.match(admin,/state\.boot\.submissions=fresh\.submissions/);
+console.log('V18.3 compilation source explorer regression checks passed.');
