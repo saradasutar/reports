@@ -570,17 +570,29 @@ console.log('V19.7 private backup administrator controls passed.');
 const section198=admin.slice(admin.indexOf('<section id="projectsPanel"'),admin.indexOf('<section id="accessPanel"'));
 const tabs198=[...section198.matchAll(/data-v198-tab="([^"]+)"/g)].map(m=>m[1]);
 const panes198=[...section198.matchAll(/data-v198-view="([^"]+)"/g)].map(m=>m[1]);
-assert.equal(tabs198.length,8);assert.deepEqual([...tabs198].sort(),[...panes198].sort());
+assert.equal(tabs198.length,9);assert.deepEqual([...tabs198].sort(),[...panes198].sort());
 assert.equal(new Set([...section198.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...section198.matchAll(/\bid="([^"]+)"/g)].length);
 assert.equal((section198.match(/id="pfProjectSelect"/g)||[]).length,1);
 assert.match(admin,/function designerUnsaved\(\)/);
 assert.match(admin,/projectDefinitionSaving\|\|designerUnsaved\(\)/);
 assert.match(admin,/setProjectCommandView\('designer'\)/);
 assert.match(admin,/setProjectCommandView\('entry'\)/);
-assert.match(admin,/admin\?\['overview','designer','links','entry','records','monitor','audit','system'\]:\['entry','records','monitor'\]/);
+assert.match(admin,/admin\?\['overview','designer','links','entry','records','monitor','audit','system','operations'\]:\['entry','records','monitor','operations'\]/);
 console.log('V19.8 command centre navigation and project definition guards passed.');
 
 /* V19.8.1 stale shared-workspace isolation */
 assert.match(projectShared191,/ctx=null;compiled=null;\$\('workspace'\)\.hidden=true/);
 assert.match(projectShared191,/catch\(e\)\{ctx=null;\$\('workspace'\)\.hidden=true/);
 console.log('V19.8.1 revoked-refresh isolation guards passed.');
+
+/* V20 operational workspace: CSV/TSV import parser and role integration */
+const ops20=fs.readFileSync('reporting-operations-v20.js','utf8'),opsWindow20={ADGBProjectDesigner:design192};new Function('window',ops20)(opsWindow20);const v20=opsWindow20.ADGBOperationsV20;
+assert.deepEqual(v20.parseGrid('a,b\r\n"one, two","line1\nline2"\r\n'),[['a','b'],['one, two','line1\nline2']]);
+assert.deepEqual(v20.parseGrid('a\tb\n0\t5'),[['a','b'],['0','5']]);
+assert.throws(()=>v20.parseGrid('a,b\n"unclosed'));
+const f20=[{key:'a',label:'Count',type:'number'},{key:'b',label:'Note',type:'text'}];
+assert.equal(v20.parseImport('a,b\n0,hello',f20)[0].a,'0');
+assert.throws(()=>v20.parseImport('a,a\n1,2',f20));assert.throws(()=>v20.parseImport('a,b\n-1,hello',f20));assert.throws(()=>v20.parseImport('other\n1',f20));assert.throws(()=>v20.parseImport('a,b\n1',f20));
+assert.match(admin,/projectFeatures\.operationsV20/);assert.match(admin,/operationsGuard\(\)/);assert.match(ops20,/v20SeriesSave/);assert.match(ops20,/v20Bulk/);assert.match(ops20,/v20ReminderPreview/);assert.match(ops20,/v20ReminderConfig/);assert.match(ops20,/v20Dispatch/);
+assert.doesNotMatch(projectShared191,/v20Bulk|v20SeriesSave|v20ReminderConfig/);
+console.log('V20 CSV/TSV parser, operations navigation, and permission integration passed.');
