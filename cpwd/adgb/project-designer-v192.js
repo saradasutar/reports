@@ -15,5 +15,25 @@ const templates=[
  {id:'assets',title:'Assets and inventory register',fields:[field('asset_name','Asset / equipment name','text','Identification'),field('asset_ref','Asset reference','text','Identification',false),field('quantity','Quantity','number','Inventory'),field('location','Location','text','Inventory'),field('condition','Condition','select','Inventory',true,['Good','Needs repair','Unserviceable']),field('remarks','Remarks','textarea','Inventory',false)]},
  {id:'custom',title:'Custom information return',fields:[field('subject','Subject / item','text','General information'),field('details','Information required','textarea','General information')]}
 ];
-global.ADGBProjectDesigner={groups,render,templates};
+
+function projectRulesSchema_(fields){
+ const by=new Map(fields.map(f=>[f.key,f]));for(const f of fields){const source=(k,n)=>{const x=by.get(k);if(!x||x===f||x.calc||x.visibleWhen||(n&&x.type!=='number'))throw Error('Invalid rule source '+k+' for '+f.label+'. Use an unconditional input field.');return x;};
+ if(f.calc){if(f.type!=='number'||!['+','-','*','/'].includes(f.calc.op)||f.visibleWhen)throw Error('Invalid calculation for '+f.label);source(f.calc.left,true);source(f.calc.right,true);}
+ if(f.visibleWhen){const v=f.visibleWhen;if(!v.equals.trim())throw Error('Visibility requires a nonblank matching value.');const x=source(v.key,false);if(x.type==='select'&&!(x.options||[]).includes(v.equals))throw Error('Visibility value is not a dropdown option.');}
+ if(f.compare){if(f.type!=='number'||!['<=','>=','==','<','>'].includes(f.compare.op))throw Error('Invalid comparison for '+f.label);source(f.compare.key,true);}
+ }return fields;
+}
+function projectRulesApply_(fields,data,submit){
+ const clean=Object.create(null),hidden=Object.create(null),errors=[];
+ fields.forEach(f=>clean[f.key]=f.calc?'':String(data[f.key]??'').trim());
+ fields.forEach(f=>{if(f.visibleWhen&&clean[f.visibleWhen.key]!==f.visibleWhen.equals){hidden[f.key]=true;clean[f.key]='';}});
+ fields.forEach(f=>{if(!f.calc)return;const c=f.calc,a=clean[c.left],b=clean[c.right];if(a===''||b==='')return;const x=Number(a),y=Number(b),z=c.op==='+'?x+y:c.op==='-'?x-y:c.op==='*'?x*y:y===0?NaN:x/y;if(!Number.isFinite(z)||z<0){errors.push('Calculation invalid for '+f.label+' (negative, non-finite or division by zero).');return;}clean[f.key]=String(Number(z.toPrecision(12)));});
+ fields.forEach(f=>{if(hidden[f.key])return;const value=clean[f.key];if(submit&&f.required&&!value)errors.push('Complete required field: '+f.label);if(f.type==='number'&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))errors.push('Enter a valid non-negative number for '+f.label+'.');if(f.type==='select'&&value&&!(f.options||[]).includes(value))errors.push('Select a valid option for '+f.label+'.');if(submit&&f.compare&&value!==''&&clean[f.compare.key]!==''){const a=Number(value),b=Number(clean[f.compare.key]),op=f.compare.op,ok=op==='<='?a<=b:op==='>='?a>=b:op==='=='?a===b:op==='<'?a<b:a>b;if(!ok)errors.push(f.label+' must satisfy '+op+' '+f.compare.key+'.');}});
+ return {data:clean,hidden,errors};
+}
+function bindRules(host,fields,attribute){if(host._rulesListener){host.removeEventListener('input',host._rulesListener);host.removeEventListener('change',host._rulesListener);}
+ const els=[...host.querySelectorAll('['+attribute+']')];const update=submit=>{const data=Object.create(null);els.forEach(el=>data[el.getAttribute(attribute)]=el.value);const r=projectRulesApply_(fields,data,submit);for(const f of fields){const el=els.find(e=>e.getAttribute(attribute)===f.key);if(!el)continue;el.closest('.v192-field').hidden=!!r.hidden[f.key];if(f.calc){el.readOnly=true;el.value=r.data[f.key];}else if(r.hidden[f.key])el.value='';}return r;};host._rulesListener=()=>update(false);host.addEventListener('input',host._rulesListener);host.addEventListener('change',host._rulesListener);update(false);return update;
+}
+
+global.ADGBProjectDesigner={groups,render,templates,validateRules:projectRulesSchema_,applyRules:projectRulesApply_,bindRules};
 })(typeof window!=='undefined'?window:globalThis);
