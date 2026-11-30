@@ -446,3 +446,19 @@ assert.match(admin,/CPCWorkflowUI\.filterSource\(state.compile.records,unit\)/);
 assert.match(admin,/Excel export stopped/);
 assert.match(shared,/CPCWorkflowUI\.renderQuality\(/);
 console.log('V18.4 print and quality regression checks passed.');
+
+/* V18.5 — offline requests are not sent and failed drafts cannot be discarded by navigation. */
+assert.match(shared,/navigator\.onLine===false\)return Promise\.reject/);
+assert.match(admin,/navigator\.onLine===false\)return Promise\.reject/);
+assert.match(shared,/w\.saveFailed&&silent\)return/);
+assert.match(admin,/w\.saveFailed&&silent&&!bulk\)return false/);
+assert.match(admin,/entryBusy\(\)\|\|entryUnsaved\(\)/);
+assert.match(admin,/!entryBusy\(\)&&!entryUnsaved\(\)/);
+assert.match(admin,/window\.addEventListener\('beforeunload'/);
+assert.match(shared,/pollDelay=Math\.min\(5000/);
+assert.match(admin,/pollDelay=Math\.min\(5000/);
+assert.match(presentation18,/addEventListener\('offline',updateConnection\)/);
+assert.match(presentation18,/registerSaveMonitor/);
+assert.match(shared,/w\.uncertain&&!confirm/);
+assert.match(admin,/w\.uncertain&&!confirm/);
+console.log('V18.5 saving reliability and network safety regression guards passed.');
