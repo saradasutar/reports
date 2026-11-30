@@ -565,3 +565,17 @@ assert.match(admin,/enableADGBDailyBackups/);
 assert.match(admin,/No automatic deletion or restoration/);
 assert.doesNotMatch(projectShared191,/adminBackupRun|adminBackupHealth/);
 console.log('V19.7 private backup administrator controls passed.');
+
+/* V19.8 — role-aware command centre and unsaved definition protection */
+const section198=admin.slice(admin.indexOf('<section id="projectsPanel"'),admin.indexOf('<section id="accessPanel"'));
+const tabs198=[...section198.matchAll(/data-v198-tab="([^"]+)"/g)].map(m=>m[1]);
+const panes198=[...section198.matchAll(/data-v198-view="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(tabs198.length,8);assert.deepEqual([...tabs198].sort(),[...panes198].sort());
+assert.equal(new Set([...section198.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...section198.matchAll(/\bid="([^"]+)"/g)].length);
+assert.equal((section198.match(/id="pfProjectSelect"/g)||[]).length,1);
+assert.match(admin,/function designerUnsaved\(\)/);
+assert.match(admin,/projectDefinitionSaving\|\|designerUnsaved\(\)/);
+assert.match(admin,/setProjectCommandView\('designer'\)/);
+assert.match(admin,/setProjectCommandView\('entry'\)/);
+assert.match(admin,/admin\?\['overview','designer','links','entry','records','monitor','audit','system'\]:\['entry','records','monitor'\]/);
+console.log('V19.8 command centre navigation and project definition guards passed.');
