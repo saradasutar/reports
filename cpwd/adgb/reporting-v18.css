@@ -221,3 +221,21 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 
 /* V19.7 — Backup & Recovery Control Centre */
 @media screen{#app .v197-backup{border:1px solid #c9dbe7;border-left:4px solid #087e78;border-radius:8px;background:#fff;padding:14px;margin:12px 0}#app .v197-backup h4{margin:0 0 5px;color:#123451}#app .v197-backup table{min-width:520px}#app .v197-backup th{background:#123451;color:white}#app .v197-backup #pfBackupStatus{padding:9px;background:#edf4f9;color:#123451;border-radius:6px;margin:8px 0}#app .v197-backup details{margin-top:12px;padding:9px;background:#f3f6fa;border-radius:6px}#app .v197-backup summary{cursor:pointer;font-weight:650}#app .v197-backup code{overflow-wrap:anywhere}}@media print{.v197-backup{display:none!important}}
+
+/* V19.8 — role-aware project command centre */
+@media screen{
+#app #projectsPanel .v198-view[hidden],#app #projectsPanel [data-v198-tab][hidden]{display:none!important}
+#app #projectsPanel .v198-context{display:flex;align-items:end;gap:12px;flex-wrap:wrap;background:#edf4f9;border:1px solid #c9dbe7;padding:12px;border-radius:8px;margin:12px 0}
+#app #projectsPanel .v198-context .control{flex:1 1 280px;min-width:0}
+#app #projectsPanel #pfContextSummary{flex:1 1 200px;color:#355671;font-size:12px;line-height:1.5;overflow-wrap:anywhere;max-height:5.8em;overflow:auto}
+#app #projectsPanel .v198-nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;background:#fff;border-bottom:1px solid #d5e1ea;margin-bottom:12px}
+#app #projectsPanel .v198-nav button{font:600 13px "Segoe UI",Arial,sans-serif;padding:10px 12px;border:1px solid #c4d7e5;border-radius:6px;color:#123451;background:#f2f6fa;cursor:pointer;min-height:40px}
+#app #projectsPanel .v198-nav button[aria-pressed=true]{background:#1765a5;border-color:#1765a5;color:white}
+#app #projectsPanel .v198-nav button:focus-visible{outline:3px solid #1765a5;outline-offset:2px}
+#app #projectsPanel .v198-view{min-width:0}
+#app #projectsPanel .v198-view h4{color:#123451}
+#app #projectsPanel #pfCommandNotice:not(:empty){background:#fff4dc;color:#774c09;border-left:3px solid #b7791f;padding:10px;margin:8px 0}
+#app #projectsPanel #pfCapabilities{font-size:12px;margin-bottom:12px}
+@media(max-width:720px){#app #projectsPanel .v198-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app #projectsPanel .v198-nav button{min-height:44px;overflow-wrap:anywhere}#app #projectsPanel .v198-context{align-items:stretch;gap:8px}#app #projectsPanel .v198-context .control,#app #projectsPanel #pfContextSummary{flex-basis:100%}#app #projectsPanel .v198-context button{min-height:40px}}
+}
+@media print{.v198-nav,.v198-context,#pfCommandNotice{display:none!important}.v198-view[hidden]{display:none!important}}
