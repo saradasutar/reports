@@ -1,0 +1,23 @@
+
+@media screen{
+.v195-mis{background:white;border:1px solid #d5e1ea;border-radius:9px;padding:14px;margin:14px 0;color:#21364a}
+.v195-mis h3,.v195-mis h4{color:#123451;margin:12px 0 8px}
+.v195-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.v195-heading p,.v195-note{font-size:12px;color:#52677b;margin:5px 0 10px;line-height:1.5}
+.v195-mis button{font:inherit;cursor:pointer;background:#edf4f9;color:#174c76;border:1px solid #b9cfdf;border-radius:6px;padding:8px 10px}
+.v195-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.v195-metrics>div{border:1px solid #d5e1ea;border-top:3px solid #1765a5;background:#f5f8fb;padding:10px;border-radius:7px}
+.v195-metrics b{display:block;font-size:24px;color:#123451;font-variant-numeric:tabular-nums}
+.v195-metrics small{color:#52677b}
+.v195-mis progress{width:100%;height:12px;accent-color:#16835d}
+.v195-mis td progress{width:60px}
+.v195-legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;font-size:12px}
+.v195-legend span{display:flex;align-items:center;gap:4px}.v195-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.v195-mis .table-wrap{overflow:auto}.v195-mis table{border-collapse:collapse;width:100%;min-width:640px}.v195-mis th,.v195-mis td{border:1px solid #d5e1ea;padding:8px;font-size:12px;text-align:left}.v195-mis th{background:#123451;color:#fff}
+.v195-chart{display:flex;gap:5px;overflow-x:auto;align-items:end;padding:8px;background:#f5f8fb;border-radius:7px}
+.v195-day{display:grid;gap:4px;text-align:center;flex:1 0 30px;font-size:10px}.v195-day b{font-size:11px;color:#123451}
+.v195-track{height:86px;background:#e5edf4;display:flex;align-items:end}.v195-track span{display:block;background:#1765a5;width:100%;border-radius:3px 3px 0 0}
+.v195-day small{white-space:nowrap;color:#52677b}
+@media(max-width:720px){.v195-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v195-mis{padding:9px}}
+}
+@media print{.v195-mis{display:none!important}}
