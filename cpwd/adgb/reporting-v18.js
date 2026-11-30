@@ -3,7 +3,7 @@
 'use strict';
 const ids=['L','N','O','P','Q','R'];
 const names={L:'Cadre & posts',N:'Employee-month data',O:'Retirements',P:'HRA',Q:'Location HRA',R:'Service & MACP'};
-const statuses={SUBMITTED:'Submitted',NIL:'Nil',DRAFT:'Draft saved',LIVE:'Saved',PENDING:'Not started',ERROR:'Load error',CONFLICT:'Conflict',REOPENED:'Reopened',LOCKED:'Locked'};
+const statuses={SUBMITTED:'Submitted',NIL:'Nil',DRAFT:'Draft saved',LIVE:'Saved',PENDING:'Not started',ERROR:'Load error',CONFLICT:'Conflict',REOPENED:'Reopened',LOCKED:'Locked',SAVING:'Saving…',UNSAVED:'Unsaved changes'};
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 let currentNav=null,resizeObserver=null,observedTabs=null,scheduled=false;
 function syncTabHeight(){
