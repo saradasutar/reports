@@ -24,6 +24,7 @@ jobs:
         env:
           CPC_XLSX_TEST_FILE: /tmp/cpc-export-test.xlsx
         run: |
+          node --check reporting-v18.js
           node --check 8cpc-shared.js
           node --check cpc-workflow-ui.js
           node --check adgb-8cpc-consolidated.js
