@@ -296,7 +296,7 @@ async function testSharedOfficeRace(){
   const selector={value:'Unit A'},status={},host={};
   const nodes={'#subOffice':selector,'#currentStatus':status,'#allAnnexures':host};
   let sharedLoadGeneration=0,sharedOffice='',sharedWorkspace={},sharedDirty={},rendered=[];
-  const $=x=>nodes[x],ctx={schemas:{L:{}}},token='synthetic';
+  const $=x=>nodes[x],ctx={schemas:{L:{}}},token='synthetic',staffMode=false;
   const requests=[];const post=payload=>new Promise(resolve=>requests.push({payload,resolve}));
   const sharedBusy=()=>false,sharedUnsaved=()=>false,confirm=()=>true,say=()=>{};
   const renderAllSharedAnnexures=()=>rendered.push(sharedWorkspace.L.office);
