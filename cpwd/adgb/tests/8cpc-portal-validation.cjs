@@ -480,7 +480,7 @@ assert.match(admin,/post\('projectLinkIssue'/);
 assert.match(admin,/post\('projectLinkRevoke'/);
 assert.match(admin,/projectFeatures\.projectLinks/);
 assert.match(admin,/pfLinkTokens=new Map/);
-assert.match(projectHtml191,/project-shared\.js\?v=19\.1\.0/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.2\.0/);
 assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
 assert.match(projectShared191,/projectToken:token/);
 assert.match(projectShared191,/call\('projectLinkWorkspace'/);
@@ -490,3 +490,15 @@ assert.match(projectShared191,/ctx\.kind==='MAIN'/);
 assert.match(projectShared191,/expectedUpdatedAt:new Date\(edit\.updatedAt\)\.getTime\(\)/);
 assert.doesNotMatch(projectShared191,/localStorage|sessionStorage/);
 console.log('V19.1 project-link frontend integration guards passed.');
+
+/* V19.2: grouped field renderer shared by both reporting interfaces. */
+const designer192=fs.readFileSync('project-designer-v192.js','utf8'),designerWindow={};new Function('window',designer192)(designerWindow);
+const design192=designerWindow.ADGBProjectDesigner;
+assert.equal(design192.templates.length,5);
+for(const t of design192.templates){assert.equal(new Set(t.fields.map(f=>f.key)).size,t.fields.length);assert(t.fields.every(f=>/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(f.key)));}
+assert.deepEqual(design192.groups([{key:'a',group:'A'},{key:'b',group:'B'},{key:'c',group:'A'}]).map(([k,v])=>[k,v.length]),[['A',2],['B',1]]);
+assert.match(design192.render([{key:'a',label:'<script>',help:'A & B',group:'Annexure A',type:'text'}],'data-key','test',true),/&lt;script&gt;.*disabled.*A &amp; B/);
+assert.match(admin,/ADGBProjectDesigner\.render\(p.fields/);
+assert.match(projectShared191,/ADGBProjectDesigner\.render\(ctx.project.fields/);
+assert.match(admin,/projectFeatures\.groupedFields/);
+console.log('V19.2 project templates and grouped form validation passed.');
