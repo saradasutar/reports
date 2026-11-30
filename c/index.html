@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>ADG(B) Office Reporting</title><style>body{font:16px system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:1rem;color:#173752}</style></head><body><h2>ADG(B) Office Reporting</h2><p id="status">Opening the secure reporting workspace…</p><script>
+(function(){
+ try{
+  const compact=location.hash.slice(1);
+  if(!/^[A-Za-z0-9_-]{43}$/.test(compact))throw Error();
+  const bytes=atob(compact.replace(/-/g,'+').replace(/_/g,'/')+'=');
+  if(bytes.length!==32)throw Error();
+  const token=Array.from(bytes,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+  const canonical=btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  if(canonical!==compact)throw Error();
+  location.replace('../cpwd/adgb/8cpc-shared.html?t='+token);
+ }catch(e){document.getElementById('status').textContent='This reporting link is incomplete or invalid. Open the original link issued by ADG(B) Administrator.';}
+})();
+</script><noscript>JavaScript is required to open the reporting workspace.</noscript></body></html>
