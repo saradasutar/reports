@@ -335,7 +335,8 @@ assert.match(staffWorkspace,/post\(\{action:'cpcWorkflow',operation:'progress'\}
 assert.match(staffWorkspace,/post\(\{action:'cpcCompilationAll',parentOfficeId:scope,mode\}\)/,'Staff compilation must support selected main office and regional scope.');
 assert.match(staffWorkspace,/entryConsolidatedTable\(a\.id,rows,fields\)/,'Staff must use the official consolidated tables.');
 assert.match(staffWorkspace,/staffOpenUnit\(x\.p\.id,x\.u\)/,'Compiled records must link to source-unit entry.');
-assert.match(staffWorkspace,/sharedUnsaved\(\)/,'Staff navigation must protect unsaved changes.');
+assert.match(staffWorkspace,/staffSelectionGuard\(\)/,'Staff navigation must invoke the unsaved-change guard.');
+assert.match(shared.slice(shared.indexOf('function staffSelectionGuard('),staffStart),/sharedUnsaved\(\)/,'The staff navigation guard must block unsaved changes.');
 
 assert.match(shared,/<div id="entryCompiledResult"><\/div><div id="wfParentFinal"><\/div>/,'Management formal submission follows the complete consolidated report.');
 assert.match(shared,/submitAfterCompilation:true/,'Progress directs management users to compilation instead of immediately submitting.');
