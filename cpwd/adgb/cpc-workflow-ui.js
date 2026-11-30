@@ -141,7 +141,7 @@ function compilationShortcuts(host,sections){
 function sourceKey(row){return JSON.stringify([String(row.parentOfficeId||''),String(row.subOffice||'')]);}
 function sourceOptions(records){const map=new Map();for(const r of records||[]){if(!r.parentOfficeId||!r.subOffice)continue;const key=sourceKey(r);if(!map.has(key))map.set(key,{key,label:String(r.parentOffice||r.parentOfficeId)+' — '+String(r.subOffice),parentId:String(r.parentOfficeId),unit:String(r.subOffice)});}return [...map.values()].sort((a,b)=>a.label.localeCompare(b.label,'en-IN'));}
 function filterSource(records,key){return key==='ALL'?(records||[]):(records||[]).filter(r=>sourceKey(r)===key);}
-function signature(office){return '<div class="signature-block"><div class="signature-line"></div><strong>Signature</strong><div>Designation: ____________________</div><div>Office: '+esc(office||'')+'</div></div>';}
+function signature(office){return '<div class="signature-block"><div class="signature-line"></div><strong>Signature</strong><div>Designation: <span class="designation-blank"></span></div><div>Office: '+esc(office||'')+'</div></div>';}
 function qualityIssues(results){
  const issues=[];
  for(const r of results||[]){const a=r.annexure,fields=(r.fields||[]).filter(f=>!['reportingOfficer','contactEmail','remarks'].includes(f.key)&&(a!=='P'||['payLevel','city5_position','city5_hra'].includes(f.key))),seen=new Set();
