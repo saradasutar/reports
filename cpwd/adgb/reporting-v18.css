@@ -177,3 +177,16 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 @media(max-width:720px){.v185-connection{justify-content:space-between;flex-wrap:wrap;line-height:1.4}.v185-retry{min-height:40px}#app .v182-filters button,#app .v183-actions button{min-height:40px}}
 }
 @media print{.v185-connection{display:none!important}}
+
+/* V19.0 — reusable project catalogue and record workspace. */
+@media screen{
+#app .v19-project-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#app .v19-project-head h3{margin:0 0 5px;color:#123451}
+#app .v19-project-head a{text-decoration:none}
+#app .v19-record-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+#app .v19-record-metrics .progress-metric{border:1px solid #d5e1ea;border-radius:8px;background:#f5f8fb;padding:10px 12px;color:#123451}
+#app .v19-record-metrics b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+#app #pfEditingNotice{border-left:4px solid #1765a5;background:#edf4f9}
+#app #pfList .record{padding:12px;border:1px solid #d5e1ea;border-radius:8px;margin:6px 0}
+@media(max-width:720px){#app .v19-record-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app .v19-record-metrics .progress-metric:last-child{grid-column:1/-1}}
+}
