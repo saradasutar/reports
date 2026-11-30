@@ -473,3 +473,20 @@ assert.match(admin,/projectSelection\.project/);
 assert.match(admin,/projectDirty\|\|projectSaving/);
 assert.match(admin,/Recipient must sign in and have office access/);
 console.log('V19.0 project workspace regression checks passed.');
+
+/* V19.1 — direct project links stay separate from portal and 8th CPC links. */
+const projectShared191=fs.readFileSync('project-shared.js','utf8'),projectHtml191=fs.readFileSync('project-shared.html','utf8');
+assert.match(admin,/post\('projectLinkIssue'/);
+assert.match(admin,/post\('projectLinkRevoke'/);
+assert.match(admin,/projectFeatures\.projectLinks/);
+assert.match(admin,/pfLinkTokens=new Map/);
+assert.match(projectHtml191,/project-shared\.js\?v=19\.1\.0/);
+assert.match(projectHtml191,/name="referrer" content="no-referrer"/);
+assert.match(projectShared191,/projectToken:token/);
+assert.match(projectShared191,/call\('projectLinkWorkspace'/);
+assert.match(projectShared191,/call\('projectLinkSave'/);
+assert.match(projectShared191,/call\('projectLinkCompilation'/);
+assert.match(projectShared191,/ctx\.kind==='MAIN'/);
+assert.match(projectShared191,/expectedUpdatedAt:new Date\(edit\.updatedAt\)\.getTime\(\)/);
+assert.doesNotMatch(projectShared191,/localStorage|sessionStorage/);
+console.log('V19.1 project-link frontend integration guards passed.');
