@@ -32,7 +32,7 @@ assert.match(shared, /function updateSharedQuality/, 'The shared entry link must
 assert.match(shared, /action:submit\?'cpcSharedSubmit':'cpcSharedSaveDraft'/, 'Shared entry must support formal submission separately from autosave.');
 assert.match(shared, /data-action="shared-save"/, 'Shared annexures provide Save now without requiring verification.');
 assert.doesNotMatch(shared, />Submit for review<\/button>/, 'CPC shared forms must not require a separate review action.');
-assert.match(shared, /if\(submit&&sharedSaveTimers\[a\]\)\{clearTimeout\(sharedSaveTimers\[a\]\);delete sharedSaveTimers\[a\];\}/, 'Formal submission must cancel a pending autosave timer before sending the submission.');
+assert.match(shared, /if\(sharedSaveTimers\[a\]\)\{clearTimeout\(sharedSaveTimers\[a\]\);delete sharedSaveTimers\[a\];\}/, 'Any explicit save cancels its pending autosave timer before sending data.');
 assert.match(shared, /sharedSaveAgain\[a\]=\{silent:silent,submit:submit,allowEmpty:allowEmpty\}/, 'A submission queued behind an in-flight save must retain its submit intent.');
 assert.match(shared, /saveSharedAnnexure\(a,!!again\.submit,!!again\.silent,!!again\.allowEmpty\)/, 'Queued saves must replay with their original action and flags.');
 assert.match(shared, /function getOfficialSharedFields\(fields,annexureId\)[\s\S]*annexureId==='P'\?visible\.filter\(f=>\['city5_position','city5_hra'\]/, 'Shared entry, print and compilation must show only Bengaluru HRA-X fields for Karnataka.');
