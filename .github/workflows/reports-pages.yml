@@ -1,0 +1,59 @@
+name: Reports quality checks and on-demand deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reports-pages
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate ADG(B) application and Excel export
+        working-directory: cpwd/adgb
+        env:
+          CPC_XLSX_TEST_FILE: /tmp/cpc-export-test.xlsx
+        run: |
+          node --check 8cpc-shared.js
+          node --check adgb-8cpc-consolidated.js
+          node --check portal-v1767.js
+          node --check sticky-v1767.js
+          node tests/8cpc-portal-validation.cjs
+          python -m pip install --disable-pip-version-check openpyxl==3.1.5
+          python tests/validate-cpc-xlsx.py /tmp/cpc-export-test.xlsx
+      - name: Stage public application files
+        run: |
+          set -euo pipefail
+          mkdir -p _site/cpwd/adgb
+          cp index.html _site/
+          cp cpwd/index.html _site/cpwd/
+          find cpwd/adgb -maxdepth 1 -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.png' -o -name '*.ico' -o -name '*.webmanifest' \) -exec cp {} _site/cpwd/adgb/ \;
+          git rev-parse HEAD > _site/cpwd/adgb/source-revision.txt
+          for f in index.html 8cpc.html 8cpc-shared.html 8cpc-shared.js portal-v1767.js sticky-v1767.js; do test -s "_site/cpwd/adgb/$f"; done
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: _site
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123968">
+<title>8th CPC Data Collection | ADG(B) CPWD</title>
+<style>
+:root{--navy:#123968;--blue:#1761a0;--ink:#17365d;--muted:#60758f;--line:#d9e5f1;--bg:#f2f6fb;--card:#fff;--green:#13845c;--amber:#b7791f;--red:#c43c4b;--shadow:0 8px 24px rgba(24,62,103,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(110deg,#0c315e,#214e9b 62%,#087c78);color:#fff;padding:17px clamp(14px,3vw,34px);box-shadow:0 4px 18px #12396824}
+.head{max-width:1600px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.seal{width:42px;height:42px;border:2px solid #fff;border-radius:11px;display:grid;place-items:center;font-weight:900}.brand h1{font-size:20px;margin:0}.brand p{font-size:11px;margin:2px 0 0;color:#d7e8fa}.head-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.pill{border-radius:30px;padding:8px 13px;background:#ffffff1c;border:1px solid #ffffff55;color:#fff;font-size:12px;font-weight:700}
+main{max-width:1600px;margin:22px auto;padding:0 clamp(12px,2vw,28px)}.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.eyebrow{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#3274b2;font-weight:900}.hero h2{margin:5px 0;font-size:25px;color:var(--navy)}.hero p{margin:0;color:var(--muted)}.btn{border:0;border-radius:9px;padding:10px 15px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;box-shadow:0 3px 8px #174d8520}.btn:hover{filter:brightness(1.06)}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#eaf2fb;color:#174d80;border:1px solid #c9dbee;box-shadow:none}.btn.success{background:var(--green)}.btn.warn{background:#fff4df;color:#895a10;border:1px solid #efd49a;box-shadow:none}.btn.danger{background:#fff0f1;color:#b12c3c;border:1px solid #efc2c8;box-shadow:none}.btn.small{padding:7px 10px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0}.stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 15px;box-shadow:var(--shadow)}.stat b{font-size:23px;color:var(--navy);display:block}.stat span{font-size:11px;color:var(--muted);font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:17px 0}.tab{border:1px solid #cddded;background:#fff;color:#345879;padding:10px 15px;border-radius:10px;font-weight:800;cursor:pointer}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:18px;margin-bottom:18px}.panel h3{margin:0 0 5px;color:var(--navy);font-size:18px}.sub{color:var(--muted);font-size:12px;margin:0 0 15px}.toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0}.control{display:flex;flex-direction:column;gap:5px;min-width:180px;flex:1}.control label{font-size:11px;font-weight:800;color:#536a84}.control input,.control select,.control textarea{width:100%;border:1px solid #cbd9e8;border-radius:8px;padding:10px 11px;background:#fff;color:#183b60;font:inherit;outline:none}.control input:focus,.control select:focus,.control textarea:focus{border-color:#4a8cc7;box-shadow:0 0 0 3px #3d83c21a}.control textarea{min-height:75px;resize:vertical}
+.group{border:1px solid #e0e9f2;border-radius:12px;margin:13px 0;padding:13px}.group h4{margin:0 0 10px;color:#1d578d;font-size:13px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.field{min-width:0}.field label{display:block;font-size:11px;font-weight:800;color:#536a84;margin:0 0 5px}.field input,.field select,.field textarea{width:100%;min-height:38px;border:1px solid #cbd9e8;border-radius:8px;padding:8px 9px;background:#fff;color:#183b60;font:inherit}.field textarea{min-height:65px}.required{color:#bd3544}
+.records{display:grid;gap:8px;margin-top:13px}.record{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfdff}.record strong{display:block}.record small{color:var(--muted)}.actions{display:flex;gap:6px;flex-wrap:wrap}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px;max-height:65vh}.data-table{border-collapse:separate;border-spacing:0;width:100%;min-width:800px;font-size:12px}.data-table th{position:sticky;top:0;background:#164d80;color:#fff;text-align:left;padding:10px;white-space:nowrap;z-index:1}.data-table td{padding:9px 10px;border-bottom:1px solid #e5edf5;vertical-align:top}.data-table tr:nth-child(even) td{background:#f8fbfe}
+.status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:900;letter-spacing:.3px}.DRAFT{background:#edf2f7;color:#53677d}.SUBMITTED{background:#fff3d8;color:#94620c}.VERIFIED{background:#dcf6e9;color:#08764d}.RETURNED{background:#ffe8eb;color:#b52f43}
+.notice{border-radius:10px;padding:11px 13px;margin:10px 0;font-size:12px;background:#edf5ff;border:1px solid #cfe2f7;color:#27537f}.notice.error{background:#fff0f1;border-color:#f0c9ce;color:#a62e3e}.notice.ok{background:#e9f8ef;border-color:#c8ebd4;color:#176c45}
+.empty{padding:25px;text-align:center;color:#71849b;border:1px dashed #cbd9e8;border-radius:12px;background:#fbfdff}.hidden{display:none!important}.footer{color:#75879b;text-align:center;font-size:11px;padding:12px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.brand h1{font-size:16px}.hero h2{font-size:21px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:20px}.panel{padding:13px}.fields{grid-template-columns:1fr}.toolbar .control{min-width:100%}.record{align-items:flex-start;flex-direction:column}.head-actions{width:100%}}
+@media print{header,.tabs,.toolbar,.actions,.btn,.footer{display:none!important}body{background:#fff}.panel,.hero{box-shadow:none;border:0;padding:0}main{max-width:none;margin:0;padding:0}.table-wrap{max-height:none;overflow:visible}.data-table{min-width:0;font-size:9px}.data-table th{position:static;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* Tabular entry visual upgrade */
+.panel{padding:22px}.panel h3{font-size:20px}.sub{font-size:13px;line-height:1.55}
+.entry-meta{background:linear-gradient(120deg,#edf6ff,#eefbf7);border:1px solid #cfe3f2;border-radius:14px;padding:16px;margin:14px 0}
+.meta-title{font-weight:900;color:#174d80;font-size:14px;margin-bottom:10px}.meta-title span{font-weight:500;color:#6b8097;font-size:11px;margin-left:8px}
+.meta-grid{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:14px}.meta-grid input{width:100%;min-height:44px;border:1px solid #bdd2e6;border-radius:9px;padding:10px 12px;font-size:14px}
+.table-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 9px;padding:13px 15px;background:linear-gradient(100deg,#123968,#1765a8 70%,#078b83);color:white;border-radius:12px}
+.table-toolbar b{display:block;font-size:16px}.table-toolbar small{display:block;color:#d8eafb;font-size:11px;margin-top:3px}
+.entry-grid-wrap{overflow:auto;max-height:68vh;border:1px solid #cbd9e8;border-radius:12px;background:white;box-shadow:0 6px 20px #163c6410}
+.entry-grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+.entry-grid th{position:sticky;top:0;z-index:4;background:#164d80;color:white;padding:12px 11px;min-width:190px;max-width:280px;white-space:normal;line-height:1.35;text-align:left;border-right:1px solid #ffffff24;border-bottom:1px solid #d3e1ef}
+.entry-grid th.group-head{top:0;background:#087d78;text-align:center;font-size:12px;letter-spacing:.2px}
+.entry-grid thead tr:nth-child(2) th{top:43px;background:#245f96}
+.entry-grid th.sticky-index,.entry-grid td.sticky-index{position:sticky;left:0;z-index:6;min-width:64px;width:64px;text-align:center;background:#e8f1fb;color:#164d80;font-weight:900}
+.entry-grid th.action-head{top:0;right:0;min-width:110px}
+.entry-grid td{padding:7px;border-right:1px solid #e7edf4;border-bottom:1px solid #e7edf4;min-width:190px;vertical-align:middle;background:#fff}
+.entry-grid tbody tr:nth-child(even) td{background:#f5f9ff}.entry-grid tbody tr:hover td{background:#fff9e9}
+.entry-grid td input,.entry-grid td select,.entry-grid td textarea{width:100%;min-width:170px;min-height:43px;border:1px solid #c6d8ea;border-radius:8px;padding:9px 10px;background:#fff;font:13px/1.35 Inter,Segoe UI,Arial,sans-serif;color:#163b60}
+.entry-grid td input:focus,.entry-grid td select:focus,.entry-grid td textarea:focus{outline:0;border-color:#2684c7;box-shadow:0 0 0 3px #2684c71c;background:#f7fcff}
+.entry-grid .action-cell{min-width:110px;position:sticky;right:0;background:#f0f5fb;z-index:3}
+.grid-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#6b8097;font-size:11px;padding:9px 3px}
+.source-note{border-left:4px solid #d69a2e;background:#fff8e8;color:#77521a}.annexure-work-card{margin:16px 0;padding:16px}.annexure-work-card .table-toolbar{margin-top:0}.annexure-work-card .actions{margin-top:12px}#addRecordBtn{display:none}
+@media(max-width:700px){.meta-grid{grid-template-columns:1fr}.panel{padding:14px}.entry-grid th,.entry-grid td{min-width:165px}.entry-grid td input,.entry-grid td select{min-width:150px}}
+.project-builder,.project-entry{background:#f7faff;border:1px solid #dce7f4;border-radius:14px;padding:16px;margin:14px 0}.project-builder h4,.project-entry h4{margin:0 0 12px;color:#123968}.project-fields-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.project-field-row{display:grid;grid-template-columns:1.2fr 1fr .8fr .7fr 1.4fr auto;gap:8px;align-items:end;padding:10px;background:white;border:1px solid #e1e9f3;border-radius:10px;margin:8px 0}.project-field-row label{display:block;font-size:11px;margin-bottom:4px}.project-field-row input,.project-field-row select{width:100%;min-width:0}.dynamic-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.dynamic-form .field{background:white;border:1px solid #e1e9f3;border-radius:10px;padding:10px}.dynamic-form label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.dynamic-form input,.dynamic-form select,.dynamic-form textarea{width:100%}@media(max-width:760px){.project-field-row{grid-template-columns:1fr 1fr}.dynamic-form{grid-template-columns:1fr}}
+/* Annexure L official serial-number column (generated, not editable) */
+.entry-record-serial,.shared-record-serial{display:flex;align-items:center;gap:14px;width:max-content;min-width:190px;margin:10px 0 14px;padding:9px 14px;border:1px solid #b8ccdd;border-radius:8px;background:#edf4fa;color:#173f63}
+.entry-record-serial label,.shared-record-serial label{font-size:12px;font-weight:800}
+.entry-record-serial strong,.shared-record-serial strong{display:inline-grid;place-items:center;min-width:34px;height:30px;border-radius:6px;background:#164d80;color:white;font-size:14px}
+/* 8CPC compilation: split wide annexures into numbered, readable field blocks */
+.compilation-field-parts{display:grid;gap:16px}
+.compilation-field-parts .compile-section-title{margin:14px 0 7px;color:#174d80;font-size:14px}
+.compilation-field-parts .table-wrap{max-height:58vh}
+.compilation-field-parts .data-table{min-width:0;width:100%;table-layout:auto}
+.compilation-field-parts .data-table th{white-space:normal;min-width:95px;line-height:1.35;overflow-wrap:anywhere}
+.compilation-field-parts .data-table th:first-child,.compilation-field-parts .data-table td:first-child{min-width:58px;text-align:center}
+@media(max-width:900px){.compilation-field-parts .data-table{min-width:900px}}
+@media print{.compilation-field-parts .table-wrap{max-height:none;overflow:visible}.compilation-field-parts .data-table{min-width:0;width:100%;font-size:8px}.compilation-field-parts .compile-section-title{break-after:avoid}}
+/* V17.13.1 — professional reporting workspace */
+.entry-workspace{padding:0!important;overflow:hidden;border-radius:20px!important}
+.entry-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:30px 32px 24px;background:linear-gradient(115deg,#102f55 0%,#155b91 64%,#087e7d 100%);color:#fff}
+.entry-hero .eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:900;color:#a9d9e8;margin-bottom:10px}
+.entry-hero h3{font-size:27px!important;line-height:1.2;color:#fff!important;margin:0 0 8px!important;letter-spacing:-.5px}
+.entry-hero .sub{font-size:14px;color:#d9e9f5;max-width:790px;line-height:1.6;margin:0}
+.entry-hero-mark{flex:0 0 142px;min-height:112px;border:1px solid #ffffff45;border-radius:16px;background:#ffffff12;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+.entry-hero-mark span{font-size:17px;font-weight:900;letter-spacing:1px}.entry-hero-mark b{font-size:21px;margin-top:4px}.entry-hero-mark small{font-size:10px;color:#d8eaf5;margin-top:3px}
+.entry-stepbar{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0 32px;background:#f4f8fc;border-bottom:1px solid #e0e9f2}
+.entry-step{display:flex;align-items:center;gap:12px;padding:17px 12px;border-right:1px solid #e0e9f2}.entry-step:last-child{border:0}
+.entry-step>span{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#e1eaf3;color:#46637e;font-size:12px;font-weight:900}
+.entry-step.active>span{background:#d9edf0;color:#087b78}.entry-step b{display:block;color:#193f65;font-size:13px}.entry-step small{display:block;color:#71869b;font-size:11px;margin-top:2px}
+.office-selector-card{padding:24px 32px 17px;background:#fff}
+.section-kicker{font-size:10px;letter-spacing:1.3px;font-weight:900;color:#2470a4;margin-bottom:7px}
+.office-selector-card .toolbar{gap:15px;margin:10px 0 8px;align-items:stretch}
+.office-selector-card .control{min-width:230px;gap:8px}
+.office-selector-card .control label{font-size:12px;color:#344f6b}
+.office-selector-card .control label em{font-style:normal;color:#a43a47;font-size:10px;margin-left:4px}
+.office-selector-card .control select{min-height:51px;border:1px solid #c8d8e8;border-radius:11px;padding:12px 14px;font-size:14px;font-weight:600;background:#fbfdff}
+.office-hint-box{min-height:51px;display:flex;align-items:center;gap:11px;padding:9px 13px;border:1px solid #cce7e5;background:#f0faf8;border-radius:11px}
+.hint-icon{width:29px;height:29px;display:grid;place-items:center;background:#d9f1eb;color:#087c68;border-radius:9px;font-weight:900}
+.office-hint-box b{display:block;font-size:12px;color:#176052}.office-hint-box small{display:block;font-size:11px;color:#577b75;margin-top:2px}
+.entry-state{padding:12px 15px!important;font-size:12px!important;margin:13px 0 0!important}
+.entry-meta{margin:0 32px 20px!important;padding:19px 20px!important;border-radius:14px!important;background:linear-gradient(110deg,#eff6ff,#f0faf8)!important}
+.entry-meta .meta-title{font-size:15px;margin-bottom:13px}.entry-meta .meta-title span{font-size:11px}
+.entry-meta .meta-grid{gap:18px}.entry-meta .field label{font-size:12px}.entry-meta .field input{min-height:49px;border-radius:10px;font-size:14px;padding:11px 13px}
+.annexure-navigation{margin:0 32px 18px;padding:17px 19px;border:1px solid #dbe6f0;border-radius:14px;background:#fbfdff;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.annexure-navigation b{display:block;color:#193f65;font-size:15px}.annexure-navigation small{display:block;color:#71869b;font-size:11px;margin-top:3px}
+.annexure-navigation nav{display:flex;gap:7px;flex-wrap:wrap}
+.annexure-navigation nav a{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:9px;border:1px solid #d5e3ef;background:#fff;color:#174c7c;text-decoration:none;font-size:13px;font-weight:900;transition:.15s}
+.annexure-navigation nav a span{font-size:10px;font-weight:600;color:#6a8197}
+.annexure-navigation nav a:hover{border-color:#278b9a;background:#eff9f8;transform:translateY(-1px)}
+.entry-savebar{margin:0 32px 22px;padding:15px 18px;background:#f0f6fc;border:1px solid #dbe8f4;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.entry-savebar b{display:block;color:#183f67;font-size:14px}.entry-savebar small{display:block;color:#637c94;font-size:11px;margin-top:3px}
+.entry-savebar .btn{min-height:43px;padding:10px 19px;font-size:13px;white-space:nowrap}
+.annexure-work-card{margin:0 32px 23px!important;padding:0!important;border:1px solid #d9e4ef!important;border-radius:16px!important;overflow:hidden;box-shadow:0 8px 26px #153b5c0c!important;scroll-margin-top:18px}
+.annexure-work-card .table-toolbar{margin:0!important;padding:19px 21px!important;border-radius:0!important;min-height:76px}
+.annexure-work-card .table-toolbar b{font-size:17px;letter-spacing:-.15px}.annexure-work-card .table-toolbar small{font-size:12px;margin-top:5px}
+.annexure-work-card .table-toolbar .btn{min-height:39px;padding:9px 15px;font-size:12px}
+.annexure-work-card>.notice{margin:13px 17px 0!important}
+.annexure-work-card .entry-grid-wrap{margin:15px 16px 0;border-radius:12px;max-height:72vh}
+.annexure-work-card .entry-grid{font-size:13px}
+.annexure-work-card .entry-grid th{padding:14px 12px;min-width:205px;font-size:12px}
+.annexure-work-card .entry-grid td{padding:9px;min-width:205px}
+.annexure-work-card .entry-grid td input,.annexure-work-card .entry-grid td select,.annexure-work-card .entry-grid td textarea{min-height:47px;font-size:13px;border-radius:9px}
+.annexure-work-card .grid-foot{margin:0 17px;padding:10px 2px;font-size:11px}
+.annexure-work-card>.actions{padding:0 17px 17px;margin:0!important;gap:9px}
+.annexure-work-card>.actions .btn{min-height:42px;padding:10px 16px;font-size:12px}
+.entry-workspace .btn{border-radius:9px;font-weight:800}
+.entry-workspace .btn:focus-visible,.annexure-navigation a:focus-visible{outline:3px solid #72b6d1;outline-offset:2px}
+@media(max-width:900px){.annexure-navigation{align-items:flex-start;flex-direction:column}.annexure-navigation nav{width:100%}.annexure-navigation nav a{flex:1;justify-content:center}}
+@media(max-width:700px){.entry-hero{padding:23px 18px}.entry-hero h3{font-size:22px!important}.entry-hero-mark{display:none}.entry-stepbar{padding:0 10px}.entry-step{padding:12px 5px;gap:7px}.entry-step>span{width:29px;height:29px}.entry-step b{font-size:11px}.entry-step small{font-size:9px}.office-selector-card{padding:19px 16px 14px}.office-selector-card .control{min-width:100%}.entry-meta{margin:0 16px 15px!important;padding:15px!important}.annexure-navigation{margin:0 16px 15px;padding:14px}.annexure-navigation nav a{min-width:29%;font-size:12px}.annexure-navigation nav a span{display:none}.entry-savebar{margin:0 16px 17px;align-items:flex-start;flex-direction:column}.entry-savebar .btn{width:100%}.annexure-work-card{margin:0 12px 16px!important}.annexure-work-card .table-toolbar{padding:15px!important}.annexure-work-card .table-toolbar b{font-size:15px}.annexure-work-card .entry-grid-wrap{margin:12px 10px 0}.annexure-work-card .actions{padding:0 10px 13px}.annexure-work-card .actions .btn{flex:1}.entry-workspace{padding-bottom:2px!important}}
+
+/* V17.14.0 — hybrid annexure workspaces, preserving official schema keys */
+.annexure-work-card{padding:0!important;overflow:hidden;border-radius:17px!important;border:1px solid #d6e3ef!important;box-shadow:0 10px 30px #173d5f0c!important}
+.annexure-work-card .table-toolbar{margin:0!important;padding:18px 21px!important;min-height:78px;border-radius:0!important}
+.annexure-work-card .table-toolbar b{font-size:17px;letter-spacing:-.2px}
+.annexure-work-card .table-toolbar small{font-size:11px;margin-top:5px}
+.entry-help{display:flex;align-items:flex-start;gap:10px;margin:17px 20px 13px;padding:12px 14px;border:1px solid #d5e7f3;border-radius:11px;background:#f2f8fd;color:#46627d;font-size:12px;line-height:1.5}
+.entry-help-icon{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#d9eefa;color:#17659b;font-weight:900}
+.entry-record-list{display:grid;gap:14px;padding:0 20px 4px}
+.entry-record{border:1px solid #dbe5ef;border-radius:14px;background:#fff;overflow:hidden}
+.entry-record-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:linear-gradient(90deg,#f1f6fb,#f8fbfe);border-bottom:1px solid #e2eaf2}
+.entry-record-head>div{display:flex;align-items:center;gap:10px;color:#183f65;font-size:13px}
+.entry-row-number{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#174f80;color:#fff;font-size:11px;font-weight:900}
+.entry-record-head .btn{padding:7px 10px;font-size:11px}
+.entry-field-group{min-width:0;padding:15px 16px;border-bottom:1px solid #edf1f6}
+.entry-field-group:last-child{border-bottom:0}
+.entry-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#174a77;font-size:13px;font-weight:900}
+.entry-group-title span{color:#7b8da0;font-size:10px;font-weight:700}
+.entry-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.entry-data-field{min-width:0;display:flex;flex-direction:column;gap:6px}
+.entry-data-field label{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-height:30px;color:#465e77;font-size:11px;font-weight:800;line-height:1.35}
+.entry-data-field label i{flex:0 0 auto;color:#b64b3d;font-size:9px;font-style:normal}
+.entry-data-field input,.entry-data-field select,.entry-data-field textarea{width:100%;min-width:0;min-height:43px;border:1px solid #cbd9e7;border-radius:9px;padding:10px 11px;background:#fbfdff;color:#173b60;font:13px/1.35 Inter,Segoe UI,Arial,sans-serif;transition:border-color .15s,box-shadow .15s}
+.entry-data-field textarea{min-height:75px;resize:vertical}
+.entry-data-field input:focus,.entry-data-field select:focus,.entry-data-field textarea:focus{outline:0;border-color:#2782bf;box-shadow:0 0 0 3px #2782bf20;background:#fff}
+.entry-data-field input::placeholder,.entry-data-field textarea::placeholder{color:#9aaabd;font-size:11px}
+.entry-year-panel{margin:0 0 14px;border:1px solid #dce7f1;border-radius:13px;overflow:hidden;background:#fff}
+.entry-year-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#eaf3fb;color:#164c78;font-size:14px;font-weight:900}
+.entry-year-heading small{font-size:10px;color:#647f98;font-weight:600}
+.entry-year-panel .entry-field-group{border:0}
+.entry-region-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px}
+.entry-region-grid .entry-field-group{padding:12px;border:1px solid #e4ebf2;border-radius:10px;background:#fbfdff}
+.entry-region-grid .entry-field-grid{grid-template-columns:1fr}
+.entry-region-grid .entry-data-field label{min-height:0}
+.entry-year-panel .entry-field-group .entry-field-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.entry-field-group.year-grid.six .entry-field-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.entry-field-group.paylevel-group .entry-field-grid{grid-template-columns:minmax(180px,320px)}
+.entry-city-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.entry-city-grid .entry-field-group{border:1px solid #dce7f1;border-radius:12px;background:#fbfdff}
+.entry-city-grid .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.entry-field-group.city-pair .entry-data-field label{min-height:42px}
+.entry-field-group.cadre-group .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.entry-field-group.service-group .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.entry-card-actions{padding:0 20px 19px!important;margin:0!important;gap:10px}
+.entry-card-actions .btn{min-height:43px;padding:10px 17px}
+.annexure-work-card .grid-foot{padding:10px 21px 13px;margin:0!important}
+.annexure-work-card .source-note{margin:14px 20px!important}
+.annexure-work-card .notice.error{margin:14px 20px!important}
+@media(max-width:1050px){.entry-field-grid,.entry-field-group.cadre-group .entry-field-grid,.entry-field-group.service-group .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-region-grid{grid-template-columns:1fr}.entry-region-grid .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.entry-year-panel .entry-field-group .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.entry-field-group.year-grid.six .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.annexure-work-card .table-toolbar{padding:14px!important}.entry-record-list{padding:0 10px 4px}.entry-field-group{padding:12px}.entry-field-grid,.entry-field-group.cadre-group .entry-field-grid,.entry-field-group.service-group .entry-field-grid{grid-template-columns:1fr}.entry-region-grid{padding:8px}.entry-region-grid .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-year-panel .entry-field-group .entry-field-grid,.entry-field-group.year-grid.six .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-city-grid{grid-template-columns:1fr}.entry-city-grid .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-year-heading{align-items:flex-start;flex-direction:column;gap:3px}.entry-card-actions{padding:0 10px 14px!important}.entry-card-actions .btn{flex:1;min-width:0;padding:10px 8px;font-size:11px}.entry-record-head{padding:10px}.entry-help{margin:12px 10px}}
+
+/* V17.15.0 — readable large-type entry + print-ready official annexure preview */
+.entry-data-field label{font-size:14px;line-height:1.45;min-height:38px;color:#294968;gap:8px}
+.entry-data-field label i{font-size:11px;white-space:nowrap}
+.entry-data-field input,.entry-data-field select,.entry-data-field textarea{font-size:16px;line-height:1.45;min-height:52px;padding:13px 14px;border-radius:10px}
+.entry-data-field textarea{min-height:96px}
+.entry-data-field input::placeholder,.entry-data-field textarea::placeholder{font-size:13px}
+.entry-group-title{font-size:16px;margin-bottom:15px}
+.entry-group-title span{font-size:12px}
+.entry-record-head>div{font-size:15px}
+.entry-row-number{width:34px;height:34px;font-size:13px}
+.entry-help{font-size:14px;line-height:1.6;padding:14px 16px}
+.entry-year-heading{font-size:16px;padding:14px 17px}
+.entry-year-heading small{font-size:12px}
+.annexure-work-card .table-toolbar b{font-size:20px}
+.annexure-work-card .table-toolbar small{font-size:13px;line-height:1.5}
+.entry-card-actions .btn,.annexure-work-card .table-toolbar .btn{font-size:14px;min-height:46px;padding:11px 16px}
+.annexure-work-card .grid-foot{font-size:13px;line-height:1.5}
+.entry-office-meta,.office-selector-card .control label,.entry-meta label{font-size:14px}
+@media(max-width:1050px){.entry-data-field label{font-size:13px}.entry-data-field input,.entry-data-field select,.entry-data-field textarea{font-size:15px}}
+@media(max-width:650px){.entry-data-field label{font-size:14px;min-height:0}.entry-data-field input,.entry-data-field select,.entry-data-field textarea{font-size:16px;min-height:50px}.entry-group-title{font-size:15px}.annexure-work-card .table-toolbar b{font-size:18px}}
+
+/* V17.14.2 — legible hardship matrix and clear action feedback */
+.entry-annexure-work-card .entry-region-grid .entry-field-group{min-width:0}
+.entry-region-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;padding:12px}
+.entry-region-grid .entry-field-group{min-width:0;padding:15px 13px;background:#f8fbff;border:1px solid #d9e6f1;border-radius:12px}
+.entry-region-grid .entry-group-title{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;font-size:15px;margin-bottom:15px}
+.entry-region-grid .entry-group-name{font-size:15px;color:#174b79}
+.entry-region-grid .entry-group-count{font-size:11px;color:#6e8499;white-space:nowrap}
+.entry-region-grid .entry-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.entry-region-grid .entry-data-field{min-width:0;gap:8px}
+.entry-region-grid .entry-data-field label{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;min-height:70px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
+.entry-region-grid .entry-field-label{display:block;width:100%;font-size:12px;line-height:1.4;color:#294d70;overflow-wrap:anywhere}
+.entry-region-grid .required-chip{display:inline-flex;align-items:center;border-radius:5px;background:#fff0ed;color:#b43d30;padding:2px 5px;font-size:9px;font-weight:900;white-space:nowrap}
+.entry-region-grid .entry-data-field input{width:100%;min-width:0;min-height:48px;padding:10px 9px;font-size:15px;text-align:left}
+.entry-region-grid .entry-data-field input::placeholder{font-size:11px}
+.entry-region-grid .entry-field-group .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.entry-group-title{align-items:center;flex-wrap:wrap}
+.entry-group-name{font-size:15px}
+.required-chip{display:inline-flex;align-items:center;background:#fff0ed;color:#b43d30;border-radius:5px;padding:2px 6px;font-size:9px;font-style:normal;font-weight:900;white-space:nowrap}
+.entry-operation-status{margin:0 20px 14px;padding:12px 15px;border-radius:10px;border:1px solid #d5e1eb;background:#f4f7fa;color:#516b84;font-size:12px;font-weight:700;line-height:1.5}
+.entry-operation-status.success{background:#eaf8f1;border-color:#b8e3cb;color:#176b48}
+.entry-operation-status.warning{background:#fff8e8;border-color:#f0d89a;color:#855c0b}
+.entry-operation-status.error{background:#fff0f0;border-color:#efc1c1;color:#a32f37}
+.entry-operation-status.busy{background:#edf5ff;border-color:#bad5f2;color:#155b94}
+.entry-card-actions button:disabled,.table-toolbar button:disabled{opacity:.58;cursor:wait}
+.entry-card-actions button[data-save-annexure],.entry-card-actions button[data-submit-annexure]{min-width:190px;min-height:48px;font-size:14px}
+.entry-record-head .entry-row-number{font-size:12px}
+@media(max-width:1050px){.entry-region-grid{grid-template-columns:1fr}.entry-region-grid .entry-field-grid,.entry-region-grid .entry-field-group .entry-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.entry-region-grid .entry-data-field label{min-height:66px}}
+@media(max-width:650px){.entry-region-grid{grid-template-columns:1fr;padding:8px}.entry-region-grid .entry-field-grid,.entry-region-grid .entry-field-group .entry-field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.entry-region-grid .entry-field-group{padding:12px 10px}.entry-region-grid .entry-data-field label{min-height:66px;font-size:11px}.entry-operation-status{margin:0 10px 12px}.entry-card-actions button[data-save-annexure],.entry-card-actions button[data-submit-annexure]{min-width:0;flex:1}}
+
+/* Annexure N — official PDF column matrix */
+.n-grid-intro{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0;padding:13px 16px;border:1px solid #d8e7ef;border-radius:11px;background:linear-gradient(100deg,#f3f8fc,#f0f8f7)}
+.n-grid-intro strong,.n-grid-intro small{display:block}.n-grid-intro strong{font-size:13px;color:#214d6b}.n-grid-intro small{margin-top:3px;color:#718695;font-size:11px}.n-grid-intro>span{white-space:nowrap;padding:6px 10px;border-radius:999px;background:#e1f1ed;color:#14715f;font-size:10px;font-weight:850}
+.n-grid-scroll{width:100%;max-height:72vh;overflow:auto;border:1px solid #ccdce6;border-radius:12px;background:#fff;overscroll-behavior:contain}
+.n-grid{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:3820px;width:max-content;background:#fff}
+.n-grid th,.n-grid td{border-right:1px solid #dce6ed;border-bottom:1px solid #dce6ed;padding:7px 8px;text-align:center;vertical-align:middle}
+.n-grid thead tr:first-child th{position:sticky;top:0;z-index:5;height:42px;background:#174c76;color:#fff;font-size:12px;font-weight:850}
+.n-grid thead tr:nth-child(2) th{position:sticky;top:42px;z-index:4;width:205px;min-width:205px;max-width:205px;height:178px;padding:9px 10px;background:#edf4f8;color:#294e67;font-size:10px;font-weight:750;line-height:1.45;vertical-align:bottom}
+.n-grid thead tr:nth-child(2) th span{display:block;overflow-wrap:anywhere}
+.n-grid .n-level-head{position:sticky;left:0;z-index:7!important;width:112px;min-width:112px;background:#174c76!important}
+.n-grid tbody .n-level{position:sticky;left:0;z-index:2;width:112px;min-width:112px;background:#f0f5f8;color:#244d68;font-size:12px;font-weight:850;text-align:left;padding-left:14px}
+.n-grid td{width:205px;min-width:205px;background:#fff}
+.n-grid tbody tr:nth-child(even) td{background:#f9fbfc}
+.n-grid td input{width:100%;min-width:0;height:38px;border:1px solid #d1dee7;border-radius:7px;padding:7px 9px;text-align:right;font:12px inherit;font-variant-numeric:tabular-nums;color:#1e4057;background:#fff}
+.n-grid td input:focus{outline:3px solid #1765a51b;border-color:#1765a5;background:#fff}
+.n-grid-remarks{display:grid;gap:6px;max-width:620px;margin:14px 0 4px}
+.n-grid-remarks label{font-size:11px;font-weight:800;color:#3b5a70}
+.n-grid-remarks input{min-height:40px;border:1px solid #cfdee7;border-radius:8px;padding:9px 11px;font:inherit}
+@media(max-width:700px){.n-grid-intro{align-items:flex-start;flex-direction:column}.n-grid-scroll{max-height:65vh}}
+@media print{.n-grid-scroll{max-height:none;overflow:visible;border:0}.n-grid{min-width:0;width:100%;table-layout:fixed}.n-grid th,.n-grid td{position:static!important;width:auto;min-width:0;padding:3px;font-size:6px}.n-grid thead tr:nth-child(2) th{height:auto}.n-grid td input{border:0;height:auto;padding:0;font-size:6px}.n-grid-remarks{display:none}}
+
+
+/* Readability upgrade — comfortable form typography */
+@media screen{
+ body{font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+ .shared-annexure-card,.annexure-work-card{font-size:15px;line-height:1.55}
+ .shared-annexure-card label,.annexure-work-card label,
+ .shared-annexure-card .field-label,.annexure-work-card .entry-field-label{font-size:14px!important;line-height:1.5;font-weight:700}
+ .shared-annexure-card input,.shared-annexure-card select,.shared-annexure-card textarea,
+ .annexure-work-card input,.annexure-work-card select,.annexure-work-card textarea{
+   font-size:15px!important;line-height:1.5;min-height:46px;padding:10px 13px;border-radius:9px
+ }
+ .shared-annexure-card textarea,.annexure-work-card textarea{min-height:88px}
+ .shared-annexure-card .groups details>summary,.annexure-work-card .entry-group-title{
+   font-size:14px!important;line-height:1.5;font-weight:800;padding-top:14px;padding-bottom:14px
+ }
+ .shared-annexure-card .workspace-entry-heading h3,.annexure-work-card .table-toolbar b{font-size:19px!important;line-height:1.35}
+ .shared-annexure-card .workspace-entry-heading p,.shared-annexure-card .help,
+ .annexure-work-card .entry-help,.annexure-work-card .grid-foot{font-size:13px!important;line-height:1.6}
+ .shared-annexure-card button,.annexure-work-card button{font-size:14px!important;min-height:42px}
+ .n-grid-intro strong{font-size:16px!important}.n-grid-intro small{font-size:13px!important;line-height:1.5}
+ .n-grid-intro>span{font-size:12px!important}
+ .n-grid thead tr:first-child th{font-size:14px!important}
+ .n-grid thead tr:nth-child(2) th{font-size:12px!important;line-height:1.55}
+ .n-grid tbody .n-level{font-size:14px!important}
+ .n-grid td input{font-size:15px!important;min-height:44px}
+ .n-grid-meta label,.n-grid-remarks label{font-size:13px!important}
+ .n-grid-meta input,.n-grid-remarks input{font-size:15px!important;min-height:46px}
+}
+@media(max-width:700px){
+ .shared-annexure-card input,.shared-annexure-card select,.shared-annexure-card textarea,
+ .annexure-work-card input,.annexure-work-card select,.annexure-work-card textarea{font-size:16px!important}
+ .n-grid thead tr:nth-child(2) th{font-size:12px!important}
+}
+
+
+/* Live compilation overview */
+.compile-office-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.compile-office-card{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center;padding:12px 14px;border:1px solid #d7e4ef;border-radius:11px;background:linear-gradient(135deg,#f8fbff,#f1f8f8)}.compile-office-card strong{font-size:13px;color:#17416b}.compile-office-card b{grid-row:span 2;font-size:24px;color:#087e80}.compile-office-card small{font-size:11px;color:#71849b}.data-table td{vertical-align:top}.compile-office-summary+ .notice{margin-top:12px}
+
+.compile-section-title{margin:18px 0 5px;color:#173f69;font-size:17px}.compile-section-title+.sub{margin:0 0 10px;font-size:13px}
+.three-row-fields{display:grid!important;grid-template-columns:none!important;grid-template-rows:repeat(3,minmax(0,auto))!important;grid-auto-flow:column!important;grid-auto-columns:minmax(190px,1fr)!important;align-items:start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}.three-row-fields>.field,.three-row-fields>.entry-data-field{min-width:0}
+.progress-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.progress-metric{border:1px solid #dbe5ee;border-radius:10px;padding:12px;background:#f8fbff}.progress-metric b{display:block;font-size:23px;color:#17365d}.progress-metric small{font-size:12px;color:#486078;font-weight:700}.progress-table{width:100%;border-collapse:collapse;min-width:740px;font-size:12px}.progress-table th,.progress-table td{padding:9px 7px;border:1px solid #dce5ef;text-align:center}.progress-table thead th{position:sticky;top:0;background:#17365d;color:#fff;z-index:1}.progress-table th:first-child,.progress-table td:first-child,.progress-table td:nth-child(2){text-align:left}.progress-table tbody tr:nth-child(even){background:#f7faff}.progress-state{display:inline-block;border-radius:5px;padding:4px 6px;font-weight:700;white-space:nowrap;font-size:11px}.progress-saved{background:#e3f5e9;color:#17623c}.progress-empty{background:#fff4d9;color:#835300}.progress-pending{background:#edf1f5;color:#46596c}.progress-conflict{background:#ffe9e9;color:#9d2633}.progress-meter{height:7px;border-radius:6px;background:#dfe7ef;overflow:hidden;margin:5px 0}.progress-meter span{display:block;background:#16845b;height:100%}.progress-summary{font-size:13px;font-weight:600;color:#34536e}.tab[data-tab="progress"].active{background:#087d78;border-color:#087d78;color:white}@media(max-width:700px){.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="head">
+  <div class="brand"><div class="seal">CPWD</div><div><h1>8th CPC Data Collection & Compilation</h1><p>O/o Additional Director General (B), CPWD · Bengaluru</p></div></div>
+  <div class="head-actions"><span class="pill" id="userPill">Checking portal session…</span><a class="pill" href="./index.html" style="text-decoration:none">← Main Portal</a></div>
+</div></header>
+<main>
+  <div id="loginGuard" class="panel hidden"><h3>Portal login required</h3><p class="sub">Sign in to the ADG(B) Report Portal first, then open the 8th CPC module.</p><a class="btn" href="./index.html">Go to Main Portal Login</a></div>
+  <div id="app" class="hidden">
+    <section class="hero"><div><div class="eyebrow">Dedicated reporting workspace</div><h2>8th Central Pay Commission — Regional Return</h2><p>Sub-office entry → Automatic live compilation → ADG(B) regional return</p></div><div class="actions"><button class="btn secondary" id="refreshBtn">↻ Refresh status</button></div></section>
+    <section class="stats" id="stats"></section>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="entry">✎ Data Entry</button>
+      
+      <button class="tab" data-tab="compile">▦ Compilation</button><button class="tab" data-tab="progress">▤ Office Progress</button>
+      <button class="tab" data-tab="projects">▦ Project Centre</button>
+      <button class="tab hidden" data-tab="access" id="accessTab">⚙ Access Control</button>
+    </nav>
+    <div id="message" class="hidden"></div>
+    <section id="entryPanel" class="panel entry-workspace">
+      <div class="entry-hero"><div><div class="eyebrow">OFFICIAL DATA COLLECTION WORKSPACE · 8TH CENTRAL PAY COMMISSION</div><h3>Sub-office reporting centre</h3><p class="sub">Complete the six prescribed annexures in one continuous workspace. Every change is automatically saved and reflected in the parent-office and ADG(B) compilations.</p></div><div class="entry-hero-mark"><span>CPWD</span><b>8th CPC</b><small>Regional return</small></div></div>
+      <div class="entry-stepbar"><div class="entry-step active"><span>01</span><div><b>Identify office</b><small>Select reporting unit</small></div></div><div class="entry-step"><span>02</span><div><b>Enter information</b><small>Complete all six annexures</small></div></div><div class="entry-step"><span>03</span><div><b>Save & compile</b><small>Automatic live compilation</small></div></div></div>
+      <div class="office-selector-card"><div class="section-kicker">REPORTING UNIT</div><div class="toolbar">
+        <div class="control"><label>Parent office <em>Required</em></label><select id="entryParent"></select></div>
+        <div class="control"><label>Sub-office <em>Required</em></label><select id="entrySub"></select></div>
+        <div class="control office-hint"><label>Workspace configuration</label><div class="office-hint-box"><span class="hint-icon">✓</span><div><b>Six annexures in one workspace</b><small>Choose your office once. Annexures L, N, O, P, Q and R load automatically.</small></div></div></div>
+      </div><div id="entryState" class="notice entry-state">Select your parent office and sub-office to open the reporting workspace.</div></div>
+      
+      <div class="annexure-navigation"><div><div class="section-kicker">ANNEXURE NAVIGATION</div><b>Reporting sections</b><small>Use these shortcuts to move directly to an annexure.</small></div><nav><a href="#annexure-L">L <span>Cadre & posts</span></a><a href="#annexure-N">N <span>Hardship allowance</span></a><a href="#annexure-O">O <span>Retirements</span></a><a href="#annexure-P">P <span>HRA cities</span></a><a href="#annexure-Q">Q <span>Location HRA</span></a><a href="#annexure-R">R <span>Service & MACP</span></a></nav></div>
+      <div class="entry-savebar"><div><b>Automatic saving</b><small>Changes are saved automatically as you work. No separate verification or approval is required.</small></div><button class="btn" id="saveAllDraftsBtn">Save all now</button></div>
+      <div id="entryAnnexures"></div>
+    </section>
+    <section id="reviewPanel" class="panel hidden">
+      <h3>Live office data</h3><p class="sub">View all saved sub-office data. Every saved record is included automatically in the parent-office and ADG(B) compilation.</p>
+      <div class="toolbar"><div class="control"><label>Filter by status</label><select id="reviewFilter"><option value="SUBMITTED">Live data</option><option value="ALL">All statuses</option><option value="VERIFIED">Saved</option><option value="RETURNED">Returned</option><option value="DRAFT">Drafts</option></select></div><div class="control"><label>Filter by annexure</label><select id="reviewAnnexure"><option value="ALL">All annexures</option><option>L</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option></select></div></div>
+      <div id="reviewList" class="records"></div><div class="group reviewer-share"><h4>Share submission links with all subordinate offices</h4><p class="sub">Generate a separate secure link for every active sub-office under your controlling office. No sub-office login is required.</p><div class="toolbar"><div class="control"><label>Link validity</label><select id="reviewShareExpiry"><option value="30">30 days</option><option value="7">7 days</option><option value="60">60 days</option><option value="90">90 days</option><option value="180">180 days</option></select></div><button class="btn success" id="reviewGenerateLinks">Generate all sub-office links</button><button class="btn secondary" id="reviewCopyLinks" disabled>Copy all links</button><button class="btn secondary" id="reviewDownloadLinks" disabled>Download CSV</button></div><div id="reviewShareResult" class="records"><div class="empty">Generate links to share with subordinate offices.</div></div></div>
+      <div id="reviewDetail" class="hidden"></div>
+    </section>
+    <section id="compilePanel" class="panel hidden">
+      <h3>Automatic compilation</h3><p class="sub">All saved sub-office records are included automatically. Administrator sees the consolidated Bengaluru regional return; parent offices see their own compilation.</p>
+      <div class="toolbar"><div class="control" id="compileOfficeControl"><label>Compilation scope</label><select id="compileOffice"><option value="ALL">ADG(B) — All six main offices</option></select></div><div class="control"><label>Select annexure</label><select id="compileAnnexure"><option value="L">Annexure L</option><option value="N">Annexure N</option><option value="O">Annexure O</option><option value="P">Annexure P</option><option value="Q">Annexure Q</option><option value="R">Annexure R</option></select></div><div class="control"><label>Print reporting unit</label><select id="compilePrintSubOffice"><option value="ALL">All reporting units</option></select></div><button class="btn success" id="viewAllFormsBtn" disabled>View all six annexures</button><button class="btn success hidden" id="exportAllExcelBtn" type="button">Export genuine Excel (.xlsx)</button><button class="btn secondary" id="csvBtn" disabled>Export CSV</button><button class="btn secondary" id="printBtn" disabled>Print selected annexure</button></div>
+      <div id="compileSummary" class="notice">Compilation loads automatically. Select a reporting scope and annexure; use the print selector when you need one sub-office only.</div><div id="compileTable"></div>
+    </section>
+    <section id="progressPanel" class="panel hidden">
+<h3>Office-wise submission progress</h3><p class="sub">Tracks saved returns for each authorised reporting unit. Saved data is included in compilation automatically; this is not a verification or certification step.</p>
+<div class="progress-grid" id="progressMetrics"></div><div id="progressDirectoryNotice"></div>
+<div class="toolbar"><div class="control"><label for="progressParent">Parent office</label><select id="progressParent"><option value="ALL">All authorised offices</option></select></div><div class="control"><label for="progressSearch">Search reporting unit</label><input type="search" id="progressSearch" placeholder="Office name"></div><div class="control"><label for="progressStatus">Show</label><select id="progressStatus"><option value="ALL">All reporting units</option><option value="PENDING">Pending / empty / conflict</option><option value="SAVED">All six have saved records</option></select></div><button type="button" class="btn secondary" id="progressRefresh">↻ Refresh</button><button type="button" class="btn secondary" id="progressExport">Export tracker CSV</button></div>
+<div id="progressSummary" class="progress-summary" role="status" aria-live="polite"></div><div class="table-wrap" id="progressTable"></div><p class="sub" style="margin-top:12px">Saved = at least one stored record; Empty = saved return with no records; Pending = no saved return; Conflict = multiple submission headers. A stored record does not prove every mandatory field is complete. Use the official compilation and signed returns for certification.</p></section>
+<section id="projectsPanel" class="panel hidden">
+      <h3>Reusable Project Forms</h3><p class="sub">Administrators can define projects and fields here. Saved definitions drive the data-entry form dynamically.</p>
+      <div id="projectAdmin" class="project-builder hidden"><h4>Administrator — Project Management Centre</h4><div id="pfCapabilities" class="notice" role="status">Loading project registry…</div><div id="pfMetrics" class="progress-grid"></div><div class="toolbar"><div class="control"><label>Search projects</label><input id="pfSearch" type="search" placeholder="Project name"></div><div class="control"><label>Status</label><select id="pfFilter"><option value="ALL">All projects</option><option>ACTIVE</option><option>DRAFT</option><option>ARCHIVED</option></select></div><button class="btn secondary" id="pfRefresh">↻ Refresh projects</button></div>
+        <div class="toolbar"><div class="control"><label>Project title</label><input id="pfTitle" maxlength="100" placeholder="e.g. Annual Infrastructure Report"></div><div class="control"><label>Status</label><select id="pfStatus"><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED" disabled>Archived</option></select></div></div>
+        <div class="control"><label>Description / instructions</label><textarea id="pfDescription" rows="2"></textarea></div>
+        <div class="project-fields-head"><b>Project fields</b><button class="btn secondary small" id="pfAddField">＋ Add field</button></div><div id="pfFields"></div>
+        <div class="actions"><button class="btn success" id="pfSave">Save project definition</button><button class="btn secondary" id="pfReset">New project</button></div><div id="pfList" class="records"></div>
+      </div>
+      <div class="project-entry"><h4>Office data entry</h4><div class="toolbar"><div class="control"><label>Project</label><select id="pfProjectSelect"></select></div><div class="control"><label>Parent office</label><select id="pfParent"></select></div><div class="control"><label>Sub-office</label><select id="pfSub"></select></div></div><div id="pfForm" class="dynamic-form"><div class="empty">Select a project and office.</div></div><div class="actions"><button class="btn" id="pfSaveRecord">Save draft</button><button class="btn success" id="pfSubmitRecord">Submit record</button></div></div>
+      <div class="project-entry"><div class="project-fields-head"><div><h4 style="margin:0">Submission review & compilation</h4><p class="sub">Load project records, verify or return submitted entries, and export verified records.</p></div><div class="actions"><button class="btn secondary" id="pfLoadRecords">Load records</button><button class="btn success" id="pfCompileRecords">Export verified CSV</button><button class="btn secondary hidden" id="pfExportAll">Export all saved CSV</button></div></div><div id="pfRecords" class="records"><div class="empty">Select a project and load its records.</div></div></div>
+    </section>
+    <section id="accessPanel" class="panel hidden">
+      <h3>Administrator — 8th CPC access mapping</h3><p class="sub">Map existing portal OFFICE accounts to a specific sub-office (Entry) or to an entire parent office (Reviewer). A user must already be assigned to the matching parent office in Portal User Management.</p>
+      <div class="toolbar">
+        <div class="control"><label>Portal OFFICE user</label><select id="accessUser"></select></div>
+        <div class="control"><label>Parent office</label><select id="accessParent"></select></div>
+        <div class="control"><label>Access role</label><select id="accessRole"><option value="ENTRY">Sub-office data entry</option><option value="REVIEWER">Parent-office reviewer</option></select></div>
+        <div class="control" id="accessSubWrap"><label>Assigned sub-office</label><select id="accessSub"></select></div>
+      </div>
+      <button class="btn" id="saveAccessBtn">Save access mapping</button>
+      <div id="accessList" class="records"></div><div class="group share-group"><h4>Entry &amp; Management Link Control — ADG(B)</h4><p class="sub">Use the dedicated control centre to generate, copy, track and revoke secure office links. Generate one Entry link and one Management link for each parent office.</p><a href="8cpc-shared.html?admin=1" target="_self" class="btn success" style="display:inline-flex;text-decoration:none;padding:12px 18px">Open Entry &amp; Management Link Control ↗</a><p class="sub" style="margin-top:10px">If the control centre reports an unsupported operation, deploy the consolidated Apps Script backend V17.13.0 or later.</p></div></div>
+    </section>
+  </div>
+  <div class="footer">ADG(B) Report Submission Portal · 8th CPC module · All times in Indian Standard Time</div>
+</main>
+<script>
+const OFFICIAL_FIELD_LABELS={
+ L:{
+ cadreName:'Cadre Name (2)',postName:'Name of the Post (3)',postPertains:'Post pertains to (Ministry/Department, Subordinate/Attached Office, Both) (4)',
+ rrName:'Recruitment Rule (RR) name (5)',rrYear:'RR Year (6)',classification:'Classification of the Post (Group A/Group B-Gazetted/Group B-Non Gazetted/Group C) (7)',
+ payLevel:'Pay Level (8)',sanctionedStrength:'Sanctioned Strength (9)',inPosition:'Number in Position as on 01.01.2026 (10)',
+ vacantOver5Years:'Number of Post lying vacant for more than 5 year (11)',education:'Educational Qualification as per RR (12)',
+ experience:'Mandatory Experience as per RR (13)',directRecruitment:'Direct Recruitment (%) (14)',
+ seniorityPromotion:'Seniority Cum Fitness/Promotion (%) (15)',departmentalExam:'Departmental Exam (%) (16)',deputation:'Deputation (%) (17)',
+ othersRecruitment:'Others, If any specify (%) (18)',feederPost:'Feeder Post Name (19)',feederPayLevel:'Feeder Pay Level (20)',
+ feederResidency:'Mandatory Residency Period in Feeder Post (in years) (21)',feederSanctioned:'Feeder Post Sanctioned Strength (22)',
+ promotionalPost:'Promotional Post Name (23)',promotionalPayLevel:'Promotional Pay Level (24)',
+ presentResidency:'Mandatory Residency Period in present Post (in years) (25)',presentSanctioned:'Sanctioned Strength present post (26)',
+ latestCadreReview:'Year of Latest Cadre Review (27)',review2020_25:'During 2020-25 (Yes/No) (28)',
+ review2015_20:'During 2015-20 (Yes/No) (29)',review2010_15:'During 2010-15 (Yes/No) (30)',
+ review2005_10:'During 2005-10 (Yes/No) (31)',
+ previousReviewYear:'If no, indicate the last Cadre review year immediately preceding the Latest Cadre Review Year (32)'
+ },
+ N:{"r1h1_2324":"Number of Employee-Months for Which R1H1 Allowance Was Paid - FY 2023-24 (1)","r1h1_2425":"Number of Employee-Months for Which R1H1 Allowance Was Paid - FY 2024-25 (10)","r1h2_2324":"Number of Employee-Months for Which R1H2 Allowance Was Paid - FY 2023-24 (2)","r1h2_2425":"Number of Employee-Months for Which R1H2 Allowance Was Paid - FY 2024-25 (11)","r1h3_2324":"Number of Employee-Months for Which R1H3 Allowance Was Paid - FY 2023-24 (3)","r1h3_2425":"Number of Employee-Months for Which R1H3 Allowance Was Paid - FY 2024-25 (12)","r2h1_2324":"Number of Employee-Months for Which R2H1 Allowance Was Paid - FY 2023-24 (4)","r2h1_2425":"Number of Employee-Months for Which R2H1 Allowance Was Paid - FY 2024-25 (13)","r2h2_2324":"Number of Employee-Months for Which R2H2 Allowance Was Paid - FY 2023-24 (5)","r2h2_2425":"Number of Employee-Months for Which R2H2 Allowance Was Paid - FY 2024-25 (14)","r2h3_2324":"Number of Employee-Months for Which R2H3 Allowance Was Paid - FY 2023-24 (6)","r2h3_2425":"Number of Employee-Months for Which R2H3 Allowance Was Paid - FY 2024-25 (15)","r3h1_2324":"Number of Employee-Months for Which R3H1 Allowance Was Paid - FY 2023-24 (7)","r3h1_2425":"Number of Employee-Months for Which R3H1 Allowance Was Paid - FY 2024-25 (16)","r3h2_2324":"Number of Employee-Months for Which R3H2 Allowance Was Paid - FY 2023-24 (8)","r3h2_2425":"Number of Employee-Months for Which R3H2 Allowance Was Paid - FY 2024-25 (17)","r3h3_2324":"Number of Employee-Months for Which R3H3 Allowance Was Paid - FY 2023-24 (9)","r3h3_2425":"Number of Employee-Months for Which R3H3 Allowance Was Paid - FY 2024-25 (18)"},
+ O:{y2026:'No. of OPS employees retiring in 2026(1)',y2027:'No. of OPS employees retiring in 2027(2)',y2028:'No. of OPS employees retiring in 2028(3)',y2029:'No. of OPS employees retiring in 2029(4)',y2030:'No. of OPS employees retiring in 2030(5)',y2031:'No. of OPS employees retiring in 2031(6)',y2032:'No. of OPS employees retiring in 2032(7)',y2033:'No. of OPS employees retiring in 2033(8)',y2034:'No. of OPS employees retiring in 2034(9)',y2035:'No. of OPS employees retiring in 2035(10)',y2036:'No. of OPS employees retiring in 2036(11)'},
+ P:{
+ city5_position:'Person in Position in Bengaluru (11)',city5_hra:'No. of Person drawing HRA in Bengaluru (12)'
+ },
+ R:{
+ personsInPosition:'Person-in-Position (1)',
+ under10:'No. of Employee <10 Years\' Qualifying Service (2)',
+ under10RegularPromotion:'No. of Employee <10 Years\' Service with at least 1 Regular Promotion (3)',
+ '10to20':'No. of Employee 10-<20 Years\' Qualifying Service (4)',
+ '10to20Macp1':'No. of Employee 10-<20 Years\' Service Who Have Received 1st MACP (5)',
+ '10to20Macp2':'No. of Employee 10-<20 Years\' Service Who Have Received 2nd MACP (6)',
+ '10to20Macp3':'No. of Employee 10-<20 Years\' Service Who Have Received 3rd MACP (7)',
+ '20to30':'No. of Employee 20-<30 Years\' Qualifying Service (8)',
+ '20to30Macp1':'No. of Employee 20-<30 Years\' Service Who Have Received 1st MACP (9)',
+ '20to30Macp2':'No. of Employee 20-<30 Years\' Service Who Have Received 2nd MACP (10)',
+ over30:'No. of Employee ≥30 Years\' Qualifying Service (11)',
+ over30Macp3:'No. of Employee ≥30 Years\' Service Who Have Received 3rd MACP (12)'
+ }
+};
+
+(() => {
+'use strict';
+const API='https://script.google.com/macros/s/AKfycbzDXfkgXAd5WMHErA-qHn4ZMcQV-Irx4Yeg-HNgZJKKJ-RpNcAiDbpyJx_4uyJvKwIzxg/exec';
+const TOKEN_KEY='adgbPortalSessionTokenV1512';
+const $=id=>document.getElementById(id);
+const state={token:'',boot:null,tab:'entry',rows:[],editing:-1,currentSubmission:null,compile:null,reviewSubmission:null};
+const annexureFeedback={};
+const OFFICIAL_COLUMN_NUMBERS={"L":{"cadreName":2,"postName":3,"postPertains":4,"rrName":5,"rrYear":6,"classification":7,"payLevel":8,"sanctionedStrength":9,"inPosition":10,"vacantOver5Years":11,"education":12,"experience":13,"directRecruitment":14,"seniorityPromotion":15,"departmentalExam":16,"deputation":17,"othersRecruitment":18,"feederPost":19,"feederPayLevel":20,"feederResidency":21,"feederSanctioned":22,"promotionalPost":23,"promotionalPayLevel":24,"presentResidency":25,"presentSanctioned":26,"latestCadreReview":27,"review2020_25":28,"review2015_20":29,"review2010_15":30,"review2005_10":31,"previousReviewYear":32},"N":{"r1h1_2324":1,"r1h2_2324":2,"r1h3_2324":3,"r2h1_2324":4,"r2h2_2324":5,"r2h3_2324":6,"r3h1_2324":7,"r3h2_2324":8,"r3h3_2324":9,"r1h1_2425":10,"r1h2_2425":11,"r1h3_2425":12,"r2h1_2425":13,"r2h2_2425":14,"r2h3_2425":15,"r3h1_2425":16,"r3h2_2425":17,"r3h3_2425":18},"O":{"y2026":1,"y2027":2,"y2028":3,"y2029":4,"y2030":5,"y2031":6,"y2032":7,"y2033":8,"y2034":9,"y2035":10,"y2036":11},"P":{"city0_position":1,"city0_hra":2,"city1_position":3,"city1_hra":4,"city2_position":5,"city2_hra":6,"city3_position":7,"city3_hra":8,"city4_position":9,"city4_hra":10,"city5_position":11,"city5_hra":12,"city6_position":13,"city6_hra":14,"city7_position":15,"city7_hra":16},"R":{"personsInPosition":1,"under10":2,"under10RegularPromotion":3,"10to20":4,"10to20Macp1":5,"10to20Macp2":6,"10to20Macp3":7,"20to30":8,"20to30Macp1":9,"20to30Macp2":10,"over30":11,"over30Macp3":12}};
+const ANNEXURE_SOURCE_NOTES={
+ P:"Karnataka-only view: Bengaluru is the Karnataka HRA-X city in the official proforma, retained at columns (11) and (12). Other Karnataka locations are reported separately in Annexure Q.",
+ Q:"Karnataka locations in the official Annexure Q are Mysuru (44), Mangaluru (45), Kalaburagi (46), Hubli-Dharwad (47), Belagavi (48), Other than these cities (49), and Karnataka total (50). The official Annexure Q is a 12-page location-wise matrix plus its continuation sheet for columns 168–171.",
+ R:"This grid follows the 12 numbered columns in the official Annexure R table (PDF page 22). The 20–30 year group has 1st and 2nd MACP columns; the ≥30 year group has the qualifying-service count and 3rd MACP count."
+};;
+function applyOfficialColumnNumbers(){if(!state.boot?.schemas)return;Object.keys(state.boot.schemas).forEach(a=>{state.boot.schemas[a].fields=state.boot.schemas[a].fields.filter(f=>!['reportingOfficer','contactEmail','remarks'].includes(f.key));if(a==='P'){state.boot.schemas[a].fields=state.boot.schemas[a].fields.filter(f=>['payLevel','city5_position','city5_hra'].includes(f.key));}state.boot.schemas[a].fields.forEach(f=>{const official=(OFFICIAL_FIELD_LABELS[a]||{})[f.key];if(official)f.label=official;else{const n=(OFFICIAL_COLUMN_NUMBERS[a]||{})[f.key];const base=String(f.label||'').replace(/\\s*\\(\\d+\\)\\s*$/,'').trim();if(n)f.label=base+' ('+n+')';}f.displayLabel=f.label;});});}
+function displayLabel(f){return f.displayLabel||f.label;}
+
+function nonce(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'');}
+function jsonp(action,params={}){return new Promise((resolve,reject)=>{const cb='cpcJsonp_'+nonce();const sc=document.createElement('script');const t=setTimeout(()=>done(new Error('Backend read timed out.')),20000);function done(err,data){clearTimeout(t);try{delete window[cb]}catch(e){}sc.remove();err?reject(err):resolve(data)}window[cb]=d=>done(null,d);sc.onerror=()=>done(new Error('Could not reach the portal backend.'));const q=new URLSearchParams({...params,action,callback:cb,_:Date.now()});sc.src=API+'?'+q.toString();document.head.appendChild(sc);});}
+function post(action,data={}){return new Promise((resolve,reject)=>{const n=nonce(),frame=document.createElement('iframe'),form=document.createElement('form'),field=document.createElement('textarea');frame.name='cpcFrame_'+n;frame.style.display='none';form.method='POST';form.action=API;form.target=frame.name;form.style.display='none';field.name='payload';field.value=JSON.stringify({action,nonce:n,...data});form.appendChild(field);let done=false,timer=null;const timeout=setTimeout(()=>finish(new Error('The action could not be confirmed. Refresh and check its status before retrying.')),60000);function finish(err,result){if(done)return;done=true;clearTimeout(timeout);if(timer)clearTimeout(timer);window.removeEventListener('message',onMessage);setTimeout(()=>{form.remove();frame.remove()},0);err?reject(err):resolve(result)}function onMessage(e){const p=e.data;if(p?.source==='ADGB_PORTAL'&&p?.data?.nonce===n){p.data.ok?finish(null,p.data):finish(new Error(p.data.message||'Request failed.'));}}async function poll(){if(done)return;try{const r=await jsonp('receipt',{nonce:n});if(r&&!r.pending){r.ok?finish(null,r):finish(new Error(r.message||'Request failed.'));return}}catch(e){}if(!done)timer=setTimeout(poll,1000)}window.addEventListener('message',onMessage);document.body.append(frame,form);form.submit();timer=setTimeout(poll,700);});}
+function showMessage(text,type='info'){const el=$('message');el.className='notice '+(type==='error'?'error':type==='ok'?'ok':'');el.textContent=text;el.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function normalizeOfficeDirectory(){
+ // Master source: Office Directory Manager (ipDirectoryBootstrap).
+ // Admin entry is fail-closed: never silently show an older CPC office list.
+ if(state.boot.user.role!=='ADMIN')return;
+ try{
+  const master=await post('ipDirectoryBootstrap',{sessionToken:state.token});
+  if(!Array.isArray(master.parents)||!Array.isArray(master.offices))throw new Error('Invalid master directory response');
+  const active=master.offices.filter(x=>String(x.status||'ACTIVE').toUpperCase()==='ACTIVE');
+  const byId=new Map(master.parents.map(p=>[String(p.id),p]));
+  (state.boot.offices||[]).forEach(o=>{
+   const p=byId.get(String(o.id));
+   if(!p)return;
+   o.name=p.name;
+   o.subOffices=active.filter(x=>String(x.parentOfficeId)===String(o.id))
+    .sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0))
+    .map(x=>x.officeName);
+  });
+  state.boot.officeDirectorySource='MASTER';
+  state.boot.directoryVersion=master.directoryVersion||state.boot.directoryVersion||'';
+  state.boot.officeDirectoryError='';
+ }catch(e){
+  state.boot.officeDirectorySource='ERROR';
+  state.boot.officeDirectoryError=e.message||'Master directory could not be read.';
+  console.error('Master office directory sync failed; administrator entry is blocked.',e);
+ }
+}
+function office(id){return state.boot.offices.find(x=>x.id===id);}
+function activeEntryAccess(){
+ if(state.boot.user.role==='ADMIN')return state.boot.offices.flatMap(o=>o.subOffices.map(s=>({parentOfficeId:o.id,parentOffice:o.name,subOffice:s,accessRole:'ENTRY'})));
+ return state.boot.access.filter(a=>a.accessRole==='ENTRY');
+}
+function reviewerAccess(){return state.boot.user.role==='ADMIN'||state.boot.access.some(a=>a.accessRole==='REVIEWER');}
+function buildOfficeProgress(boot){
+ const annexures=['L','N','O','P','Q','R'],unitMap=new Map(),byKey=new Map();
+ const allowed=(id,unit)=>boot.user.role==='ADMIN'||(boot.access||[]).some(a=>String(a.parentOfficeId)===id&&(a.accessRole==='REVIEWER'||(a.accessRole==='ENTRY'&&String(a.subOffice)===unit)));
+ for(const o of boot.offices||[]){const id=String(o.id);for(const value of o.subOffices||[]){const unit=String(value);if(!unit||!allowed(id,unit))continue;const key=JSON.stringify([id,unit]);if(!unitMap.has(key))unitMap.set(key,{id,parent:String(o.name||id),unit});}}
+ let unmatched=0;for(const r of boot.submissions||[]){const id=String(r.parentOfficeId),unit=String(r.subOffice),a=String(r.annexure);if(!allowed(id,unit)||!annexures.includes(a))continue;const k=JSON.stringify([id,unit]);if(!unitMap.has(k)){unmatched++;continue;}const sk=JSON.stringify([id,unit,a]);if(!byKey.has(sk))byKey.set(sk,[]);byKey.get(sk).push(r);}
+ const rows=[...unitMap.values()].map(o=>{let saved=0,last='';const cells=annexures.map(a=>{const found=byKey.get(JSON.stringify([o.id,o.unit,a]))||[];for(const r of found){const time=String(r.updatedAt||'');if(time>last)last=time;}if(found.length>1)return {a,status:'CONFLICT',count:null};if(!found.length)return {a,status:'PENDING',count:null};const count=Number(found[0].rowCount)||0;if(count>0){saved++;return {a,status:'SAVED',count};}return {a,status:'EMPTY',count:0};});return {...o,cells,saved,last};});
+ return {annexures,rows,expected:rows.length*6,saved:rows.reduce((n,r)=>n+r.saved,0),allSix:rows.filter(r=>r.saved===6).length,unmatched};
+}
+function progressSnapshot(){
+ if(!state.boot?.user)return null;
+ const model=buildOfficeProgress(state.boot),sel=$('progressParent'),previous=sel.value||'ALL';
+ const parents=[...new Map(model.rows.map(r=>[r.id,r.parent]))];
+ sel.innerHTML='<option value="ALL">All authorised offices</option>'+parents.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
+ sel.value=parents.some(([id])=>id===previous)?previous:'ALL';
+ const q=$('progressSearch').value.trim().toLowerCase(),filter=$('progressStatus').value;
+ const scoped=model.rows.filter(r=>sel.value==='ALL'||r.id===sel.value);
+ const visible=scoped.filter(r=>(!q||(r.parent+' '+r.unit).toLowerCase().includes(q))&&(filter==='ALL'||(filter==='SAVED'?r.saved===6:r.saved!==6)));
+ return {...model,scoped,visible};
+}
+function renderProgress(){
+ const m=progressSnapshot();if(!m)return;
+ const saved=m.scoped.reduce((n,r)=>n+r.saved,0),expected=m.scoped.length*6,all=m.scoped.filter(r=>r.saved===6).length,pct=expected?Math.round(saved*100/expected):0;
+ $('progressMetrics').innerHTML=[['Reporting units',m.scoped.length],['Saved with records',saved+' / '+expected],['All six saved',all],['Outstanding annexures',expected-saved]].map(([name,value])=>'<div class="progress-metric"><b>'+esc(value)+'</b><small>'+esc(name)+'</small></div>').join('');
+ const warning=[];if(state.boot.user.role==='ADMIN'&&state.boot.officeDirectorySource!=='MASTER')warning.push('Master directory unavailable. Reporting unit counts use the returned directory and may be incomplete.');if(m.unmatched)warning.push(m.unmatched+' saved submission header(s) do not match the current authorised office directory. Review historical or renamed offices.');
+ $('progressDirectoryNotice').innerHTML=warning.length?'<div class="notice error">'+esc(warning.join(' '))+'</div>':'';
+ $('progressSummary').textContent=m.visible.length+' of '+m.scoped.length+' reporting units shown · '+(expected?pct+'% of expected annexures have stored records':'No reporting units in this scope')+' · Last refreshed '+(state.progressUpdated?new Date(state.progressUpdated).toLocaleString('en-IN'):'—');
+ const names={SAVED:'Saved',EMPTY:'Empty',PENDING:'Pending',CONFLICT:'Conflict'};
+ $('progressTable').innerHTML='<table class="progress-table"><thead><tr><th>Parent office</th><th>Reporting unit</th>'+m.annexures.map(a=>'<th>'+a+'</th>').join('')+'<th>Progress</th><th>Last saved</th></tr></thead><tbody>'+m.visible.map(r=>'<tr><td>'+esc(r.parent)+'</td><td>'+esc(r.unit)+'</td>'+r.cells.map(c=>'<td><span class="progress-state progress-'+c.status.toLowerCase()+'">'+names[c.status]+(c.status==='SAVED'?' ('+c.count+')':'')+'</span></td>').join('')+'<td><b>'+r.saved+' / 6</b><div class="progress-meter"><span style="width:'+Math.round(r.saved*100/6)+'%"></span></div></td><td>'+esc(r.last?new Date(r.last).toLocaleString('en-IN'):'—')+'</td></tr>').join('')+(!m.visible.length?'<tr><td colspan="10">No reporting units match these filters.</td></tr>':'')+'</tbody></table>';
+ $('progressExport').disabled=!m.visible.length;
+}
+function exportProgress(){
+ const m=progressSnapshot();if(!m)return;const rows=[['Parent office','Reporting unit',...m.annexures,'Saved annexures','Last saved'],...m.visible.map(r=>[r.parent,r.unit,...r.cells.map(c=>c.status+(c.count!==null?' ('+c.count+')':'')),r.saved,r.last])];
+ const quote=v=>{let s=String(v??'');if(/^[\u0000-\u0020]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='ADGB_8CPC_Office_Progress.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+function renderStats(){const a=state.boot.submissions||[];$('stats').innerHTML=[['Reporting units',new Set(a.map(x=>x.parentOfficeId+'|'+x.subOffice)).size],['Annexures saved',a.length],['Live records',a.reduce((n,x)=>n+(Number(x.rowCount)||0),0)],['Last updates',a.filter(x=>x.updatedAt).length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');}
+function fillSelect(el,items,first){el.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');}
+function initEntry(){
+ const accesses=activeEntryAccess();const parents=[...new Map(accesses.map(a=>[a.parentOfficeId,{value:a.parentOfficeId,label:a.parentOffice}])).values()];
+ fillSelect($('entryParent'),parents,parents.length?'Select parent office':'No entry access assigned');$('entryParent').disabled=state.boot.user.role!=='ADMIN'&&parents.length===1;if(parents.length===1)$('entryParent').value=parents[0].value;
+ fillEntrySubs();loadAllAnnexures();
+}
+function fillEntrySubs(){const p=$('entryParent').value;const subs=activeEntryAccess().filter(a=>a.parentOfficeId===p).map(a=>({value:a.subOffice,label:a.subOffice}));fillSelect($('entrySub'),subs,subs.length?'Select sub-office':'No assigned sub-office');if(subs.length===1)$('entrySub').value=subs[0].value;}
+function fieldInput(f,value='',locked=false){
+ const val=value??'',disabled=locked?'disabled':'';
+ if(f.type==='select'){let opts=(f.options||[]).slice(),isLocal=false;if(f.key==='location'){const parentName=String($('entryParent')?.selectedOptions?.[0]?.textContent||'');isLocal=/ADG\s*\(?B\)?|ADG\s*Bangalore|ADG\s*Bengaluru|CE\s*\(?B\)?|CE\s*\(?HAL\)?|SE\s*&?\s*PD|SE\s*\(?Mysore\)?|SE\s*\(?Hubli\)?/i.test(parentName);if(isLocal)opts=opts.filter(o=>/^(?:Bengaluru|Bangalore|Mysore|Mysuru|Hubli|Hubballi|Gubbi|Challekere|Challakere|Mangalore|Mangaluru|Kalaburgi|Kalaburagi|Gulbarga|Gomti)$/i.test(String(o).trim()));}const known=!isLocal||/^(?:Bengaluru|Bangalore|Mysore|Mysuru|Hubli|Hubballi|Gubbi|Challekere|Challakere|Mangalore|Mangaluru|Kalaburgi|Kalaburagi|Gulbarga|Gomti)$/i.test(String(val).trim());const selected=known?String(val):(isLocal?'Other (Specify City)':String(val));if(isLocal&&!opts.includes('Other (Specify City)'))opts.push('Other (Specify City)');if(selected&&!opts.includes(selected))opts.unshift(selected);return '<select data-field="'+esc(f.key)+'" '+disabled+'><option value="">Select…</option>'+opts.map(o=>'<option value="'+esc(o)+'" '+(selected===String(o)?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'+(isLocal?'<input data-field="locationOther" class="location-other-input" type="text" value="'+esc(known?'':val)+'" placeholder="Enter other city name" '+disabled+' style="'+(selected==='Other (Specify City)'?'':'display:none;')+' margin-top:7px;">':'');}
+ if(f.type==='number')return '<input data-field="'+esc(f.key)+'" type="number" min="0" step="1" value="'+esc(val)+'" placeholder="Enter 0 if nil" '+disabled+'>';
+ if(f.label.toLowerCase().includes('remarks')||f.label.length>65||f.label.toLowerCase().includes('qualification')||f.label.toLowerCase().includes('experience'))return '<textarea data-field="'+esc(f.key)+'" placeholder="'+esc(f.label)+'" '+disabled+'>'+esc(val)+'</textarea>';
+ return '<input data-field="'+esc(f.key)+'" type="text" value="'+esc(val)+'" placeholder="'+esc(f.label)+'" '+disabled+'>';
+}
+const annexureWorkspace={};
+function annexureIds(){return Object.keys(state.boot.schemas||{}).filter(k=>['L','N','O','P','Q','R'].includes(k));}
+function officeReady(){return !!(state.boot?.user&&$('entryParent').value&&$('entrySub').value&&(state.boot.user.role!=='ADMIN'||state.boot.officeDirectorySource==='MASTER'));}
+async function loadAllAnnexures(){
+ const host=$('entryAnnexures'),generation=state.entryGeneration=(state.entryGeneration||0)+1;
+ const parent=$('entryParent').value,unit=$('entrySub').value;state.selectedEntryParent=parent;state.selectedEntryUnit=unit;
+ host.innerHTML='';Object.keys(annexureWorkspace).forEach(a=>delete annexureWorkspace[a]);$('saveAllDraftsBtn').disabled=true;
+ if(!officeReady()){$('entryState').textContent='Select the parent office and sub-office. All six annexures will then appear below.';return;}
+ $('entryState').textContent='Loading saved drafts and submission status for all six annexures…';
+ const results=await Promise.all(annexureIds().map(async a=>{const meta=(state.boot.submissions||[]).find(x=>x.parentOfficeId===parent&&x.subOffice===unit&&x.annexure===a);let rows=[],submission=null,error='';if(meta){try{const r=await post('cpcGetSubmission',{sessionToken:state.token,submissionId:meta.submissionId});submission=r.submission;if(!submission||!Array.isArray(submission.rows))throw Error('Saved records could not be read.');rows=submission.rows;}catch(e){error=e.message;}}return [a,{rows:rows.length?rows:[{}],submission,error,parent,unit}];}));
+ if(generation!==state.entryGeneration||parent!==$('entryParent').value||unit!==$('entrySub').value)return;
+ results.forEach(([a,w])=>annexureWorkspace[a]=w);renderAllAnnexureCards();
+ const failed=results.filter(([a,w])=>w.error).map(([a])=>a);
+ $('saveAllDraftsBtn').disabled=failed.length>0;
+ $('entryState').textContent=failed.length?'Could not load Annexure '+failed.join(', ')+'. Saving is blocked for unreadable forms; refresh before editing.':'All six annexures are ready. Complete each grid and it is saved automatically.';
+}
+function renderAllAnnexureCards(){
+ const host=$('entryAnnexures');host.innerHTML=annexureIds().map(renderAnnexureCard).join('');
+ annexureIds().forEach(a=>{const card=host.querySelector('[data-annexure-card="'+a+'"]');if(!card)return;const w=annexureWorkspace[a],fields=state.boot.schemas[a].fields.filter(f=>!['reportingOfficer','contactEmail'].includes(f.key));
+ card.querySelectorAll('[data-field]').forEach(el=>{const idx=Number(el.closest('[data-row]').dataset.row),key=el.dataset.field;const update=()=>{if(!w.rows[idx])w.rows[idx]={};if(key==='locationOther'){w.rows[idx].location=el.value.trim();}else if(key==='location'){if(el.value==='Other (Specify City)'){const other=card.querySelector('[data-row="'+idx+'"] [data-field="locationOther"]');w.rows[idx].location=String(other?.value||'').trim();if(other)other.style.display='';}else{w.rows[idx].location=el.value;const other=card.querySelector('[data-row="'+idx+'"] [data-field="locationOther"]');if(other){other.value='';other.style.display='none';}}}else w.rows[idx][key]=el.value;};el.addEventListener('input',update);el.addEventListener('change',update);});
+ card.querySelector('[data-print-annexure]').onclick=()=>{const rows=w.rows.map(r=>({...r}));const o=office($('entryParent').value);printOfficialCpc({annexure:a,title:state.boot.schemas[a].title,fields:state.boot.schemas[a].fields,records:rows,parentOffice:o?.name||'',subOffice:$('entrySub').value,status:w.submission?.status||'DRAFT'},'SUB-OFFICE RETURN');};
+  card.querySelector('[data-reset-annexure]').onclick=()=>{if(!confirm('Reset Annexure '+a+'? All entries in this annexure will be cleared and the blank form will be saved. This cannot be undone.'))return;w.rows=w.rows.map(row=>{const blank={};fields.forEach(f=>blank[f.key]='');if(a==='N'&&row.payLevel!==undefined)blank.payLevel=row.payLevel;return blank;});if(!w.rows.length)w.rows=[{}];annexureFeedback[a]={type:'warning',text:'Form reset requested · saving cleared draft…'};renderAllAnnexureCards();saveOneAnnexure(a,false,true);};
+  card.querySelector('[data-add-row]').onclick=()=>{const row={};fields.forEach(f=>row[f.key]='');w.rows.push(row);annexureFeedback[a]={type:'success',text:'New record '+w.rows.length+' added. It is currently only in this working form; enter the figures and select Save Annexure '+a+' draft to store it.'};renderAllAnnexureCards();const next=document.querySelector('[data-annexure-card="'+a+'"] [data-row="'+(w.rows.length-1)+'"]');next?.scrollIntoView({behavior:'smooth',block:'center'});next?.querySelector('[data-field]')?.focus({preventScroll:true});};
+ card.querySelectorAll('[data-remove-row]').forEach(b=>b.onclick=()=>{const removed=Number(b.dataset.removeRow)+1;if(!confirm('Remove record '+removed+' from Annexure '+a+'? This removal is not saved until you save the draft.'))return;w.rows.splice(removed-1,1);if(!w.rows.length)w.rows.push({});annexureFeedback[a]={type:'warning',text:'Record '+removed+' removed from this working form. Save the draft to store this change.'};renderAllAnnexureCards();});
+ card.querySelector('[data-save-annexure]').onclick=()=>saveOneAnnexure(a,false,false);
+ });
+}
+function renderFieldGroup(title,fields,row,locked,extraClass=''){
+ if(!fields.length)return '';
+ return '<section class="entry-field-group '+extraClass+'"><div class="entry-group-title"><span class="entry-group-name">'+esc(title)+'</span><span class="entry-group-count">'+fields.length+' field(s)</span></div><div class="entry-field-grid three-row-fields">'+fields.map(f=>'<div class="entry-data-field"><label><span class="entry-field-label">'+esc(displayLabel(f))+'</span>'+(f.required?'<i class="required-chip">Required</i>':'')+'</label>'+fieldInput(f,row[f.key]??'',locked)+'</div>').join('')+'</div></section>';
+}
+function renderRecordLayout(a,fields,row,locked){
+ const grouped={};fields.forEach(f=>(grouped[f.group||'Annexure fields']??=[]).push(f));
+ if(a==='N'){
+  return ['FY 2023-24','FY 2024-25'].map(fy=>{
+   const fs=(grouped[fy]||[]).filter(f=>f.key!=='remarks');
+   return '<div class="entry-year-panel"><div class="entry-year-heading">'+esc(fy)+'<small>Employee-months · enter 0 where nil</small></div><div class="entry-region-grid">'+['R1','R2','R3'].map(region=>renderFieldGroup(region+' zone',fs.filter(f=>f.key.toUpperCase().startsWith(region.toUpperCase())),row,locked,'compact')).join('')+'</div></div>';
+  }).join('');
+ }
+ if(a==='O'){
+  const years=fields.filter(f=>/^y20/.test(f.key)&&f.key!=='remarks'),first=years.filter(f=>Number(f.key.slice(1))<=2030),second=years.filter(f=>Number(f.key.slice(1))>2030);
+  return renderFieldGroup('Pay Level',fields.filter(f=>f.key==='payLevel'),row,locked,'paylevel-group')+
+   '<div class="entry-year-panel"><div class="entry-year-heading">2026–2030<small>First five retirement years</small></div>'+renderFieldGroup('Annual retirement counts',first,row,locked,'year-grid five')+'</div>'+
+   '<div class="entry-year-panel"><div class="entry-year-heading">2031–2036<small>Following six retirement years</small></div>'+renderFieldGroup('Annual retirement counts',second,row,locked,'year-grid six')+'</div>'+
+   '';
+ }
+ if(a==='P'){
+  const cities=Object.keys(grouped).filter(g=>g!=='Pay Level'&&g!=='Other');
+  return renderFieldGroup('Pay Level',grouped['Pay Level']||[],row,locked,'paylevel-group')+
+   '<div class="entry-city-grid">'+cities.map(city=>renderFieldGroup(city,grouped[city],row,locked,'city-pair')).join('')+'</div>'+
+   '';
+ }
+ return Object.entries(grouped).map(([g,fs])=>renderFieldGroup(g,fs,row,locked,(a==='L'?'cadre-group':a==='R'?'service-group':''))).join('');
+}
+function renderAnnexureNGrid(rows,locked){
+ const levels=state.boot.payLevels||['Level 1','Level 2','Level 3','Level 4','Level 5','Level 5A','Level 6','Level 7','Level 8','Level 9','Level 10','Level 10A','Level 10B','Level 11','Level 12','Level 12A','Level 12B','Level 13','Level 13A','Level 13B','Level 14','Level 15','Level 16','Level 17','Level 18'];
+ const map=new Map((rows||[]).map(r=>[String(r.payLevel||''),r]));
+ const ordered=levels.map(level=>map.get(level)||{payLevel:level});
+ (rows||[]).filter(r=>r.payLevel&&!levels.includes(r.payLevel)).forEach(r=>ordered.push(r));
+ const keys=['r1h1','r1h2','r1h3','r2h1','r2h2','r2h3','r3h1','r3h2','r3h3'];
+ const fields=state.boot.schemas.N.fields;
+ const fyKeys=['2324','2425'];
+ const cols=fyKeys.flatMap((fy,yi)=>keys.map((k,ki)=>({key:k+'_'+fy,year:yi?'2024-25':'2023-24',number:yi*9+ki+1,zone:k.slice(0,2).toUpperCase(),half:k.slice(2).toUpperCase()})));
+ let html='<div class="n-grid-intro"><div><strong>Pay Level-wise hardship allowance employee-months</strong><small>Enter the number of employee-months for each region and half-year. The column headings follow the official PDF.</small></div><span>25 Pay Levels</span></div><div class="n-grid-scroll"><table class="n-grid"><thead><tr><th class="n-level-head" rowspan="2">Pay Level</th><th colspan="9">FY 2023-24</th><th colspan="9">FY 2024-25</th></tr><tr>'+cols.map(c=>'<th title="'+esc('Number of Employee-Months for Which '+c.zone+c.half+' Allowance Was Paid - FY '+c.year+' ('+c.number+')')+'"><span>Number of Employee-Months for Which '+c.zone+c.half+' Allowance Was Paid - FY '+c.year+' ('+c.number+')</span></th>').join('')+'</tr></thead><tbody>';
+ ordered.forEach((row,i)=>{html+='<tr data-row="'+i+'"><th class="n-level">'+esc(row.payLevel||'')+'</th>'+cols.map(c=>'<td>'+fieldInput(fields.find(f=>f.key===c.key),row[c.key]??'',locked)+'</td>').join('')+'</tr>';});
+ html+='</tbody></table></div>';
+ return {html,rows:ordered};
+}
+function renderAnnexureCard(a){
+ const schema=state.boot.schemas[a],w=annexureWorkspace[a]||{rows:[{}],submission:null};
+ const fields=schema.fields.filter(f=>!['reportingOfficer','contactEmail'].includes(f.key));
+ let rows=w.rows.length?w.rows:[{}];const locked=!!w.error,status=(w.submission&&w.submission.status)?'LIVE · auto-saved':'NOT SAVED';if(a==='N'){const nGrid=renderAnnexureNGrid(rows,locked);rows=nGrid.rows;w.rows=rows;}
+ const addLabel=a==='Q'?'＋ Add location record':a==='L'?'＋ Add cadre / post':'＋ Add Pay Level';
+ const body=a==='N'?renderAnnexureNGrid(rows,locked).html:rows.map((row,i)=>'<article class="entry-record" data-row="'+i+'"><div class="entry-record-head"><div><span class="entry-row-number">'+String(i+1).padStart(2,'0')+'</span><strong>'+(a==='Q'?'Location record':a==='L'?'Cadre / post record':'Pay Level record')+' '+(i+1)+'</strong></div><button type="button" class="btn danger small" data-remove-row="'+i+'" '+(locked?'disabled':'')+'>Remove row</button></div>'+(a==='L'?'<div class="entry-record-serial"><label>S. No. (1)</label><strong>'+(i+1)+'</strong></div>':'')+renderRecordLayout(a,fields,row,locked)+'</article>').join('');
+ const helper=a==='P'?'Each city has two official figures: persons in position and persons drawing HRA.':a==='Q'?'Add one row for each Pay Level and location combination. The official location columns are represented as individual location records.':a==='N'?'The table follows the official Annexure N PDF: one row per Pay Level and 18 employee-month columns across FY 2023-24 and FY 2024-25.':a==='O'?'Enter the number of OPS employees retiring in each year from 2026 to 2036.':a==='R'?'Figures are grouped by qualifying-service band and MACP category.':'Complete the cadre, recruitment, feeder-post and cadre-review sections for each post.';
+ return '<section class="panel annexure-work-card" id="annexure-'+a+'" data-annexure-card="'+a+'"><div class="table-toolbar"><div><b>Annexure '+a+' — '+esc(schema.title.replace(/^Annexure [A-Z] — /,''))+'</b><small>'+(a==='L'?fields.length+1:fields.length)+' official columns · '+rows.length+' record(s) · <span class="status">'+esc(status)+'</span></small></div><div class="actions"><button type="button" class="btn secondary small" data-print-annexure="'+a+'">Print / Preview</button><button type="button" class="btn danger small" data-reset-annexure="'+a+'" '+(locked?'disabled':'')+'>Reset Form</button><button type="button" class="btn secondary small" data-add-row '+(locked?'disabled':'')+'>＋ '+(a==='Q'?'Add location':a==='L'?'Add cadre / post':'Add Pay Level')+'</button></div></div>'+(w.error?'<div class="notice error">'+esc(w.error)+'</div>':'')+(ANNEXURE_SOURCE_NOTES[a]?'<div class="notice source-note">'+esc(ANNEXURE_SOURCE_NOTES[a])+'</div>':'')+'<div class="entry-help"><span class="entry-help-icon">i</span>'+esc(helper)+'</div><div class="entry-record-list">'+body+'</div><div class="grid-foot"><span>Use Tab to move between fields. Entries save automatically after you pause typing. For nil figures, enter 0.</span><strong>'+rows.length+' record(s)</strong></div><div class="entry-operation-status '+(annexureFeedback[a]?.type||'info')+'" data-operation-status role="status" aria-live="polite">'+esc(annexureFeedback[a]?.text||'Ready. Changes are automatically saved after you pause typing.')+'</div><div class="actions entry-card-actions"><button type="button" class="btn" data-save-annexure>Save now</button></div></section>';
+}
+async function saveOneAnnexure(a,submit,silent=false){
+ const w=annexureWorkspace[a],schema=state.boot?.schemas?.[a];
+ if(!w||!schema||w.error||w.parent!==$('entryParent').value||w.unit!==$('entrySub').value){if(!silent)showMessage('The selected office or saved form is not ready. Refresh before saving.','error');return;}
+ if(!officeReady()){showMessage('Select parent office and sub-office first.','error');return;}
+ const missing=[];w.rows.forEach((r,i)=>schema.fields.filter(f=>f.required&&!['reportingOfficer','contactEmail'].includes(f.key)&&!String(r[f.key]??'').trim()).forEach(f=>missing.push('Record '+(i+1)+': '+displayLabel(f))));
+ if(submit&&missing.length){annexureFeedback[a]={type:'warning',text:'Submission not sent. '+missing.length+' required field(s) need attention: '+missing.slice(0,5).join('; ')};const status=document.querySelector('[data-annexure-card="'+a+'"] [data-operation-status]');if(status)status.textContent=annexureFeedback[a].text;showMessage('Annexure '+a+' is incomplete. Complete the required fields shown in the section before submitting.','error');return;}
+ if(!w.rows.length){showMessage('Add at least one record to Annexure '+a+'.','error');return;}
+ const card=document.querySelector('[data-annexure-card="'+a+'"]');if(!card)return;if(state.savingAll||w.saving){w.pendingSave=true;return;}w.saving=true;const buttons=[...card.querySelectorAll('button')],saveBtn=card.querySelector('[data-save-annexure]');
+ buttons.forEach(b=>b.disabled=true);const original='Saving…';const target=saveBtn;if(target)target.textContent=original;
+ const status=card.querySelector('[data-operation-status]');if(status){status.className='entry-operation-status busy';status.textContent='Saving Annexure '+a+' automatically…';}
+ try{
+  const payload={sessionToken:state.token,parentOfficeId:w.parent,subOffice:w.unit,annexure:a,rows:w.rows.map(r=>({...r}))};
+  const result=await post('cpcSaveDraft',payload);
+  annexureFeedback[a]={type:'success',text:'Saved automatically. Parent-office and ADG(B) compilation updated. Version '+result.version+'.'};w.submission={...(w.submission||{}),submissionId:result.submissionId,status:'LIVE',version:result.version,updatedAt:new Date().toISOString()};
+  if(status){status.className='entry-operation-status success';status.textContent=annexureFeedback[a].text;}
+  const existing=(state.boot.submissions||[]).find(x=>x.parentOfficeId===w.parent&&x.subOffice===w.unit&&x.annexure===a);
+  if(existing){existing.status='LIVE';existing.version=result.version;existing.rowCount=w.rows.length;existing.updatedAt=new Date().toISOString();}
+  else{const o=office(w.parent);state.boot.submissions.push({submissionId:result.submissionId,parentOfficeId:w.parent,parentOffice:o?.name||'',subOffice:w.unit,annexure:a,status:'LIVE',version:result.version,rowCount:payload.rows.length,updatedAt:new Date().toISOString()});}
+  renderStats();if(state.tab==='progress')renderProgress();if(!silent)showMessage('✓ Annexure '+a+' saved. Live compilation updated.','ok');
+ }catch(e){
+  annexureFeedback[a]={type:'error',text:'Not saved. '+e.message+' Your entries remain in this working form; correct the issue and try again.'};
+  if(status){status.className='entry-operation-status error';status.textContent=annexureFeedback[a].text;}
+  if(!silent)showMessage('Annexure '+a+': '+e.message,'error');
+ } finally {w.saving=false;buttons.forEach(b=>b.disabled=false);if(saveBtn)saveBtn.textContent='Save now';if(w.pendingSave&&annexureWorkspace[a]===w){w.pendingSave=false;saveOneAnnexure(a,false,true);}}
+}
+async function saveAllAnnexureDrafts(){if(!officeReady()||!annexureIds().every(a=>annexureWorkspace[a]&&!annexureWorkspace[a].error&&!annexureWorkspace[a].saving)){showMessage('Wait for all six saved forms to load and finish saving before using Save All.','error');return;}const btn=$('saveAllDraftsBtn');btn.disabled=true;state.savingAll=true;const parent=$('entryParent').value,unit=$('entrySub').value;clearEntryTimers();const editable=[...$('entryAnnexures').querySelectorAll('input,select,textarea,button')].filter(el=>!el.disabled);editable.forEach(el=>el.disabled=true);let saved=0;try{for(const a of annexureIds()){const w=annexureWorkspace[a];if(!w||!w.rows||!w.rows.length)continue;await post('cpcSaveDraft',{sessionToken:state.token,parentOfficeId:parent,subOffice:unit,annexure:a,rows:w.rows.map(r=>({...r}))});saved++;}showMessage(saved+' annexure(s) saved. Parent-office and ADG(B) compilations updated.','ok');state.savingAll=false;await refresh();}catch(e){showMessage('Save all stopped after '+saved+' annexure(s): '+e.message,'error');}finally{state.savingAll=false;editable.forEach(el=>el.disabled=false);btn.disabled=false;}}function setTab(tab){if(!state.boot?.user)return;state.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['entry','compile','access','projects','progress'].forEach(t=>$(t+'Panel').classList.toggle('hidden',t!==tab));if(tab==='access')renderAccessList();if(tab==='compile')loadCompilation();if(tab==='progress')renderProgress();if(tab==='projects')loadProjectWorkspace();}
+function renderReviewList(){const can=reviewerAccess();if(!can){$('reviewList').innerHTML='<div class="empty">Parent-office reviewer access has not been assigned to this account.</div>';return;}const status=$('reviewFilter').value,a=$('reviewAnnexure').value;const rows=(state.boot.submissions||[]).filter(s=>(status==='ALL'||s.status===status)&&(a==='ALL'||s.annexure===a)).sort((x,y)=>String(y.submittedAt||'').localeCompare(String(x.submittedAt||'')));$('reviewList').innerHTML=rows.length?rows.map(s=>`<div class="record"><div><strong>${esc(s.parentOffice)} · ${esc(s.subOffice)} · Annexure ${esc(s.annexure)}</strong><small>${s.rowCount} record(s) · Submitted by ${esc(s.createdBy)} · ${s.submittedAt?new Date(s.submittedAt).toLocaleString('en-IN'):''}</small></div><div class="actions"><span class="status ${s.status}">${s.status}</span><button class="btn secondary small" data-review="${s.submissionId}">Review</button></div></div>`).join(''):'<div class="empty">No submissions match this filter.</div>';$('reviewList').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>openReview(b.dataset.review));}
+async function openReview(id){try{const r=await post('cpcGetSubmission',{sessionToken:state.token,submissionId:id});state.reviewSubmission=r.submission;const s=r.submission,fields=state.boot.schemas[s.annexure].fields;$('reviewDetail').classList.remove('hidden');$('reviewDetail').innerHTML=`<div class="group"><h4>${esc(s.parentOffice)} · ${esc(s.subOffice)} · Annexure ${s.annexure} · ${s.status}</h4><div class="table-wrap"><table class="data-table"><thead><tr>${fields.map(f=>`<th>${esc(f.label)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(row=>`<tr>${fields.map(f=>`<td>${esc(row[f.key]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="control" style="margin-top:12px"><label>Review remark (mandatory when returning)</label><textarea id="reviewRemark" placeholder="Enter verification observations or correction instructions"></textarea></div><div class="actions" style="margin-top:10px"><button class="btn success" id="verifyBtn" ${s.status!=='SUBMITTED'?'disabled':''}>✓ Verify submission</button><button class="btn warn" id="returnBtn" ${s.status!=='SUBMITTED'?'disabled':''}>↶ Return for correction</button></div></div>`;$('verifyBtn').onclick=()=>reviewDecision('VERIFY');$('returnBtn').onclick=()=>reviewDecision('RETURN');}catch(e){showMessage(e.message,'error');}}
+async function reviewDecision(decision){const s=state.reviewSubmission;try{const r=await post('cpcReview',{sessionToken:state.token,submissionId:s.submissionId,decision,remark:$('reviewRemark').value});showMessage(r.message,'ok');$('reviewDetail').classList.add('hidden');await refresh();renderReviewList();}catch(e){showMessage(e.message,'error');}}
+function buildCompilationTotals(annexure,records,fields){if(!['N','O','P','Q','R'].includes(annexure))return [];const groups=new Map();records.forEach(row=>{const key=annexure==='Q'?[row.payLevel,row.location].join('|'):String(row.payLevel||'');if(!key)return;if(!groups.has(key)){const copy={...row,subOffice:'Combined total'};fields.forEach(f=>{if(f.type==='number')copy[f.key]='';});groups.set(key,copy);}const target=groups.get(key);fields.forEach(f=>{if(f.type==='number'){const raw=String(row[f.key]??'').trim();if(raw!==''&&Number.isFinite(Number(raw)))target[f.key]=(Number(target[f.key])||0)+Number(raw);}else if(f.key==='remarks'&&String(row[f.key]||'').trim()){const old=String(target[f.key]||'');const parts=old.split(' | ').filter(Boolean);if(!parts.includes(String(row[f.key]).trim()))parts.push(String(row[f.key]).trim());target[f.key]=parts.join(' | ');}});});return [...groups.values()];}
+function renderKarnatakaCompilation(records){
+ const columns=[['Karnataka Mysuru (44)',['Mysore','Mysuru']],['Karnataka Mangaluru (45)',['Mangalore','Mangaluru']],['Karnataka Kalaburagi (46)',['Kalaburgi','Kalaburagi','Gulbarga']],['Karnataka Hubli-Dharwad (47)',['Hubli','Hubballi','Hubli-Dharwad','Dharwad']],['Karnataka Belagavi (48)',['Belgaum','Belagavi']],['Karnataka Other than these cities (49)',['Other','Other than these cities']]];
+ const levels=['Level 1','Level 2','Level 3','Level 4','Level 5','Level 5A','Level 6','Level 7','Level 8','Level 9','Level 10','Level 10A','Level 10B','Level 11','Level 12','Level 12A','Level 12B','Level 13','Level 13A','Level 13B','Level 14','Level 15','Level 16','Level 17','Level 18'];
+ const map=new Map();let unmatched=0;
+ for(const r of records||[]){const level=String(r.payLevel||'').trim(),city=String(r.location||'').trim().toLowerCase(),i=columns.findIndex(c=>c[1].some(v=>v.toLowerCase()===city)),raw=String(r.employeesDrawingHra??'').trim(),n=Number(raw);if(raw==='')continue;if(!levels.includes(level)||i<0||!Number.isInteger(n)||n<0){unmatched++;continue;}const k=level+'|'+i;map.set(k,(map.get(k)||0)+n);}
+ const rows=levels.map(level=>{const cells=columns.map((_,i)=>map.get(level+'|'+i));const total=cells.some(v=>v!==undefined)?cells.reduce((a,v)=>a+(v??0),0):'';return '<tr><th>'+esc(level)+'</th>'+cells.map(v=>'<td>'+esc(v??'')+'</td>').join('')+'<td>'+esc(total)+'</td></tr>';}).join('');
+ return (unmatched?'<div class="notice error">'+unmatched+' source record(s) use unmapped location or invalid figures. Review office-wise details before certifying this report.</div>':'')+'<div class="table-wrap"><table class="data-table"><thead><tr><th>Pay Level</th>'+columns.map(c=>'<th>'+esc(c[0])+'</th>').join('')+'<th>Karnataka (Sum of Column (44) to (49)) (50)</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function renderCompilationTable(records,fields,annexure){
+ const size=11,parts=[];
+ for(let start=0;start<fields.length;start+=size)parts.push(fields.slice(start,start+size));
+ const chunks=parts.length?parts:[[]];
+ return '<div class="compilation-field-parts">'+chunks.map((part,index)=>{
+  const start=index*size+1,end=start+part.length-1;
+  const heading=chunks.length>1?'<h4 class="compile-section-title">Annexure '+esc(annexure||'')+' — Part '+(index+1)+' of '+chunks.length+' · official fields '+start+'–'+end+'</h4>':'';
+  const head='<tr><th>S. No. (1)</th><th>Parent Office</th><th>Sub-office / Unit</th>'+part.map(f=>'<th>'+esc(f.label)+'</th>').join('')+'</tr>';
+  const body=records.map((row,rowIndex)=>'<tr><td>'+(rowIndex+1)+'</td><td>'+esc(row.parentOffice||'All reporting offices')+'</td><td>'+esc(row.subOffice||'—')+'</td>'+part.map(f=>'<td>'+esc(row[f.key]??'—')+'</td>').join('')+'</tr>').join('');
+  return heading+'<div class="table-wrap"><table class="data-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
+ }).join('')+'</div>';
+}
+function populateCompilationOfficeFilter(){const control=$('compileOfficeControl'),select=$('compileOffice');if(!control||!select)return;const admin=state.boot?.user?.role==='ADMIN';control.classList.toggle('hidden',!admin);if(!admin)return;const current=select.value||'ALL';select.innerHTML='<option value="ALL">ADG(B) — All six main offices</option>'+(state.boot.offices||[]).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');select.value=[...select.options].some(o=>o.value===current)?current:'ALL';}
+async function loadCompilation(){if(!state.boot?.user||!reviewerAccess())return;populateCompilationOfficeFilter();const a=$('compileAnnexure').value;const selectedOffice=$('compileOffice')?.value||'ALL';const hasExisting=!!(state.compile&&state.compile.annexure===a&&state.compileScopeOffice===selectedOffice&&$('compileTable').innerHTML.trim());const requestId=state.compileRequestId=(state.compileRequestId||0)+1;if(!hasExisting){$('compileSummary').textContent='Loading latest saved office data…';$('compileTable').innerHTML='<div class="empty">Retrieving the latest saved data for this annexure.</div>';$('csvBtn').disabled=true;$('printBtn').disabled=true;}try{const r=await post('cpcCompilation',{sessionToken:state.token,annexure:a,parentOfficeId:selectedOffice==='ALL'?'':selectedOffice});if(requestId!==state.compileRequestId)return;if(a==='P')r.fields=(r.fields||[]).filter(f=>['payLevel','city5_position','city5_hra'].includes(f.key));state.compile=r;state.compileScopeOffice=selectedOffice;const records=r.records||[];const isAdmin=state.boot.user.role==='ADMIN';$('exportAllExcelBtn').classList.toggle('hidden',!isAdmin);const scope=isAdmin?'All six parent-office groups':'Your parent office and its saved sub-offices';const officeMap={};(state.boot.offices||[]).filter(o=>isAdmin||o.id===state.boot.user.officeId).forEach(o=>{officeMap[o.name]={name:o.name,units:new Set(),records:0};});records.forEach(row=>{const key=String(row.parentOffice||'Unknown office');if(!officeMap[key])officeMap[key]={name:key,units:new Set(),records:0};officeMap[key].units.add(String(row.subOffice||'—'));officeMap[key].records++;});const officeCards=Object.values(officeMap).map(o=>'<div class="compile-office-card"><strong>'+esc(o.name)+'</strong><b>'+o.records+'</b><small>'+o.units.size+' reporting unit(s) with saved data</small></div>').join('');const printSelect=$('compilePrintSubOffice'),previousPrint=printSelect?.value||'ALL';if(printSelect){const units=[...new Set(records.map(row=>String(row.subOffice||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'en-IN'));printSelect.innerHTML='<option value="ALL">All reporting units</option>'+units.map(unit=>'<option value="'+esc(unit)+'">'+esc(unit)+'</option>').join('');printSelect.value=units.includes(previousPrint)?previousPrint:'ALL';}const totals=buildCompilationTotals(a,records,r.fields||[]);const summary=records.length?records.length+' saved record(s) received from '+Object.keys(officeMap).length+' parent office(s).':'No saved records have reached this compilation yet.';$('compileSummary').innerHTML='<strong>'+esc(r.title||('Annexure '+a))+'</strong><br>'+esc(summary)+'<br><span>'+esc(scope)+'. All saved records are included automatically.</span>';$('compileTable').innerHTML=records.length?'<div class="compile-office-summary">'+officeCards+'</div>'+(a==='Q'?'<h4 class="compile-section-title">Automatically consolidated Karnataka totals</h4>'+renderKarnatakaCompilation(records):totals.length?'<h4 class="compile-section-title">Automatically consolidated totals</h4><p class="sub">Numeric figures are totalled across all saved sub-office records in this authorised reporting scope.</p>'+renderCompilationTable(totals,r.fields||[],a):'')+'<h4 class="compile-section-title">Office-wise details</h4><p class="sub">Original entered values are retained below, with the parent office and reporting unit identified for every record.</p>'+renderCompilationTable(records,r.fields||[],a)+'<div class="notice">Live compilation · All saved records · '+esc(scope)+' · Updated '+new Date().toLocaleString('en-IN')+'.</div>':'<div class="empty">'+esc(summary)+' Saved sub-office data appears here automatically; no verification click is required.</div>';$('csvBtn').disabled=!records.length;$('printBtn').disabled=!records.length;$('viewAllFormsBtn').disabled=false;}catch(e){if(requestId!==state.compileRequestId)return;if(!hasExisting){state.compile=null;$('compileSummary').textContent='Compilation could not be loaded: '+e.message;$('compileTable').innerHTML='<div class="empty">Check reviewer access and try refreshing.</div>';showMessage(e.message,'error');}}}
+function xmlEscape(value){
+ return String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function excelCell(value,field){
+ const numeric=field&&field.type==='number'&&value!==''&&value!==null&&value!==undefined&&Number.isFinite(Number(value));
+ return numeric?'<Cell><Data ss:Type="Number">'+Number(value)+'</Data></Cell>':'<Cell><Data ss:Type="String">'+xmlEscape(value==null?'':value)+'</Data></Cell>';
+}
+function excelRow(values,fields,style){
+ return '<Row>'+values.map((v,i)=>{const c=excelCell(v,fields?fields[i]:null);return style?c.replace('<Cell>','<Cell ss:StyleID="'+style+'">'):c;}).join('')+'</Row>';
+}
+function xlsxColumnName(number){
+ let name='';while(number>0){const rem=(number-1)%26;name=String.fromCharCode(65+rem)+name;number=Math.floor((number-1)/26);}return name;
+}
+function xlsxZipStore(files){
+ const encoder=new TextEncoder(),localParts=[],centralParts=[];let localOffset=0,centralSize=0;
+ const crc32=bytes=>{let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}return (crc^0xffffffff)>>>0;};
+ const u16=(view,offset,value)=>view.setUint16(offset,value,true),u32=(view,offset,value)=>view.setUint32(offset,value>>>0,true);
+ for(const file of files){
+  const name=encoder.encode(file.name),data=encoder.encode(file.content),crc=crc32(data);
+  const local=new Uint8Array(30+name.length+data.length),lv=new DataView(local.buffer);
+  u32(lv,0,0x04034b50);u16(lv,4,20);u16(lv,6,0x0800);u16(lv,8,0);u16(lv,10,0);u16(lv,12,0x21);
+  u32(lv,14,crc);u32(lv,18,data.length);u32(lv,22,data.length);u16(lv,26,name.length);u16(lv,28,0);
+  local.set(name,30);local.set(data,30+name.length);localParts.push(local);
+  const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);
+  u32(cv,0,0x02014b50);u16(cv,4,20);u16(cv,6,20);u16(cv,8,0x0800);u16(cv,10,0);u16(cv,12,0);u16(cv,14,0x21);
+  u32(cv,16,crc);u32(cv,20,data.length);u32(cv,24,data.length);u16(cv,28,name.length);u16(cv,30,0);u16(cv,32,0);u16(cv,34,0);u16(cv,36,0);u32(cv,38,0);u32(cv,42,localOffset);
+  central.set(name,46);centralParts.push(central);localOffset+=local.length;centralSize+=central.length;
+ }
+ const end=new Uint8Array(22),ev=new DataView(end.buffer);u32(ev,0,0x06054b50);u16(ev,4,0);u16(ev,6,0);u16(ev,8,files.length);u16(ev,10,files.length);u32(ev,12,centralSize);u32(ev,16,localOffset);u16(ev,20,0);
+ const output=new Uint8Array(localOffset+centralSize+end.length);let offset=0;
+ for(const part of localParts){output.set(part,offset);offset+=part.length;}
+ for(const part of centralParts){output.set(part,offset);offset+=part.length;}
+ output.set(end,offset);return output;
+}
+function buildAllAnnexuresExcelWorkbook(results){
+ if(!Array.isArray(results)||results.length!==6)throw new Error('A complete workbook requires all six annexures (L, N, O, P, Q and R).');
+ const ids=['L','N','O','P','Q','R'];
+ if(ids.some((id,index)=>results[index]?.annexure!==id))throw new Error('Annexure data is incomplete or out of order. Refresh compilation and retry.');
+ const workbookSheets=results.map((item,index)=>{
+  const fields=item.fields||[],records=item.records||[],a=item.annexure;
+  const columns=[{label:'S. No.',key:'__serial',width:9},{label:'Parent Office',key:'parentOffice',width:28},{label:'Sub-office / Unit',key:'subOffice',width:28},...fields.map(f=>({label:f.label,key:f.key,type:f.type,width:20}))];
+  const rows=[];
+  const add=(values,style,types)=>rows.push({values,style:style||0,types:types||[]});
+  add(['8th Central Pay Commission — ADG(B) Consolidated Data'],1);
+  add(['Annexure '+a+' · All six parent-office groups'],2);
+  add(['Generated: '+new Date().toLocaleString('en-IN')+' · Source: latest saved compilation']);
+  add(['Saved source records: '+records.length]);
+  add(columns.map(c=>c.label),3);
+  records.forEach((record,i)=>add([i+1,record.parentOffice||'',record.subOffice||'',...fields.map(f=>record[f.key]??'')],0,[null,null,null,...fields]));
+  const mainEnd=rows.length;
+  if(['N','O','P','Q','R'].includes(a)){
+   const totals=buildCompilationTotals(a,records,fields).map(row=>({...row,parentOffice:'ADG(B) — All six offices',subOffice:'Consolidated total'}));
+   add([]);
+   add(['AUTOMATICALLY CONSOLIDATED TOTALS'],4);
+   add(columns.map(c=>c.label),3);
+   totals.forEach((record,i)=>add([i+1,record.parentOffice,record.subOffice,...fields.map(f=>record[f.key]??'')],0,[null,null,null,...fields]));
+  }
+  const lastCol=xlsxColumnName(columns.length),lastRow=rows.length;
+  const rowXml=rows.map((row,rowIndex)=>{
+   const cells=row.values.map((value,colIndex)=>{
+    const ref=xlsxColumnName(colIndex+1)+(rowIndex+1),style=row.style?' s="'+row.style+'"':'';
+    const field=row.types[colIndex],numeric=field&&field.type==='number'&&value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value));
+    if(numeric)return '<c r="'+ref+'"'+style+' t="n"><v>'+Number(value)+'</v></c>';
+    if((value===null||value===undefined||String(value)==='')&&!row.style)return '<c r="'+ref+'"/>';
+    return '<c r="'+ref+'" t="inlineStr"'+style+'><is><t xml:space="preserve">'+xmlEscape(value==null?'':String(value))+'</t></is></c>';
+   }).join('');
+   return '<row r="'+(rowIndex+1)+'">'+cells+'</row>';
+  }).join('');
+  const colXml=columns.map((c,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+(c.width||18)+'" customWidth="1"/>').join('');
+  const merges='<mergeCells count="2"><mergeCell ref="A1:'+lastCol+'1"/><mergeCell ref="A2:'+lastCol+'2"/></mergeCells>';
+  const filter='<autoFilter ref="A5:'+lastCol+Math.max(5,mainEnd)+'"/>';
+  const sheetXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:'+lastCol+lastRow+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A6" sqref="A6"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="19"/><cols>'+colXml+'</cols><sheetData>'+rowXml+'</sheetData>'+filter+merges+'<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  return {name:'Annexure '+a,xml:sheetXml};
+ });
+ const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'+workbookSheets.map((x,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>';
+ const rootRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>';
+ const workbookXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'+workbookSheets.map((x,i)=>'<sheet name="'+x.name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>';
+ const workbookRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+workbookSheets.map((x,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+ const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF17365D"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF28718A"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF17365D"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCEAF4"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE8B2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB8C8D6"/></left><right style="thin"><color rgb="FFB8C8D6"/></right><top style="thin"><color rgb="FFB8C8D6"/></top><bottom style="thin"><color rgb="FFB8C8D6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ const core='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>ADG(B) 8th CPC — All Six Annexures</dc:title><dc:creator>ADG(B) Report Portal</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">'+new Date().toISOString()+'</dcterms:created></cp:coreProperties>';
+ const app='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>ADG(B) Report Portal</Application><TitlesOfParts><vt:vector size="6" baseType="lpstr">'+workbookSheets.map(x=>'<vt:lpstr>'+x.name+'</vt:lpstr>').join('')+'</vt:vector></TitlesOfParts></Properties>';
+ const files=[{name:'[Content_Types].xml',content:contentTypes},{name:'_rels/.rels',content:rootRels},{name:'xl/workbook.xml',content:workbookXml},{name:'xl/_rels/workbook.xml.rels',content:workbookRels},{name:'xl/styles.xml',content:styles},{name:'docProps/core.xml',content:core},{name:'docProps/app.xml',content:app},...workbookSheets.map((x,i)=>({name:'xl/worksheets/sheet'+(i+1)+'.xml',content:x.xml}))];
+ return xlsxZipStore(files);
+}
+async function fetchAllCpcCompilation(parentOfficeId,progress){
+ const ids=['L','N','O','P','Q','R'];
+ if(String(state.boot?.version||'')==='1.4.0-project-db'){
+  if(progress)progress('Retrieving all six saved annexures…');
+  const result=await post('cpcCompilationAll',{sessionToken:state.token,parentOfficeId});
+  const rows=result.annexures||[];
+  if(rows.length!==6||!ids.every(a=>rows.some(r=>r.annexure===a&&r.ok!==false)))throw new Error('Incomplete compilation response.');
+  return ids.map(a=>rows.find(r=>r.annexure===a));
+ }
+ const rows=[];
+ for(const a of ids){if(progress)progress('Retrieving Annexure '+a+' ('+(rows.length+1)+'/6)…');rows.push(await post('cpcCompilation',{sessionToken:state.token,annexure:a,parentOfficeId}));}
+ return rows;
+}
+async function exportAllAnnexuresExcel(){
+ if(state.boot?.user?.role!=='ADMIN'){showMessage('This complete workbook export is available only to ADG(B) administrators.','error');return;}
+ const btn=$('exportAllExcelBtn');if(!btn)return;
+ const original=btn.textContent;btn.disabled=true;btn.textContent='Preparing Excel…';
+ try{
+  const all=await fetchAllCpcCompilation('',message=>{btn.textContent=message;});
+  const results=all.map(response=>({annexure:response.annexure,fields:(response.fields||[]).filter(f=>!['reportingOfficer','contactEmail','remarks'].includes(f.key)&&(response.annexure!=='P'||['payLevel','city5_position','city5_hra'].includes(f.key))),records:response.records||[]}));
+  const bytes=buildAllAnnexuresExcelWorkbook(results);
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ADGB_8CPC_All_Six_Annexures_Consolidated.xlsx';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const count=results.reduce((n,x)=>n+x.records.length,0);
+  showMessage('Genuine .xlsx workbook prepared: 6 annexure sheets, '+count+' saved source records.','ok');
+ }catch(e){showMessage('Excel export failed: '+e.message,'error');}
+ finally{btn.disabled=false;btn.textContent=original;}
+}
+function printCompilation(){
+ if(!state.compile||!state.boot?.user)return;
+ const role=state.boot.user.role,selected=state.compileScopeOffice||'ALL',officeInfo=role==='ADMIN'?(state.boot.offices||[]).find(o=>o.id===selected):(state.boot.offices||[]).find(o=>o.id===state.boot.user.officeId);
+ const unit=$('compilePrintSubOffice')?.value||'ALL',records=unit==='ALL'?state.compile.records:(state.compile.records||[]).filter(row=>String(row.subOffice||'')===unit);
+ const scope=(role==='ADMIN'?(selected==='ALL'?'ADG(B) — consolidated return covering all six parent-office groups':'Parent-office consolidated return — '+(officeInfo?.name||'Selected main office')):'Parent-office consolidated return')+(unit==='ALL'?'':' — '+unit);
+ printOfficialCpc({...state.compile,records:records||[],parentOffice:officeInfo?.name||''},scope);
+}
+function printOfficialCpc(data,scopeTitle,fragmentOnly){
+ const a=String(data.annexure||''),fields=(data.fields||[]).filter(f=>!['reportingOfficer','contactEmail'].includes(f.key)&&(a!=='P'||['payLevel','city5_position','city5_hra'].includes(f.key)));
+ let records=(data.records||[]).map(r=>({...r}));
+ if(!records.length&&!fields.length){if(!fragmentOnly)showMessage('No official form definition is available for this annexure.','error');return fragmentOnly?null:undefined;}
+ const central=String(scopeTitle).includes('ADG(B)'),comp=String(scopeTitle).toLowerCase().includes('consolidated');
+ const escv=v=>esc(v===undefined||v===null?'':String(v));
+ const levels=['Level 1','Level 2','Level 3','Level 4','Level 5','Level 5A','Level 6','Level 7','Level 8','Level 9','Level 10','Level 10A','Level 10B','Level 11','Level 12','Level 12A','Level 12B','Level 13','Level 13A','Level 13B','Level 14','Level 15','Level 16','Level 17','Level 18'];
+ const sumRows=(arr,fs)=>{const m={};levels.forEach(k=>{m[k]={payLevel:k};fs.forEach(f=>{if(f.type==='number')m[k][f.key]='';});});arr.forEach(r=>{const k=String(r.payLevel||'').trim();if(!m[k])return;fs.forEach(f=>{if(f.type==='number'){const v=r[f.key];if(v!==''&&v!==null&&v!==undefined)m[k][f.key]=(Number(m[k][f.key])||0)+(Number(v)||0);}else if(f.key==='remarks'&&String(r[f.key]||'').trim())m[k][f.key]=[m[k][f.key],r[f.key]].filter(Boolean).join(' | ');});});return Object.values(m);};
+ if(comp&&['N','O','P','R'].includes(a))records=sumRows(records,fields);
+ const name=(data.title||('Annexure '+a)).replace(/^Annexure [A-Z]\s*[—-]\s*/,'');
+ const scope=central?'ADG(B) — all six parent-office groups':(comp?'Parent-office consolidated return':'Office submission');
+ const office=central?'ADG(B) — All six parent-office groups':(data.parentOffice||'Reporting office');
+ const head='<header><h2>Annexure '+escv(a)+'</h2></header>';
+ const pages=[];
+ const makePage=(html,label)=>'<section class="page">'+head+(label?'<div class="part">'+label+'</div>':'')+html+'</section>';
+ const table=(ths,trs,cls)=>'<table class="'+(cls||'')+'"><thead>'+ths+'</thead><tbody>'+trs+'</tbody></table>';
+ if(a==='L'){
+   const fs=fields.filter(f=>f.key!=='remarks').slice().sort((x,y)=>Number(OFFICIAL_COLUMN_NUMBERS.L[x.key]||999)-Number(OFFICIAL_COLUMN_NUMBERS.L[y.key]||999));
+   const chunks=[fs.slice(0,13),fs.slice(13,27),fs.slice(27,31)];
+   chunks.forEach((part,idx)=>{
+    const includeSerial=idx===0,first=idx===0?1:idx===1?15:29,last=idx===0?14:idx===1?28:32;
+    const th='<tr>'+(includeSerial?'<th>S. No. (1)</th>':'')+part.map(f=>'<th>'+escv((OFFICIAL_FIELD_LABELS.L||{})[f.key]||f.label)+'</th>').join('')+'</tr>';
+    const tr=records.map((r,i)=>'<tr>'+(includeSerial?'<td>'+(i+1)+'</td>':'')+part.map(f=>'<td>'+escv(r[f.key])+'</td>').join('')+'</tr>').join('');
+    pages.push(makePage(table(th,tr,'lmatrix'),'Annexure L ('+(idx+1)+'/3)'));
+   });
+  }else if(a==='N'){
+   const fs=fields.filter(f=>f.key!=='payLevel'&&f.key!=='remarks').slice().sort((x,y)=>Number(OFFICIAL_COLUMN_NUMBERS.N[x.key]||999)-Number(OFFICIAL_COLUMN_NUMBERS.N[y.key]||999)),rows=sumRows(records,fields);
+   const chunks=[fs.slice(0,9),fs.slice(9,18)];
+   chunks.forEach((part,idx)=>{
+    const th='<tr>'+(idx===0?'<th>Risk and Hardship Allowance Level</th>':'')+part.map(f=>'<th>'+escv((OFFICIAL_FIELD_LABELS.N||{})[f.key]||f.label)+'</th>').join('')+'</tr>';
+    const tr=rows.map(r=>'<tr>'+(idx===0?'<th>'+escv(r.payLevel)+'</th>':'')+part.map(f=>'<td>'+escv(r[f.key]??0)+'</td>').join('')+'</tr>').join('');
+    pages.push(makePage(table(th,tr,'matrix'),'Annexure N ('+(idx+1)+'/2)'));
+   });
+  }else if(['O','P','R'].includes(a)){
+   const fs=fields.filter(f=>f.key!=='payLevel'&&f.key!=='remarks').slice().sort((x,y)=>Number(OFFICIAL_COLUMN_NUMBERS[a]?.[x.key]||999)-Number(OFFICIAL_COLUMN_NUMBERS[a]?.[y.key]||999)),rows=sumRows(records,fields);
+   const firstHead=a==='P'?'HRA-X cities':a==='O'?'Level':'Pay Level';
+   const th='<tr><th>'+firstHead+'</th>'+fs.map(f=>'<th>'+escv((OFFICIAL_FIELD_LABELS[a]||{})[f.key]||f.label)+'</th>').join('')+'</tr>';
+   const tr=rows.map(r=>'<tr><th>'+escv(r.payLevel)+'</th>'+fs.map(f=>'<td>'+escv(r[f.key]??0)+'</td>').join('')+'</tr>').join('');
+   pages.push(makePage(table(th,tr,'matrix'),'Annexure '+a));
+  }else if(a==='Q'){
+   const columns=[['Karnataka Mysuru (44)',['Mysore','Mysuru']],['Karnataka Mangaluru (45)',['Mangalore','Mangaluru']],['Karnataka Kalaburagi (46)',['Kalaburgi','Kalaburagi','Gulbarga']],['Karnataka Hubli-Dharwad (47)',['Hubli','Hubballi','Hubli-Dharwad']],['Karnataka Belagavi (48)',['Belgaum','Belagavi']],['Karnataka Other than these cities (49)',['Other','Other than these cities']]];
+   const matrix=new Map();
+   records.forEach(r=>{const lev=String(r.payLevel||'').trim(),city=String(r.location||'').trim().toLowerCase(),idx=columns.findIndex(c=>c[1].some(v=>v.toLowerCase()===city)),raw=String(r.employeesDrawingHra??'').trim(),n=Number(raw);if(!levels.includes(lev)||idx<0||raw===''||!Number.isInteger(n)||n<0)return;const key=lev+'|'+idx;matrix.set(key,(matrix.get(key)||0)+n);});
+   const th='<tr><th>Location</th>'+columns.map(c=>'<th>'+escv(c[0])+'</th>').join('')+'<th>Karnataka (Sum of Column (44) to (49)) (50)</th></tr>';
+   const tr=levels.map(lev=>{const cells=columns.map((c,i)=>matrix.get(lev+'|'+i));const total=cells.some(v=>v!==undefined)?cells.reduce((a,v)=>a+(v??0),0):'';return '<tr><th>'+escv(lev)+'</th>'+cells.map(v=>'<td>'+escv(v??'')+'</td>').join('')+'<td>'+escv(total)+'</td></tr>';}).join('');
+   pages.push(makePage(table(th,tr,'matrix'),'Annexure Q — Karnataka'));
+  }pages[pages.length-1]=pages[pages.length-1].replace('</section>','<div class="sign"><b>Signature</b><br><br>Name: ______________________________<br>Designation: <span class="designation-blank"></span><br>Office: '+escv(office)+'<br>Date: __________________</div></section>');
+  const css='@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font:10px Arial;color:#18364d;margin:0}h1{font-size:19px}h2{font-size:15px;border-bottom:2px solid #234;padding-bottom:6px}.office-caption{margin:8px 0 14px;color:#456}.page{break-after:page;page-break-after:always;padding:0}.page:last-child{break-after:auto;page-break-after:auto}header{text-align:center;margin-bottom:7px;border-bottom:1px solid #333;padding-bottom:5px}header h1{font-size:12px;margin:3px}header h2{font-size:10px;margin:3px}.part{font-weight:bold;text-align:right;margin:3px}.matrix,.lmatrix{width:100%;border-collapse:collapse;table-layout:fixed}.matrix{font-size:6.5px}.lmatrix{font-size:7px}.matrix th,.matrix td,.lmatrix th,.lmatrix td{border:1px solid #8fa3b4;padding:4px 3px;text-align:center;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}.matrix thead th,.lmatrix th{background:#eaf1f6;font-weight:700} .sign{width:28%;margin:18px 0 0 auto;border-top:1px solid #111;text-align:center;padding-top:5px;font-size:8px}.designation-blank{display:inline-block;min-width:150px;min-height:13px;vertical-align:bottom;border-bottom:1px solid #777}@media screen{body{background:#eaf0f5;padding:10px}.page{background:white;margin:14px auto;padding:8mm;max-width:1100px;box-shadow:0 2px 10px #0002}}@media print{body{padding:0}.page{margin:0;padding:0;box-shadow:none;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}}';
+ if(fragmentOnly)return {annexure:a,pages:pages.join(''),css,title:'Annexure '+a};
+ const w=window.open('','_blank');if(!w){showMessage('Allow pop-ups to open the print preview.','error');return;}
+ w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>8th CPC Annexure '+escv(a)+'</title><style>'+css+'</style></head><body><div class="toolbar"><b>8th CPC · Official proforma · Annexure '+escv(a)+'</b><span><button onclick="window.close()">Close</button><button onclick="window.print()">Print / Save PDF</button></span></div>'+pages.join('')+'</body></html>');w.document.close();
+}
+async function viewAllSixAnnexures(){
+ if(!state.boot?.user||!reviewerAccess()){showMessage('Sign in and wait for the reporting workspace to load.','error');return;}
+ const role=state.boot.user.role,selected=state.compileScopeOffice||'ALL';
+ const officeInfo=role==='ADMIN'?(state.boot.offices||[]).find(o=>o.id===selected):(state.boot.offices||[]).find(o=>o.id===state.boot.user.officeId);
+ const scope=role==='ADMIN'?(selected==='ALL'?'ADG(B) — consolidated return covering all six parent-office groups':'Parent-office consolidated return — '+(officeInfo?.name||'Selected main office')):'Parent-office consolidated return';
+ const w=window.open('','_blank');if(!w){showMessage('Allow pop-ups to view the six annexures.','error');return;}
+ w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>8th CPC — All six annexures</title></head><body style="font:16px Arial;padding:28px;color:#17365d">Preparing all six official annexures…</body></html>');w.document.close();
+ const ids=['L','N','O','P','Q','R'],parts=[];const cssRef='@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font:10px Arial;color:#18364d;margin:0}h1{font-size:19px}h2{font-size:15px;border-bottom:2px solid #234;padding-bottom:6px}.office-caption{margin:8px 0 14px;color:#456}.page{break-after:page;page-break-after:always;padding:0}.page:last-child{break-after:auto;page-break-after:auto}header{text-align:center;margin-bottom:7px;border-bottom:1px solid #333;padding-bottom:5px}header h1{font-size:12px;margin:3px}header h2{font-size:10px;margin:3px}.part{font-weight:bold;text-align:right;margin:3px}.matrix,.lmatrix{width:100%;border-collapse:collapse;table-layout:fixed}.matrix{font-size:6.5px}.lmatrix{font-size:7px}.matrix th,.matrix td,.lmatrix th,.lmatrix td{border:1px solid #8fa3b4;padding:4px 3px;text-align:center;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}.matrix thead th,.lmatrix th{background:#eaf1f6;font-weight:700}.sign{width:28%;margin:18px 0 0 auto;border-top:1px solid #111;text-align:center;padding-top:5px;font-size:8px}@media screen{body{background:#eaf0f5;padding:10px}.page{background:white;margin:14px auto;padding:8mm;max-width:1100px;box-shadow:0 2px 10px #0002}}@media print{body{padding:0}.page{margin:0;padding:0;box-shadow:none;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}}';
+ try{
+  const all=await fetchAllCpcCompilation(selected==='ALL'?'':selected,message=>{if(!w.closed)w.document.body.textContent=message;});
+  if(w.closed)return;
+  for(const d of all){
+   const a=d.annexure;
+   const unit=$('compilePrintSubOffice')?.value||'ALL';if(unit!=='ALL')d.records=(d.records||[]).filter(row=>String(row.subOffice||'')===unit);
+   const fragment=printOfficialCpc({...d,annexure:a,parentOffice:officeInfo?.name||d.parentOffice||''},scope,true);
+   if(fragment)parts.push(fragment.pages);
+  }
+  if(parts.length!==ids.length)throw new Error('Only '+parts.length+' of '+ids.length+' annexures could be prepared. No partial complete report will be presented as final.');
+  w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>8th CPC — All six annexures</title><style>'+cssRef+'</style></head><body><div class="toolbar"><b>8th CPC · Complete compilation · '+esc(scope)+'</b><span><button onclick="window.close()">Close</button><button onclick="window.print()">Print / Save complete PDF</button></span></div>'+parts.join('')+'</body></html>');w.document.close();
+ }catch(e){w.document.body.innerHTML='<h3>Unable to prepare all six annexures</h3><p>'+esc(e.message)+'</p><p>Check backend deployment and compilation access, then retry.</p>';showMessage(e.message,'error');}
+}
+function csvCell(v){let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function exportCsv(){if(!state.compile)return;const r=state.compile,headers=['Parent Office','Sub-office',...r.fields.map(f=>f.label)],keys=['parentOffice','subOffice',...r.fields.map(f=>f.key)];const lines=[headers.map(csvCell).join(','),...r.records.map(row=>keys.map(k=>csvCell(row[k])).join(','))];const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='8CPC_Annexure_'+r.annexure+'_Verified_Compilation.csv';a.click();URL.revokeObjectURL(url);}
+function renderAccessList(){if(state.boot.user.role!=='ADMIN')return;const rows=state.boot.access||[];$('accessList').innerHTML=rows.length?rows.map(a=>`<div class="record"><div><strong>${esc(a.username)} · ${esc(a.accessRole)}</strong><small>${esc(a.parentOffice)} ${a.subOffice?'· '+esc(a.subOffice):'· All subordinate offices'}</small></div><button class="btn danger small" data-revoke="${a.accessId}">Disable</button></div>`).join(''):'<div class="empty">No 8th CPC user mappings created yet.</div>';$('accessList').querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('Disable this 8th CPC access mapping?'))return;try{await post('cpcAdminRemoveAccess',{sessionToken:state.token,accessId:b.dataset.revoke});showMessage('Access mapping disabled.','ok');await refresh();renderAccessList();}catch(e){showMessage(e.message,'error');}});}
+
+let projectDefinitions=[],editingProjectId='',projectRecords=[],projectFeatures={},projectLoading=false,projectRecordRequest=0,projectSaving=false,projectDefinitionSaving=false;
+function projectFieldRow(f={}){return '<div class="project-field-row"><div><label>Field label</label><input data-pf="label" value="'+esc(f.label||'')+'" placeholder="e.g. Number of employees"></div><div><label>Field key</label><input data-pf="key" value="'+esc(f.key||'')+'" placeholder="auto-generated"></div><div><label>Type</label><select data-pf="type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="select">Dropdown</option><option value="textarea">Long text</option></select></div><div><label>Required</label><select data-pf="required"><option value="false">No</option><option value="true">Yes</option></select></div><div><label>Options (comma separated)</label><input data-pf="options" value="'+esc((f.options||[]).join(', '))+'"></div><button type="button" class="btn danger small" data-pf-remove>Remove</button></div>';}
+function addProjectField(f={}){$('pfFields').insertAdjacentHTML('beforeend',projectFieldRow(f));const row=$('pfFields').lastElementChild;if(f.type)row.querySelector('[data-pf="type"]').value=f.type;row.querySelector('[data-pf="required"]').value=String(!!f.required);row.querySelector('[data-pf-remove]').onclick=()=>row.remove();}
+function collectProjectFields(){return [...$('pfFields').querySelectorAll('.project-field-row')].map(row=>{const v=k=>row.querySelector('[data-pf="'+k+'"]').value.trim(),label=v('label'),key=(v('key')||label.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')).slice(0,50);return {key,label,type:v('type'),required:v('required')==='true',options:v('options').split(',').map(x=>x.trim()).filter(Boolean)};});}
+function resetProjectDesigner(){$('pfTitle').value='';$('pfDescription').value='';$('pfStatus').value='ACTIVE';$('pfFields').innerHTML='';editingProjectId='';addProjectField();}
+async function loadProjectWorkspace(){
+ if(!state.boot?.user||projectLoading||projectSaving)return;projectLoading=true;
+ $('pfCapabilities').textContent='Loading project registry…';
+ try{const r=await post('projectFormBootstrap',{sessionToken:state.token});projectDefinitions=Array.isArray(r.projects)?r.projects:[];projectFeatures=r.features||{};
+ const admin=state.boot.user.role==='ADMIN';$('projectAdmin').classList.toggle('hidden',!admin);
+ $('pfStatus').querySelector('[value="ARCHIVED"]').disabled=!projectFeatures.archive;
+ $('pfExportAll').classList.toggle('hidden',!projectFeatures.allSavedExport||!reviewerAccess());
+ $('pfCapabilities').textContent=projectFeatures.dedicatedStorage?'Dedicated project spreadsheets enabled.':'Shared storage backend detected. Deploy V17.16.6 to enable dedicated project spreadsheets and archiving.';
+ const previous=$('pfProjectSelect').value;fillSelect($('pfProjectSelect'),projectDefinitions.filter(p=>admin||p.status==='ACTIVE').map(p=>({value:p.projectId,label:p.title+' · '+p.status})),'Select project');if([...$('pfProjectSelect').options].some(o=>o.value===previous))$('pfProjectSelect').value=previous;
+ const entries=activeEntryAccess(),parents=[...new Map(entries.map(x=>[x.parentOfficeId,{value:x.parentOfficeId,label:x.parentOffice}])).values()];const parent=$('pfParent').value;fillSelect($('pfParent'),parents,'Select parent office');if(parents.some(x=>x.value===parent))$('pfParent').value=parent;
+ fillProjectSubOffices();renderProjectList();renderDynamicProjectForm();if(admin&&!$('pfFields').children.length)resetProjectDesigner();
+ }catch(e){projectDefinitions=[];projectFeatures={};$('pfCapabilities').textContent='Project registry unavailable: '+e.message;fillSelect($('pfProjectSelect'),[],'Project registry unavailable');$('pfForm').innerHTML='<div class="notice error">'+esc(e.message)+'</div>';renderProjectList();}finally{projectLoading=false;}
+}
+function fillProjectSubOffices(){const id=$('pfParent').value,old=$('pfSub').value,units=activeEntryAccess().filter(a=>a.parentOfficeId===id).map(a=>({value:a.subOffice,label:a.subOffice}));fillSelect($('pfSub'),units,'Select sub-office');if(units.some(x=>x.value===old))$('pfSub').value=old;}
+function renderProjectList(){
+ const q=$('pfSearch').value.trim().toLowerCase(),filter=$('pfFilter').value;
+ $('pfMetrics').innerHTML=[['Active',projectDefinitions.filter(p=>p.status==='ACTIVE').length],['Draft',projectDefinitions.filter(p=>p.status==='DRAFT').length],['Archived',projectDefinitions.filter(p=>p.status==='ARCHIVED').length],['Dedicated storage',projectDefinitions.filter(p=>p.storageMode==='DEDICATED').length]].map(([n,v])=>'<div class="progress-metric"><b>'+v+'</b><small>'+esc(n)+'</small></div>').join('');
+ $('pfList').innerHTML=projectDefinitions.filter(p=>(filter==='ALL'||p.status===filter)&&(!q||(p.title+' '+(p.description||'')).toLowerCase().includes(q))).map(p=>'<div class="record"><div><strong>'+esc(p.title)+'</strong><small>'+esc(p.status)+' · '+(p.fields||[]).length+' fields · '+esc(p.storageMode==='DEDICATED'?'Dedicated spreadsheet':'Shared storage')+'</small><small>'+esc(p.description||'')+'</small></div><div class="actions"><button class="btn secondary small" data-pf-edit="'+esc(p.projectId)+'">Edit</button>'+(projectFeatures.archive?'<button class="btn secondary small" data-pf-status="'+esc(p.projectId)+'">'+(p.status==='ARCHIVED'?'Reactivate':'Archive')+'</button>':'')+(projectFeatures.dedicatedStorage&&p.storageMode!=='DEDICATED'?'<button class="btn success small" data-pf-provision="'+esc(p.projectId)+'">Create project spreadsheet</button>':'')+(p.storageMode==='DEDICATED'&&/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+(?:\/|$)/.test(p.storageUrl||'')?'<a class="btn secondary small" href="'+esc(p.storageUrl)+'" target="_blank" rel="noopener noreferrer">Spreadsheet</a>':'')+'</div></div>').join('')||'<div class="empty">No projects match the filters.</div>';
+ $('pfList').querySelectorAll('[data-pf-edit]').forEach(b=>b.onclick=()=>{const p=projectDefinitions.find(x=>x.projectId===b.dataset.pfEdit);if(!p)return;editingProjectId=p.projectId;$('pfTitle').value=p.title;$('pfDescription').value=p.description||'';$('pfStatus').value=p.status;$('pfFields').innerHTML='';(p.fields||[]).forEach(f=>addProjectField(f));$('pfTitle').focus();});
+ $('pfList').querySelectorAll('[data-pf-status]').forEach(b=>b.onclick=()=>projectLifecycle(b,false));
+ $('pfList').querySelectorAll('[data-pf-provision]').forEach(b=>b.onclick=()=>projectLifecycle(b,true));
+}
+async function projectLifecycle(btn,provision){
+ const p=projectDefinitions.find(x=>x.projectId===(provision?btn.dataset.pfProvision:btn.dataset.pfStatus));if(!p||state.boot.user.role!=='ADMIN')return;
+ if(provision?!projectFeatures.dedicatedStorage:!projectFeatures.archive)return;
+ const status=p.status==='ARCHIVED'?'ACTIVE':'ARCHIVED';
+ if(!confirm(provision?'Create a separate spreadsheet? The original records remain as a backup.':(status==='ARCHIVED'?'Archive this project and stop new entry?':'Reactivate this project?')+' Existing records will be retained.'))return;
+ btn.disabled=true;try{await post(provision?'projectFormProvisionStorage':'projectFormSaveDefinition',provision?{sessionToken:state.token,projectId:p.projectId}:{sessionToken:state.token,projectId:p.projectId,title:p.title,description:p.description,status,fields:p.fields});await loadProjectWorkspace();showMessage(provision?'Dedicated project spreadsheet created.':'Project '+status.toLowerCase()+'.','ok');}catch(e){showMessage(e.message,'error');}finally{btn.disabled=false;}
+}
+async function saveProjectDefinition(){if(projectDefinitionSaving||projectLoading||state.boot?.user?.role!=='ADMIN')return;const title=$('pfTitle').value.trim(),fields=collectProjectFields();if(!title||!fields.length||fields.some(f=>!f.label||!f.key)){showMessage('Enter a project title and at least one complete field.','error');return;}if(fields.some(f=>!/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(f.key)||['recordId','parentOfficeId','parentOffice','subOffice','recordStatus','constructor','prototype'].includes(f.key))){showMessage('Use unique non-reserved field keys beginning with a letter.','error');return;}if(new Set(fields.map(f=>f.key)).size!==fields.length){showMessage('Field keys must be unique.','error');return;}projectDefinitionSaving=true;$('pfSave').disabled=true;try{const result=await post('projectFormSaveDefinition',{sessionToken:state.token,projectId:editingProjectId,title,description:$('pfDescription').value.trim(),status:$('pfStatus').value,fields});showMessage(result.warning||'Project definition saved.',result.warning?'info':'ok');await loadProjectWorkspace();resetProjectDesigner();}catch(e){showMessage(e.message,'error');}finally{projectDefinitionSaving=false;$('pfSave').disabled=false;}}
+function renderDynamicProjectForm(){const p=projectDefinitions.find(x=>x.projectId===$('pfProjectSelect').value),enabled=!!p&&p.status==='ACTIVE'&&activeEntryAccess().length>0;$('pfSaveRecord').disabled=!enabled;$('pfSubmitRecord').disabled=!enabled;if(p&&p.status!=='ACTIVE'){$('pfForm').innerHTML='<div class="notice">This project is read-only. Administrators can view or export saved records.</div>';return;}if(!p){$('pfForm').innerHTML='<div class="empty">Select a project to load its fields.</div>';return;}$('pfForm').innerHTML=(p.fields||[]).map(f=>{let input=f.type==='select'?'<select data-dyn="'+esc(f.key)+'"><option value="">Select…</option>'+(f.options||[]).map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>':f.type==='textarea'?'<textarea data-dyn="'+esc(f.key)+'" rows="3"></textarea>':'<input data-dyn="'+esc(f.key)+'" type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" '+(f.type==='number'?'min="0" step="any"':'')+'>';return '<div class="field '+(f.type==='textarea'?'full':'')+'"><label>'+esc(f.label)+(f.required?' *':'')+'</label>'+input+'</div>';}).join('');}
+async function saveDynamicProjectRecord(submit){if(projectSaving||projectLoading)return;const p=projectDefinitions.find(x=>x.projectId===$('pfProjectSelect').value);if(!p||p.status!=='ACTIVE'){showMessage('Select an active project.','error');return;}const parentId=$('pfParent').value,subOffice=$('pfSub').value;if(!parentId||!subOffice){showMessage('Select parent office and sub-office.','error');return;}const data=Object.create(null),missing=[];(p.fields||[]).forEach(f=>{const el=[...$('pfForm').querySelectorAll('[data-dyn]')].find(el=>el.dataset.dyn===f.key);data[f.key]=el?el.value:'';if(submit&&f.required&&!String(data[f.key]).trim())missing.push(f.label);});if(missing.length){showMessage('Complete required fields: '+missing.join(', '),'error');return;}projectSaving=true;const controls=[$('pfProjectSelect'),$('pfParent'),$('pfSub'),$('pfSaveRecord'),$('pfSubmitRecord'),...$('pfForm').querySelectorAll('[data-dyn]')].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);try{await post('projectFormSaveRecord',{sessionToken:state.token,projectId:p.projectId,parentOfficeId:parentId,subOffice,data,status:submit?'SUBMITTED':'DRAFT'});showMessage(submit?'Project record submitted.':'Project draft saved.','ok');$('pfForm').querySelectorAll('[data-dyn]').forEach(el=>el.value='');await loadProjectRecords();}catch(e){showMessage(e.message,'error');}finally{projectSaving=false;controls.forEach(el=>el.disabled=false);}}
+
+async function loadProjectRecords(){const p=$('pfProjectSelect').value;if(!p){showMessage('Select a project first.','error');return;}const request=++projectRecordRequest;try{const r=await post('projectFormListRecords',{sessionToken:state.token,projectId:p});if(request!==projectRecordRequest||$('pfProjectSelect').value!==p)return;projectRecords=r.records||[];renderProjectRecords();}catch(e){if(request===projectRecordRequest)showMessage(e.message,'error');}}
+function renderProjectRecords(){const host=$('pfRecords');if(!projectRecords.length){host.innerHTML='<div class="empty">No records found for this project and your office permissions.</div>';return;}const p=projectDefinitions.find(x=>x.projectId===$('pfProjectSelect').value),fields=(p&&p.fields)||[];const canReview=state.boot.user.role==='ADMIN'||(state.boot.access||[]).some(a=>a.accessRole==='REVIEWER');host.innerHTML='<div class="table-wrap"><table class="data-table"><thead><tr><th>Parent office</th><th>Sub-office</th>'+fields.map(f=>'<th>'+esc(f.label)+'</th>').join('')+'<th>Status</th><th>Review</th></tr></thead><tbody>'+projectRecords.map(r=>'<tr><td>'+esc(r.parentOffice)+'</td><td>'+esc(r.subOffice)+'</td>'+fields.map(f=>'<td>'+esc(r.data?.[f.key]??'')+'</td>').join('')+'<td><span class="status '+esc(r.status)+'">'+esc(r.status)+'</span></td><td>'+(canReview&&p?.status==='ACTIVE'&&r.status==='SUBMITTED'?'<button class="btn success small" data-pf-verify="'+esc(r.recordId)+'">Verify</button> <button class="btn warn small" data-pf-return="'+esc(r.recordId)+'">Return</button>':esc(r.reviewRemark||'—'))+'</td></tr>').join('')+'</tbody></table></div>';host.querySelectorAll('[data-pf-verify]').forEach(b=>b.onclick=()=>reviewProjectRecord(b.dataset.pfVerify,'VERIFY'));host.querySelectorAll('[data-pf-return]').forEach(b=>b.onclick=()=>reviewProjectRecord(b.dataset.pfReturn,'RETURN'));}
+async function reviewProjectRecord(id,decision){const remark=decision==='RETURN'?(prompt('Enter the reason for returning this project record:','')||''):'';if(decision==='RETURN'&&!remark.trim())return;try{const r=await post('projectFormReviewRecord',{sessionToken:state.token,projectId:$('pfProjectSelect').value,recordId:id,decision,remark});showMessage(r.message,'ok');await loadProjectRecords();}catch(e){showMessage(e.message,'error');}}
+async function exportProjectCompilation(allSaved=false){const p=projectDefinitions.find(x=>x.projectId===$('pfProjectSelect').value);if(!p){showMessage('Select a project first.','error');return;}if(allSaved&&!projectFeatures.allSavedExport)return;const btn=$(allSaved?'pfExportAll':'pfCompileRecords');if(btn.disabled)return;btn.disabled=true;try{const r=await post('projectFormCompilation',{sessionToken:state.token,projectId:p.projectId,allSaved});const fields=p.fields||[],rows=[['Parent Office','Sub-office','Record status',...fields.map(f=>f.label)],...(r.records||[]).map(x=>[x.parentOffice,x.subOffice,x.recordStatus||'VERIFIED',...fields.map(f=>x[f.key]??'')])];const quote=v=>{let s=String(v??'');if(/^[\u0000-\u0020]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=(p.title||'Project').replace(/[^a-z0-9_-]+/gi,'_')+(allSaved?'_All_Saved.csv':'_Verified.csv');a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);showMessage((r.records||[]).length+' records exported.','ok');}catch(e){showMessage(e.message,'error');}finally{btn.disabled=false;}}
+function initAccess(){if($('shareParent'))fillSelect($('shareParent'),[{value:'ALL',label:'All reporting offices (ADG(B) only)'},...state.boot.offices.map(o=>({value:o.id,label:o.name}))],'Select reporting scope');const users=state.boot.users.filter(u=>u.role==='OFFICE'&&u.active).map(u=>({value:u.id,label:u.displayName+' ('+u.username+') · '+u.officeId}));fillSelect($('accessUser'),users,'Select portal OFFICE user');fillSelect($('accessParent'),state.boot.offices.map(o=>({value:o.id,label:o.name})),'Select parent office');fillAccessSubs();}
+function fillAccessSubs(){const o=office($('accessParent').value);fillSelect($('accessSub'),(o?o.subOffices:[]).map(s=>({value:s,label:s})));$('accessSubWrap').classList.toggle('hidden',$('accessRole').value==='REVIEWER');}
+async function saveAccess(){try{const r=await post('cpcAdminSaveAccess',{sessionToken:state.token,userId:$('accessUser').value,parentOfficeId:$('accessParent').value,subOffice:$('accessRole').value==='ENTRY'?$('accessSub').value:'',accessRole:$('accessRole').value});showMessage(r.message,'ok');await refresh();renderAccessList();}catch(e){showMessage(e.message,'error');}}
+let reviewerShareLinks=[],generatedShareLinks=[];
+async function generateReviewerLinks(){
+ const parentId=state.boot.user.role==='ADMIN'?$('shareParent').value:state.boot.user.officeId;
+ const days=Number($('reviewShareExpiry').value||30),btn=$('reviewGenerateLinks');btn.disabled=true;
+ try{const r=await post('cpcCreateOfficeShareLinks',{sessionToken:state.token,parentOfficeId:parentId,expiryDays:days});reviewerShareLinks=r.links||[];
+ $('reviewShareResult').innerHTML=reviewerShareLinks.map(x=>'<div class="record"><div><strong>'+esc(x.subOffice)+'</strong><small>'+esc(x.url)+' · Expires '+new Date(x.expiresAt).toLocaleDateString('en-IN')+'</small></div><button class="btn secondary small" data-review-copy="'+esc(x.url)+'">Copy</button></div>').join('')||'<div class="empty">No active subordinate offices found.</div>';
+ $('reviewCopyLinks').disabled=$('reviewDownloadLinks').disabled=!reviewerShareLinks.length;$('reviewShareResult').querySelectorAll('[data-review-copy]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.reviewCopy));showMessage(reviewerShareLinks.length+' submission links generated.','ok');
+ }catch(e){showMessage(e.message,'error')}finally{btn.disabled=false}
+}
+function copyReviewerLinks(){const t=reviewerShareLinks.map(x=>x.parentOffice+' — '+x.subOffice+' : '+x.url).join('\n');navigator.clipboard.writeText(t).then(()=>showMessage('All subordinate-office links copied.','ok')).catch(()=>showMessage('Clipboard blocked; download CSV instead.','error'))}
+function downloadReviewerLinks(){downloadLinkCsv(reviewerShareLinks,'8CPC_Sub-office_Links.csv')}
+async function generateAllOfficeLinks(){const btn=$('generateShareLinks');btn.disabled=true;try{const r=await post('cpcCreateOfficeShareLinks',{sessionToken:state.token,parentOfficeId:$('shareParent').value,expiryDays:Number($('shareExpiry').value||30)});generatedShareLinks=r.links||[];
+ $('shareLinksResult').innerHTML=generatedShareLinks.map(x=>'<div class="record"><div><strong>'+esc(x.parentOffice)+' · '+esc(x.subOffice)+'</strong><small>'+esc(x.url)+' · Expires '+new Date(x.expiresAt).toLocaleDateString('en-IN')+'</small></div><button class="btn secondary small" data-share-copy="'+esc(x.url)+'">Copy</button></div>').join('')||'<div class="empty">No active offices found.</div>';
+ $('copyShareLinks').disabled=$('downloadShareLinks').disabled=!generatedShareLinks.length;$('shareLinksResult').querySelectorAll('[data-share-copy]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.shareCopy));showMessage(generatedShareLinks.length+' links generated.','ok');
+ }catch(e){showMessage(e.message,'error')}finally{btn.disabled=false}}
+function copyAllOfficeLinks(){const t=generatedShareLinks.map(x=>x.parentOffice+' — '+x.subOffice+' : '+x.url).join('\n');navigator.clipboard.writeText(t).then(()=>showMessage('All office links copied.','ok')).catch(()=>showMessage('Clipboard blocked; download CSV instead.','error'))}
+function downloadAllOfficeLinks(){downloadLinkCsv(generatedShareLinks,'8CPC_All_Office_Submission_Links.csv')}
+function downloadLinkCsv(links,name){const rows=[['Parent Office','Sub-office','Submission URL','Expires At'],...links.map(x=>[x.parentOffice,x.subOffice,x.url,x.expiresAt])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+async function refresh(){if(state.refreshing)return;if(state.boot?.user&&entryBusy())throw Error('Form saving is in progress. Refresh after it completes.');state.refreshing=true;try{const preferredTab=state.tab;const r=await post('cpcBootstrap',{sessionToken:state.token});if(!r?.user||!Array.isArray(r.offices)||!r.schemas||!Array.isArray(r.access))throw Error('Portal session or reporting configuration could not be loaded. Sign in again if the session expired.');r.submissions=Array.isArray(r.submissions)?r.submissions:[];r.users=Array.isArray(r.users)?r.users:[];state.boot=r;await normalizeOfficeDirectory();applyOfficialColumnNumbers();state.progressUpdated=Date.now();renderStats();const directoryOk=r.user.role!=='ADMIN'||state.boot.officeDirectorySource==='MASTER';const dirTag=state.boot.directoryVersion?' · Directory '+state.boot.directoryVersion:'';$('userPill').textContent=r.user.displayName+' · '+r.user.role+dirTag;$('accessTab').classList.toggle('hidden',r.user.role!=='ADMIN');const canEnter=directoryOk&&(r.user.role==='ADMIN'||r.access.some(a=>a.accessRole==='ENTRY'));const canReview=reviewerAccess();document.querySelector('[data-tab="entry"]').classList.toggle('hidden',!canEnter);document.querySelector('[data-tab="review"]')?.classList.add('hidden');document.querySelector('[data-tab="compile"]').classList.toggle('hidden',!canReview);$('entryParent').innerHTML='';initEntry();if(!directoryOk){$('entryState').className='notice error entry-state';$('entryState').textContent='Master Office Directory sync failed: '+state.boot.officeDirectoryError+' Entry is paused to prevent using outdated office names. Refresh after the Directory service is available.';$('saveAllDraftsBtn').disabled=true;$('saveAccessBtn').disabled=true;}else{$('saveAllDraftsBtn').disabled=false;$('saveAccessBtn').disabled=false;}if(r.user.role==='ADMIN'){initAccess();}renderReviewList();const keepTab=preferredTab==='compile'&&canReview||preferredTab==='access'&&r.user.role==='ADMIN'||preferredTab==='projects'||preferredTab==='progress';setTab(keepTab?preferredTab:(canEnter?'entry':canReview?'compile':'entry'));}finally{state.refreshing=false;}}
+async function init(){state.token=sessionStorage.getItem(TOKEN_KEY)||'';if(!state.token){$('loginGuard').classList.remove('hidden');return;}try{$('userPill').textContent='Validating session…';await refresh();$('app').classList.remove('hidden');}catch(e){$('app').classList.add('hidden');$('loginGuard').classList.remove('hidden');$('loginGuard').querySelector('p').textContent=e.message+' Sign in to the main portal and reopen this page.';}}
+function clearEntryTimers(){for(const a of Object.keys(autoTimers)){clearTimeout(autoTimers[a]);delete autoTimers[a];}}
+function entryBusy(){return !!state.savingAll||Object.keys(autoTimers).length>0||Object.values(annexureWorkspace).some(w=>w.saving||w.pendingSave);}
+function guardOfficeSwitch(el,previous){if(!entryBusy())return true;el.value=previous||'';showMessage('A form change is still being saved. Select the office again after the save status confirms completion.','info');return false;}
+$('progressParent').onchange=renderProgress;$('progressSearch').oninput=renderProgress;$('progressStatus').onchange=renderProgress;$('progressExport').onclick=exportProgress;$('progressRefresh').onclick=()=>refresh().catch(e=>showMessage(e.message,'error'));
+$('entryParent').addEventListener('change',()=>{if(!state.boot?.user||!guardOfficeSwitch($('entryParent'),state.selectedEntryParent))return;clearEntryTimers();fillEntrySubs();loadAllAnnexures();});$('entrySub').addEventListener('change',()=>{if(!guardOfficeSwitch($('entrySub'),state.selectedEntryUnit))return;clearEntryTimers();loadAllAnnexures();});$('saveAllDraftsBtn').onclick=saveAllAnnexureDrafts;
+
+$('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));$('loadCompileBtn')?.remove();$('viewAllFormsBtn').onclick=viewAllSixAnnexures;$('compileAnnexure').onchange=()=>{if(state.tab==='compile')loadCompilation();};$('compileOffice').onchange=()=>{if(state.tab==='compile')loadCompilation();};$('csvBtn').onclick=exportCsv;$('printBtn').onclick=printCompilation;$('exportAllExcelBtn').onclick=exportAllAnnexuresExcel;$('refreshBtn').onclick=()=>refresh().then(()=>showMessage('Status refreshed.','ok')).catch(e=>showMessage(e.message,'error'));
+$('pfAddField').onclick=()=>addProjectField();$('pfSave').onclick=saveProjectDefinition;$('pfReset').onclick=resetProjectDesigner;$('pfProjectSelect').onchange=()=>{projectRecordRequest++;projectRecords=[];renderDynamicProjectForm();renderProjectRecords();};$('pfParent').onchange=fillProjectSubOffices;$('pfSearch').oninput=renderProjectList;$('pfFilter').onchange=renderProjectList;$('pfRefresh').onclick=loadProjectWorkspace;$('pfExportAll').onclick=()=>exportProjectCompilation(true);$('pfSaveRecord').onclick=()=>saveDynamicProjectRecord(false);$('pfSubmitRecord').onclick=()=>saveDynamicProjectRecord(true);$('pfLoadRecords').onclick=loadProjectRecords;$('pfCompileRecords').onclick=()=>exportProjectCompilation(false);$('accessParent').onchange=fillAccessSubs;$('accessRole').onchange=fillAccessSubs;$('saveAccessBtn').onclick=saveAccess;
+$('reviewGenerateLinks').addEventListener('click',generateReviewerLinks);$('reviewCopyLinks').addEventListener('click',copyReviewerLinks);$('reviewDownloadLinks').addEventListener('click',downloadReviewerLinks);$('generateShareLinks')?.addEventListener('click',generateAllOfficeLinks);$('copyShareLinks')?.addEventListener('click',copyAllOfficeLinks);$('downloadShareLinks')?.addEventListener('click',downloadAllOfficeLinks);
+init();
+const autoTimers={};document.addEventListener('input',e=>{const card=e.target.closest('[data-annexure-card]');if(card&&e.target.matches('input,select,textarea')){const a=card.dataset.annexureCard;clearTimeout(autoTimers[a]);const status=card.querySelector('[data-operation-status]');if(status){status.className='entry-operation-status busy';status.textContent='Changes detected · saving automatically…';}autoTimers[a]=setTimeout(()=>{delete autoTimers[a];saveOneAnnexure(a,false,true)},1400);}});document.addEventListener('change',e=>{const card=e.target.closest('[data-annexure-card]');if(card&&e.target.matches('input,select,textarea')){const a=card.dataset.annexureCard;clearTimeout(autoTimers[a]);autoTimers[a]=setTimeout(()=>{delete autoTimers[a];saveOneAnnexure(a,false,true)},900);}});// Compilation loads on tab entry or explicit refresh; no periodic background requests.
+})();
+</script>
+</body>
+</html>
