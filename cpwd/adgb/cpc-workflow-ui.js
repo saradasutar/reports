@@ -97,5 +97,44 @@ async function restoreLinkToken(row,verify){
  if(!linkMatches(row,reply))throw Error('This URL does not match the active office, link type and expiry in the register. No change was made.');
  rememberLinkToken(row.linkId,token);return true;
 }
-global.CPCWorkflowUI={progress,progressKind,missingAnnexures,progressSummary,progressOverview,progressFilters,progressRowAttrs,bindProgressFilters,unit,waiting,parent,parentSnapshot,parentReady,extractLinkToken,readLinkToken,rememberLinkToken,forgetLinkToken,linkUrl,linkMatches,restoreLinkToken};
+
+/* V18.3 — source explorer works on the already loaded, authorised compilation snapshot. */
+function compilationSources(directory,workspaces,annexures){
+ const valid=new Set(annexures),map=new Map();
+ const add=(parentId,parentName,unit)=>{
+  if(!parentId||!unit)return null;const key=JSON.stringify([String(parentId),String(unit)]);
+  if(!map.has(key))map.set(key,{parentId:String(parentId),parentName:String(parentName||parentId),unit:String(unit),rows:{}});
+  return map.get(key);
+ };
+ for(const p of directory||[])for(const u of p.subOffices||[])add(p.id,p.name,typeof u==='string'?u:u.name);
+ for(const w of workspaces||[]){if(!valid.has(w.annexure))continue;const key=JSON.stringify([String(w.parentOfficeId||''),String(w.subOffice||'')]);const source=map.get(key);if(!source)continue;
+  (source.rows[w.annexure]??=[]).push(...(Array.isArray(w.rows)?w.rows:[]));
+ }
+ return [...map.values()];
+}
+function renderCompilationExplorer(host,cfg){
+ if(!host)return;const annexures=cfg.annexures||ids,sources=compilationSources(cfg.directory,cfg.workspaces,annexures);
+ host.innerHTML='<section class="v183-explorer"><h3>Source office explorer</h3><p class="v183-muted">Review the records included in this loaded compilation. Editing opens the current source return; calculated totals are never edited here.</p><div class="v183-tools"><label>Search office<input type="search" data-v183-search placeholder="Main office or reporting unit"></label><label>Annexure<select data-v183-annexure>'+annexures.map(a=>'<option value="'+esc(a)+'">Annexure '+esc(a)+'</option>').join('')+'</select></label><label>Included records<select data-v183-filter><option value="ALL">All reporting units</option><option value="HAS">With source records</option><option value="NONE">No source records included</option></select></label></div><p data-v183-result role="status" aria-live="polite" class="v183-muted"></p><div class="table-wrap v183-table"><table><thead><tr><th>Main office</th><th>Reporting unit</th><th>Records included</th><th>Action</th></tr></thead><tbody data-v183-body></tbody></table></div><div data-v183-preview></div></section>';
+ const find=sel=>host.querySelector(sel),a= find('[data-v183-annexure]'),search=find('[data-v183-search]'),filter=find('[data-v183-filter]'),body=find('[data-v183-body]'),preview=find('[data-v183-preview]'),result=find('[data-v183-result]');
+ if(annexures.includes(cfg.initialAnnexure))a.value=cfg.initialAnnexure;
+ const render=()=>{const id=a.value,q=search.value.trim().toLowerCase(),mode=filter.value;preview.innerHTML='';
+  const shown=sources.map((x,i)=>({x,i,count:(x.rows[id]||[]).length})).filter(({x,count})=>(x.parentName+' '+x.unit).toLowerCase().includes(q)&&(mode==='ALL'||(mode==='HAS'?count>0:count===0)));
+  result.textContent='Showing '+shown.length+' of '+sources.length+' reporting units · Annexure '+id+' · Counts refer only to this compilation snapshot.';
+  body.innerHTML=shown.map(({x,i,count})=>'<tr><td>'+esc(x.parentName)+'</td><td><strong>'+esc(x.unit)+'</strong></td><td>'+count+'</td><td><div class="v183-actions"><button type="button" class="btn secondary small" data-v183-view="'+i+'">View source</button>'+(cfg.openUnit&&(!cfg.canOpen||cfg.canOpen(x))?'<button type="button" class="btn secondary small" data-v183-open="'+i+'">Open / Edit return</button>':'')+(cfg.openParent?'<button type="button" class="btn secondary small" data-v183-parent="'+i+'">Main-office report</button>':'')+'</div></td></tr>').join('');
+  if(!shown.length)body.innerHTML='<tr><td colspan="4">No matching reporting units.</td></tr>';
+ };
+ const onClick=async e=>{const b=e.target.closest('button[data-v183-view],button[data-v183-open],button[data-v183-parent]');if(!b||!host.contains(b))return;
+  const idx=b.dataset.v183View??b.dataset.v183Open??b.dataset.v183Parent,x=sources[Number(idx)],id=a.value;if(!x)return;
+  if(b.dataset.v183View!==undefined){const rows=x.rows[id]||[];preview.innerHTML='<div class="v183-preview"><h4>'+esc(x.parentName)+' — '+esc(x.unit)+' · Annexure '+esc(id)+'</h4><p class="v183-muted">Read-only snapshot · '+rows.length+' source records included. Zero included records does not prove a Nil return.</p>'+(rows.length?cfg.renderTable(id,rows):'<p>No source records included for this office and annexure in the selected compilation.</p>')+'<button type="button" class="btn secondary small" data-v183-close>Close preview</button></div>';preview.querySelector('[data-v183-close]').onclick=()=>{preview.innerHTML='';};preview.scrollIntoView({block:'nearest'});return;}
+  b.disabled=true;try{if(b.dataset.v183Open!==undefined)await cfg.openUnit(x,id);else await cfg.openParent(x,id);}catch(err){result.textContent=err.message||'Could not open the selected return.';}finally{if(b.isConnected)b.disabled=false;}
+ };
+ body.onclick=onClick;search.oninput=render;a.onchange=render;filter.onchange=render;render();
+}
+function compilationShortcuts(host,sections){
+ if(!host||!sections.length)return;const nav=document.createElement('nav');nav.className='v183-shortcuts';nav.setAttribute('aria-label','Compiled annexure navigation');
+ for(const [id,section] of sections){const b=document.createElement('button');b.type='button';b.className='btn secondary small';b.textContent='Annexure '+id;b.onclick=()=>{section.open=true;section.scrollIntoView({block:'start'});};nav.append(b);}
+ const all=document.createElement('button');all.type='button';all.className='btn secondary small';all.textContent='Collapse all';all.onclick=()=>{const open=all.textContent==='Expand all';sections.forEach(([,s])=>s.open=open);all.textContent=open?'Collapse all':'Expand all';};nav.append(all);host.prepend(nav);
+}
+
+global.CPCWorkflowUI={compilationSources,renderCompilationExplorer,compilationShortcuts,progress,progressKind,missingAnnexures,progressSummary,progressOverview,progressFilters,progressRowAttrs,bindProgressFilters,unit,waiting,parent,parentSnapshot,parentReady,extractLinkToken,readLinkToken,rememberLinkToken,forgetLinkToken,linkUrl,linkMatches,restoreLinkToken};
 })(window);
