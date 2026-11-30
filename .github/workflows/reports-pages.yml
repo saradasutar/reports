@@ -39,6 +39,12 @@ jobs:
           node tests/8cpc-portal-validation.cjs
           python -m pip install --disable-pip-version-check openpyxl==3.1.5
           python tests/validate-cpc-xlsx.py /tmp/cpc-export-test.xlsx
+      - name: Browser regression tests (synthetic records only)
+        working-directory: cpwd/adgb
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node tests/project-browser-smoke.cjs
       - name: Stage public application files
         run: |
           set -euo pipefail
