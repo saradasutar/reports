@@ -380,3 +380,19 @@ assert.match(shared,/data-staff-annexure/,'Regional progress links directly to s
 assert.match(shared,/openUnit:ctx\.kind==='ENTRY'/,'Main-office progress can open source forms.');
 assert.match(presentation18,/aria-label/,'Annexure navigation has accessible labels.');
 console.log('V18.0 presentation regression checks passed.');
+
+
+/* V18.1 — strict, atomic rectangular numeric paste validation. */
+const grid181=require('../reporting-grid-v181.js');
+assert.deepEqual(grid181.parseBlock('0\t12\r\n\t7\r\n'),[['0','12'],['','7']]);
+assert.deepEqual(grid181.parseBlock('0002\t 3 '),[['2','3']]);
+for(const invalid of ['1\t2\n3','-1\t2','1.5\t2','=SUM(A1)\t2','1,000\t2','9007199254740992\t2','1e2\t2'])assert.throws(()=>grid181.parseBlock(invalid));
+assert.throws(()=>grid181.parseBlock(Array(101).fill('1').join('\n')));
+const fakeGrid=Array.from({length:2},()=>Array.from({length:3},(_,i)=>({editable:i<2})));
+assert.equal(grid181.planBlock(fakeGrid,0,0,[['1','0'],['','2']]).length,4);
+assert.throws(()=>grid181.planBlock(fakeGrid,0,1,[['1','2']]),/locked/);
+assert.throws(()=>grid181.planBlock(fakeGrid,1,0,[['1'],['2']]),/outside/);
+assert.equal(grid181.planBlock(fakeGrid,0,0,[['0']])[0].value,'0');
+assert.match(sharedHtml,/reporting-grid-v181\.js/);
+assert.match(admin,/reporting-grid-v181\.js/);
+console.log('V18.1 numeric grid validation passed.');
