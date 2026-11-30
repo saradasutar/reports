@@ -656,7 +656,7 @@ async function loadLivePreview(central){
  }catch(e){host.innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}
 }
 function renderSubmissionTable(){const rows=ctx.submissions||[];$('#submissionTable').innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Sub-office</th><th>Annexure</th><th>Records</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${esc(r.subOffice)}</strong></td><td>Annexure ${esc(r.annexure)}</td><td>${r.rowCount||0}</td><td class="status-cell">${statusTag(r.status)}</td><td>${date(r.updatedAt)}</td><td><button class="btn secondary" data-action="view-submission" data-id="${esc(r.submissionId)}">View</button> </td></tr>`).join('')}</tbody></table></div>`:'<div class="notice">No submissions have been received yet.</div>';}
-async function refreshManager(){if(sharedBusy()||sharedUnsaved()){say('Complete or retry pending saves before refreshing.','error');return;}try{const r=await jsonp('cpcSharedBootstrap',{token});if(!r.ok)throw new Error(r.message);ctx=r;renderManager();say('Submission list refreshed.','success');}catch(e){say(e.message,'error');}}
+async function refreshManager(){if(sharedBusy()||sharedUnsaved()){say('Complete or retry pending saves before refreshing.','error');return;}try{const r=await jsonp('cpcSharedBootstrap',{token});if(!r.ok)throw new Error(r.message);if(sharedBusy()||sharedUnsaved()){say('Refresh skipped because new unsaved changes were detected.','error');return;}ctx=r;renderManager();say('Submission list refreshed.','success');}catch(e){say(e.message,'error');}}
 async function viewAuditHistory(id){
  try{
   const r=await post({action:'cpcSharedAuditHistory',sessionToken:ctx.sessionToken,submissionId:id});

@@ -30,7 +30,8 @@ assert.match(app, /function printReport/, 'Complete PDF print action must be pre
 assert.match(app, /if\(\/\^\[\\u0000-\\u0020\]\*\[=\+\\-@\]\/\.test\(s\)\)/, 'CSV formula protection must be present.');
 assert.match(shared, /function updateSharedQuality/, 'The shared entry link must show live completeness feedback.');
 assert.match(shared, /action:submit\?'cpcSharedSubmit':'cpcSharedSaveDraft'/, 'Shared entry must support formal submission separately from autosave.');
-assert.match(shared, /data-action=\"shared-submit\"/, 'Each shared annexure must provide an explicit Submit for review action.');
+assert.match(shared, /data-action="shared-save"/, 'Shared annexures provide Save now without requiring verification.');
+assert.doesNotMatch(shared, />Submit for review<\/button>/, 'CPC shared forms must not require a separate review action.');
 assert.match(shared, /if\(submit&&sharedSaveTimers\[a\]\)\{clearTimeout\(sharedSaveTimers\[a\]\);delete sharedSaveTimers\[a\];\}/, 'Formal submission must cancel a pending autosave timer before sending the submission.');
 assert.match(shared, /sharedSaveAgain\[a\]=\{silent:silent,submit:submit,allowEmpty:allowEmpty\}/, 'A submission queued behind an in-flight save must retain its submit intent.');
 assert.match(shared, /saveSharedAnnexure\(a,!!again\.submit,!!again\.silent,!!again\.allowEmpty\)/, 'Queued saves must replay with their original action and flags.');
@@ -288,3 +289,25 @@ assert.match(shared,/generation!==sharedLoadGeneration\|\|\$\('#subOffice'\)\?\.
 assert.match(shared,/w\.office!==sub\|\|sub!==sharedOffice\|\|w\.error/,'Saves must use the loaded office identity and block unreadable forms.');
 assert.match(shared,/if\(sharedBusy\(\)\)\{selector\.value=sharedOffice/,'Switching offices while a save is in flight must be blocked.');
 assert.match(shared,/window\.addEventListener\('beforeunload'/,'Pending edits must warn before leaving.');
+
+async function testSharedOfficeRace(){
+ const start=shared.indexOf('async function loadOwn()'),end=shared.indexOf('function collectSharedRecords(',start);
+ const factory=new Function('assert',`
+  const selector={value:'Unit A'},status={},host={};
+  const nodes={'#subOffice':selector,'#currentStatus':status,'#allAnnexures':host};
+  let sharedLoadGeneration=0,sharedOffice='',sharedWorkspace={},sharedDirty={},rendered=[];
+  const $=x=>nodes[x],ctx={schemas:{L:{}}},token='synthetic';
+  const requests=[];const post=payload=>new Promise(resolve=>requests.push({payload,resolve}));
+  const sharedBusy=()=>false,sharedUnsaved=()=>false,confirm=()=>true,say=()=>{};
+  const renderAllSharedAnnexures=()=>rendered.push(sharedWorkspace.L.office);
+ `+shared.slice(start,end)+`
+ return async function(){
+  const a=loadOwn();selector.value='Unit B';const b=loadOwn();
+  requests[1].resolve({ok:true,submission:{rows:[{cadreName:'B'}]}});await b;
+  requests[0].resolve({ok:true,submission:{rows:[{cadreName:'A'}]}});await a;
+  assert.deepEqual(rendered,['Unit B']);assert.equal(sharedWorkspace.L.rows[0].cadreName,'B');
+ };
+ `);
+ await factory(assert)();
+}
+testSharedOfficeRace().then(()=>console.log('Shared office race simulation passed.')).catch(e=>{console.error(e);process.exitCode=1;});
