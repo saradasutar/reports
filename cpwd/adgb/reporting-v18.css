@@ -205,3 +205,13 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 #app .project-field-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 @media(max-width:720px){#app .v192-fields{grid-template-columns:1fr}}
 }
+
+/* V19.3 — intelligent reporting rules */
+@media screen{
+#app .v193-rules{grid-column:1/-1;border:1px solid #d5e1ea;padding:8px 10px;border-radius:6px;background:#f5f8fb}
+#app .v193-rules summary{cursor:pointer;font-weight:650;color:#123451}
+#app .v193-rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+#app .v193-rule-grid label{display:grid;gap:4px}
+#app .v192-field[hidden]{display:none!important}
+#app .v192-field input[readonly]{background:#edf4f9;color:#123451;font-weight:650}
+}
