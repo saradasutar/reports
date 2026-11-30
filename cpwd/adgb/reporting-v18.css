@@ -90,3 +90,19 @@ body.v18-compact #app .data-table td,body.v18-compact #app .progress-table td,bo
 @media(prefers-reduced-motion:reduce){#app *{scroll-behavior:auto!important;transition:none!important}}
 }
 @media print{.v18-annexure-nav,.v18-header-tools,.v18-bar{display:none!important}}
+
+/* V18.1: spreadsheet-like numeric cell states; screen only. */
+@media screen {
+#app .v181-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#edf4f9;border:1px solid #d5e1ea;border-radius:7px;padding:8px 10px;margin:8px 0;color:#29465f;font-size:12px}
+#app .v181-tools [role="status"]{flex:1 1 100%;font-weight:650}
+#app .v181-tools [role="status"]:empty{display:none}
+#app .v181-tools .v181-error{color:#a32626}
+#app table input.v181-empty:not(:disabled):not([readonly]){background:#fff7e4!important;border-color:#ddc88f!important}
+#app table input.v181-zero:not(:disabled):not([readonly]){background:#eef3f8!important;border-color:#bccfdf!important;color:#334f66!important}
+#app table input.v181-filled:not(:disabled):not([readonly]){background:#f1f8f4!important;border-color:#b8d5c5!important;color:#183d2d!important}
+#app table input[type=number]:focus{background:#fff!important;outline:2px solid #1765a5!important;outline-offset:-1px!important}
+#app table input[type=number]{font-variant-numeric:tabular-nums}
+#app .n-grid-scroll,#app .p-matrix-wrap,#app .q-matrix-wrap{overscroll-behavior-x:contain}
+#app .p-matrix-wrap table tbody th,#app .q-matrix-wrap table tbody th{position:sticky;left:0;z-index:1;background:#f1f5f8}
+}
+@media print{.v181-tools{display:none!important}}
