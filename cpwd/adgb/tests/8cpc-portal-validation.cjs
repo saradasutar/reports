@@ -76,7 +76,7 @@ assert.match(shared, /No\. of Employee ≥30 Years\\' Qualifying Service \(11\)/
 
 assert.match(admin, /function xlsxZipStore\(files\)/, 'The Excel export must package a genuine Open XML ZIP workbook.');
 assert.match(admin, /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/, 'The workbook must use the official XLSX MIME type.');
-assert.match(admin, /ADGB_8CPC_All_Six_Annexures_Consolidated\.xlsx/, 'The consolidated workbook must be downloaded with an .xlsx extension.');
+assert.match(admin, /ADGB_8CPC_All_Six_Annexures_Official\.xlsx/, 'The consolidated workbook must be downloaded with an .xlsx extension.');
 assert.doesNotMatch(admin, /ADGB_8CPC_All_Six_Annexures_Consolidated\.xls['"]/, 'The old XML Spreadsheet .xls export must not remain.');
 assert.match(admin, /function printCompilation\(\)\{\s*if\(!state\.compile\|\|!state\.boot\?\.user\)return;/, 'Print requires authenticated state but permits empty records.');
 assert.doesNotMatch(admin, /function printCompilation\(\)\{if\(!state\.compile\|\|!state\.compile\.records\?\.length\)/, 'Printing must not be blocked when an annexure has no saved rows.');
@@ -93,13 +93,15 @@ const builderContext = {
   TextEncoder, DataView, Uint8Array,
   buildCompilationTotals: () => [{ payLevel: 'Level 1', amount: 12 }]
 };
-vm.runInNewContext(admin.slice(builderStart, builderEnd), builderContext);
+const officialLabelsStart=admin.indexOf('const OFFICIAL_FIELD_LABELS');
+const officialLabelsEnd=admin.indexOf('};',officialLabelsStart)+2;
+vm.runInNewContext(admin.slice(officialLabelsStart,officialLabelsEnd)+'\n'+admin.slice(builderStart, builderEnd), builderContext);
 const sampleResults = ['L','N','O','P','Q','R'].map(annexure => ({
   annexure,
   fields: [{ key: 'amount', label: 'Amount', type: 'number' },{key:'label',label:'Description',type:'text'}],
   records: [{ parentOffice: 'ADG(B)', subOffice: 'Bengaluru', amount: 12,label:'Pay Level 12 & <office> – Karnataka'}, {parentOffice:'CE(B)',subOffice:'Unit 2',amount:0,label:'=1+1'}, {parentOffice:'CE(B)',subOffice:'Unit 3',amount:'',label:'blank'}]
 }));
-const xlsxBytes = builderContext.buildAllAnnexuresExcelWorkbook(sampleResults);
+const xlsxBytes = builderContext.buildAllAnnexuresExcelWorkbook(sampleResults,false);
 assert.equal(xlsxBytes[0], 0x50, 'XLSX archive must start with ZIP signature P.');
 assert.equal(xlsxBytes[1], 0x4b, 'XLSX archive must start with ZIP signature K.');
 let zipOffset = 0;
@@ -258,3 +260,26 @@ const lRows=[{cadreName:'Engineering',postName:'AE',payLevel:'Level 7',rrYear:'2
 const lMerged=lConsolidate(lRows,lFields);assert.equal(lMerged.length,2);assert.equal(lMerged[0].sanctionedStrength,7);assert.equal(lMerged[0].inPosition,2);assert.equal(lMerged[0].vacantOver5Years,undefined);assert.equal(lMerged[1].sanctionedStrength,5);
 assert(shared.includes("print.dataset.action=data?'shared-print-all':'entry-print-consolidated'"),'Toolbar must print the visible workspace.');
 assert(shared.includes('const records=entryConsolidatedTable(a.id,rows,fields)'),'Main office print and view must share the same consolidation.');
+
+const officialSamples=[
+ {annexure:'L',fields:[],records:[{cadreName:'Engineering',postName:'AE',payLevel:'Level 7',sanctionedStrength:3,inPosition:0},{cadreName:'Engineering',postName:'AE',payLevel:'Level 7',sanctionedStrength:4,inPosition:2}]},
+ {annexure:'N',fields:[],records:[{payLevel:'Level 1',r1h1_2324:2,r1h1_2425:0},{payLevel:'Level 1',r1h1_2324:3}]},
+ {annexure:'O',fields:[],records:[]},
+ {annexure:'P',fields:[],records:[{payLevel:'Level 1',city5_position:4,city5_hra:2,city0_hra:100}]},
+ {annexure:'Q',fields:[],records:[{payLevel:'Level 1',location:'Mysuru',employeesDrawingHra:4},{payLevel:'Level 1',location:'Mysore',employeesDrawingHra:3},{payLevel:'Level 1',location:'Belagavi',employeesDrawingHra:0},{payLevel:'Level 1',location:'Other than these cities',employeesDrawingHra:2}]},
+ {annexure:'R',fields:[],records:[{payLevel:'Level 1','20to30Macp1':3,'20to30Macp2':1}]}
+];
+const officialModel=officialSamples.map(x=>builderContext.officialExcelLayout(x));
+assert.deepEqual(Array.from(officialModel,x=>x.columns.length),[32,19,12,3,8,13]);
+assert.equal(officialModel[0].rows[0].sanctionedStrength,7);
+assert.equal(officialModel[0].rows[0].inPosition,2);
+assert.equal(officialModel[1].rows[0].r1h1_2324,5);
+assert.equal(officialModel[2].rows.length,25);
+assert.equal(officialModel[4].rows[0].q0,7);
+assert.equal(officialModel[4].rows[0].q4,0);
+assert.equal(officialModel[4].rows[0].qTotal,9);
+assert.equal(officialModel[4].rows[1].qTotal,undefined);
+assert(officialModel[5].columns[9].label.includes('2nd MACP (9)'));
+assert(officialModel[5].columns[10].label.includes('3rd MACP (10)'));
+assert.throws(()=>builderContext.officialExcelLayout({annexure:'Q',records:[{payLevel:'Level 1',location:'Unknown',employeesDrawingHra:4}]}),/unmapped/);
+if(process.env.CPC_XLSX_TEST_FILE)fs.writeFileSync(process.env.CPC_XLSX_TEST_FILE.replace(/\.xlsx$/,'-official.xlsx'),builderContext.buildAllAnnexuresExcelWorkbook(officialSamples));

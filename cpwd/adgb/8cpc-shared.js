@@ -35,9 +35,9 @@ const CPC_OFFICIAL_FIELD_LABELS={
  experience:'Mandatory Experience as per RR (13)',directRecruitment:'Direct Recruitment (%) (14)',
  seniorityPromotion:'Seniority Cum Fitness/Promotion (%) (15)',departmentalExam:'Departmental Exam (%) (16)',deputation:'Deputation (%) (17)',
  othersRecruitment:'Others, If any specify (%) (18)',feederPost:'Feeder Post Name (19)',feederPayLevel:'Feeder Pay Level (20)',
- feederResidency:'Mandatory Residency Period in Feeder Post (in years) (21)',feederSanctioned:'Feeder Post Sanctioned Strength (22)',
+ feederResidency:'Mandatory Residency Period in Feeder Post (in years) (21)',feederSanctioned:'Sanctioned Strength (22)',
  promotionalPost:'Promotional Post Name (23)',promotionalPayLevel:'Promotional Pay Level (24)',
- presentResidency:'Mandatory Residency Period in present Post (in years) (25)',presentSanctioned:'Sanctioned Strength present post (26)',
+ presentResidency:'Mandatory Residency Period in present Post (in years) (25)',presentSanctioned:'Sanctioned Strength (26)',
  latestCadreReview:'Year of Latest Cadre Review (27)',review2020_25:'During 2020-25 (Yes/No) (28)',
  review2015_20:'During 2015-20 (Yes/No) (29)',review2010_15:'During 2010-15 (Yes/No) (30)',
  review2005_10:'During 2005-10 (Yes/No) (31)',
@@ -56,18 +56,18 @@ const CPC_OFFICIAL_FIELD_LABELS={
  city7_position:'Person in Position in Chennai (15)',city7_hra:'No. of Person drawing HRA in Chennai (16)'
  },
  R:{
- personsInPosition:'Person-in-Position (1)',
- under10:'No. of Employee <10 Years\' Qualifying Service (2)',
- under10RegularPromotion:'No. of Employee <10 Years\' Service with at least 1 Regular Promotion (3)',
- '10to20':'No. of Employee 10-<20 Years\' Qualifying Service (4)',
- '10to20Macp1':'No. of Employee 10-<20 Years\' Service Who Have Received 1st MACP (5)',
- '10to20Macp2':'No. of Employee 10-<20 Years\' Service Who Have Received 2nd MACP (6)',
- '10to20Macp3':'No. of Employee 10-<20 Years\' Service Who Have Received 3rd MACP (7)',
- '20to30':'No. of Employee 20-<30 Years\' Qualifying Service (8)',
- '20to30Macp1':'No. of Employee 20-<30 Years\' Service Who Have Received 1st MACP (9)',
- '20to30Macp2':'No. of Employee 20-<30 Years\' Service Who Have Received 2nd MACP (10)',
- over30:'No. of Employee ≥30 Years\' Qualifying Service (11)',
- over30Macp3:'No. of Employee ≥30 Years\' Service Who Have Received 3rd MACP (12)'
+ personsInPosition:'Person-In-Position (1)',
+ under10:'No. of Employees <10 Years\' Qualifying Service (2)',
+ under10RegularPromotion:'No. of Employees <10 Years\' Service with at least 1 Regular Promotion (3)',
+ '10to20':'No. of Employees 10–<20 Years\' Qualifying Service (4)',
+ '10to20Macp1':'No. of Employees 10–<20 Years\' Service Who Have Received 1st MACP (5)',
+ '10to20Macp2':'No. of Employees 10–<20 Years\' Service Who Have Received 2nd MACP (6)',
+ '10to20Macp3':'No. of Employees 10–<20 Years\' Service Who Have Received 3rd MACP (7)',
+ '20to30':'No. of Employees 20–<30 Years\' Qualifying Service (8)',
+ '20to30Macp1':'No. of Employees 20–<30 Years\' Service Who Have Received 2nd MACP (9)',
+ '20to30Macp2':'No. of Employees 20–<30 Years\' Service Who Have Received 3rd MACP (10)',
+ over30:'No. of Employees ≥30 Years\' Qualifying Service (11)',
+ over30Macp3:'No. of Employees ≥30 Years\' Service Who Have Received 3rd MACP (12)'
  }
 };
 function cpcOfficialLabel(a,f){return (CPC_OFFICIAL_FIELD_LABELS[a]||{})[f.key]||f.label;}
