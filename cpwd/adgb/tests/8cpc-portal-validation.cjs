@@ -323,7 +323,19 @@ assert.match(admin,/if\(state\.boot\?\.workflowEnabled!==true\)\{CPCWorkflowUI\.
 assert.match(shared,/if\(ctx\.workflowEnabled===true\)\{wfShowProgress\(\);\}/,'Management links must open the office progress register when active.');
 
 assert.match(admin,/<div id="entryAnnexures"><\/div><div id="adminWFUnit"><\/div>/,'Authenticated formal submission follows all annexures.');
-assert.equal((shared.match(/<div id="allAnnexures"><div class="notice">[^<]*<\/div><\/div><div id="wfUnit"><\/div>/g)||[]).length,2,'Both shared entry and headquarters entry place formal submission after all annexures.');
+const annexureSubmitPlacement=/<div id="allAnnexures"><div class="notice">[^<]*<\/div><\/div><div id="wfUnit"><\/div>/;
+for(const [name,next] of [['renderEntry','sharedBusy'],['renderStaffWorkspace','staffSwitchTab'],['renderManager','renderManagerSignedStatus']]){
+ const start=shared.indexOf('function '+name+'('),end=shared.indexOf('function '+next+'(',start+1);
+ assert(start>=0&&end>start,name+' workspace is present.');
+ assert.match(shared.slice(start,end),annexureSubmitPlacement,name+' places final submission after all six annexures.');
+}
+const staffStart=shared.indexOf('function renderStaffWorkspace('),staffEnd=shared.indexOf('function renderStaffUnlock(',staffStart),staffWorkspace=shared.slice(staffStart,staffEnd);
+for(const tab of ['entry','compile','progress'])assert(staffWorkspace.includes('data-staff-tab="'+tab+'"'),'Staff workspace retains '+tab+' tab.');
+assert.match(staffWorkspace,/post\(\{action:'cpcWorkflow',operation:'progress'\}\)/,'Staff progress must query all main offices, independent of the selected source unit.');
+assert.match(staffWorkspace,/post\(\{action:'cpcCompilationAll',parentOfficeId:scope,mode\}\)/,'Staff compilation must support selected main office and regional scope.');
+assert.match(staffWorkspace,/entryConsolidatedTable\(a\.id,rows,fields\)/,'Staff must use the official consolidated tables.');
+assert.match(staffWorkspace,/staffOpenUnit\(x\.p\.id,x\.u\)/,'Compiled records must link to source-unit entry.');
+assert.match(staffWorkspace,/sharedUnsaved\(\)/,'Staff navigation must protect unsaved changes.');
 
 assert.match(shared,/<div id="entryCompiledResult"><\/div><div id="wfParentFinal"><\/div>/,'Management formal submission follows the complete consolidated report.');
 assert.match(shared,/submitAfterCompilation:true/,'Progress directs management users to compilation instead of immediately submitting.');
