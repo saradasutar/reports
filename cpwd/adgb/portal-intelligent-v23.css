@@ -48,3 +48,5 @@ body.v22-home.v23-dim .v23-btn:hover{color:#174a79!important}
 @media(max-width:760px){body.v22-home .v23-toolbar{padding:7px;gap:5px}body.v22-home .v23-label{flex:1 1 100%}body.v22-home .v23-actions{margin-left:0}body.v22-home .v23-btn{min-height:40px!important}body.v22-home .v23-quick{flex:1 1 100%}}
 }
 @media print{.v23-toolbar,.v23-drawer{display:none!important}}
+
+@media screen{body.v22-home .v23-performance{padding:4px 0 13px;border-bottom:1px solid #e5ebf0}body.v22-home .v23-performance progress{width:100%;height:8px;accent-color:#16815d;display:block;margin:8px 0}body.v22-home .v23-performance .v23-row{border:0;padding-bottom:2px}body.v22-home .v23-performance small{display:block}body.v22-home .v23-quick:empty{display:none}body.v22-home .v23-toolbar .v23-quick{flex:1 1 180px}body.v22-home .v23-drawer-body .v23-row>span{flex:1;min-width:0}}
