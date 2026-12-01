@@ -120,3 +120,26 @@ body.v22-home .v22-bottom-links a:hover{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){body.v22-home *{scroll-behavior:auto!important}}
 }
 @media print{.v22-settings,.v22-nav-caption,.v22-control,.v22-stale-message,.v22-bottom-links{display:none!important}.v22-details>summary{display:none!important}}
+
+/* Final precedence: legacy role/feature-hidden controls remain hidden. */
+@media screen{
+ body.v22-home .adgb-shell .adgb-primary-column .stats-grid.hidden,
+ body.v22-home .adgb-shell .workspace.hidden,
+ body.v22-home .adgb-shell .v22-details.hidden,
+ body.v22-home .adgb-shell .adgb-side-nav [hidden],
+ body.v22-home .adgb-shell .adgb-side-nav .hidden,
+ body.v22-home .adgb-shell .cycle-side [hidden],
+ body.v22-home .adgb-shell .portal-tabs [hidden],
+ body.v22-home .adgb-shell .v22-details:not([open])>.adgb-right-panel,
+ body.v22-home .adgb-shell .v22-details:not([open])>.adgb-office-overview,
+ body.v22-home .adgb-shell .v22-details:not([open])>#adgb8cpcConsolidated{display:none!important}
+ body.v22-home #v22ClearFilters{margin:4px 14px 7px}
+ body.v22-home .v22-stale-message[hidden]{display:none!important}
+ body.v22-home .adgb-sidebar .v22-nav-caption{user-select:none}
+}
+@media print{
+ body.adgb-cpc-print-mode.v22-home>.adgb-shell{display:block!important}
+ body.adgb-cpc-print-mode #printPendingReport{display:none!important}
+ body.adgb-cpc-print-mode #v22CpcDetails{display:block!important}
+ body.adgb-cpc-print-mode #adgb8cpcConsolidated{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;overflow:visible!important}
+}
