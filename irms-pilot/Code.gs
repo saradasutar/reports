@@ -5,7 +5,7 @@
  */
 const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit'];
 const IRMS_HEADERS = ['id','json'];
-function irmsInstallOwner() {
+function irmsInstallOwner_() {
   const email = String(Session.getEffectiveUser().getEmail()).trim().toLowerCase();
   if (!email) throw Error('Owner email unavailable');
   const p = PropertiesService.getScriptProperties();
@@ -63,10 +63,11 @@ function irmsMutate(op,p){
  else if(op==='office'){need(p.workspace,'','org');if(p.parent&&irmsGet_(off,p.parent).workspace!==p.workspace)throw Error('Wrong workspace');tab='offices';o={id:irmsId_(),workspace:p.workspace,parent:p.parent||'',name:irmsText_(p.name,150)};}
  else if(op==='role'){need(p.workspace,'','org');const email=irmsText_(p.email,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!['orgAdmin','officeAdmin','operator','viewer'].includes(p.role))throw Error('Invalid role');if(p.role==='orgAdmin'&&!a.master)throw Error('Only owner can appoint organisation administrators');if(p.role!=='orgAdmin'&&irmsGet_(off,p.office).workspace!==p.workspace)throw Error('Wrong office');tab='roles';o={id:irmsId_(),workspace:p.workspace,email,role:p.role,office:p.role==='orgAdmin'?'':p.office,active:true};}
  else if(op==='revoke'){o=irmsGet_(irmsRead_(db,'roles'),p.id);need(o.workspace,'','org');if(o.role==='orgAdmin'&&!a.master)throw Error('Only owner can revoke organisation administrators');o.active=false;tab='roles';}
- else if(op==='template'){need(p.workspace,'','org');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:irmsFields_(p.fields),version:1};}
- else if(op==='replicate'){need(p.workspace,'','org');const src=irmsGet_(ts,p.source);need(src.workspace,'','org');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:src.fields,version:1,source:src.id};}
- else if(op==='assign'){need(p.workspace,'','org');const office=irmsGet_(off,p.office),t=irmsGet_(ts,p.template);if(office.workspace!==p.workspace||t.workspace!==p.workspace)throw Error('Wrong workspace');if(!['monthly','quarterly','halfyearly','annual','once'].includes(p.frequency))throw Error('Invalid frequency');if(as.some(x=>x.office===p.office&&x.template===p.template&&x.frequency===p.frequency))throw Error('Already assigned');tab='assignments';o={id:irmsId_(),workspace:p.workspace,office:p.office,template:p.template,frequency:p.frequency};}
- else if(op==='return'){const x=irmsGet_(as,p.assignment);need(x.workspace,x.office,'write');if(!irmsPeriodValid_(x.frequency,p.period))throw Error('Invalid reporting period');const t=irmsGet_(ts,x.template),old=rs.find(r=>r.assignment===x.id&&r.period===p.period);if(old&&old.status==='submitted')throw Error('Submitted return is locked');if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');const values={};t.fields.forEach(f=>{const v=p.values&&p.values[f.key];if(v===''||v==null){if(p.submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;}else if(f.type==='number'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid number');values[f.key]=v;}else{values[f.key]=irmsText_(v,2000);}});tab='returns';o={id:old?old.id:irmsId_(),workspace:x.workspace,office:x.office,assignment:x.id,template:t.id,period:p.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};}
+ else if(op==='template'){need(p.workspace,'','org');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:irmsFields_(p.fields),version:1,family:irmsId_()};}
+ else if(op==='replicate'){need(p.workspace,'','org');const src=irmsGet_(ts,p.source);need(src.workspace,'','org');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:src.fields,version:1,family:irmsId_(),source:src.id};}
+ else if(op==='version'){need(p.workspace,'','org');const src=irmsGet_(ts,p.source);if(src.workspace!==p.workspace)throw Error('Wrong workspace');const family=src.family||src.id;if(ts.some(t=>(t.family||t.id)===family&&t.version>src.version))throw Error('Select latest version');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:irmsFields_(p.fields),version:src.version+1,family,source:src.id};}
+ else if(op==='assign'){need(p.workspace,'','org');const office=irmsGet_(off,p.office),t=irmsGet_(ts,p.template);if(office.workspace!==p.workspace||t.workspace!==p.workspace)throw Error('Wrong workspace');if(!['monthly','quarterly','halfyearly','annual','once'].includes(p.frequency))throw Error('Invalid frequency');if(as.some(x=>x.office===p.office&&x.template===p.template&&x.frequency===p.frequency))throw Error('Already assigned');tab='assignments';o={id:irmsId_(),workspace:p.workspace,office:p.office,template:p.template,frequency:p.frequency,dueDays:irmsDueDays_(p.dueDays),startPeriod:irmsStart_(p.frequency,p.startPeriod)};}
+ else if(op==='return'){const x=irmsGet_(as,p.assignment);need(x.workspace,x.office,'write');if(!irmsPeriodValid_(x.frequency,p.period)|| (x.startPeriod&&p.period<x.startPeriod))throw Error('Invalid reporting period');const t=irmsGet_(ts,x.template),old=rs.find(r=>r.assignment===x.id&&r.period===p.period);if(old&&old.status==='submitted')throw Error('Submitted return is locked');if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');const values={};t.fields.forEach(f=>{const v=p.values&&p.values[f.key];if(v===''||v==null){if(p.submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;}else if(f.type==='number'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid number');values[f.key]=v;}else{values[f.key]=irmsText_(v,2000);}});tab='returns';o={id:old?old.id:irmsId_(),workspace:x.workspace,office:x.office,assignment:x.id,template:t.id,period:p.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};}
  else throw Error('Unknown action');
  irmsPut_(db,tab,o);irmsAudit_(db,a,op,o.id);return {ok:true,id:o.id};
  } finally {lock.releaseLock();}
@@ -75,7 +76,58 @@ function irmsCompile(workspace,office,template,period){
  const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices');if(!irmsCan_(a,off,workspace,office,'read'))throw Error('Access denied');
  if(irmsGet_(off,office).workspace!==workspace)throw Error('Wrong workspace');const t=irmsGet_(irmsRead_(db,'templates'),template);if(t.workspace!==workspace)throw Error('Wrong workspace');
  const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&irmsPeriodValid_(x.frequency,period)&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
- const ids=new Set(assignments.map(x=>x.id)),rows=irmsRead_(db,'returns').filter(r=>ids.has(r.assignment)&&r.period===period), totals={};
+ const ids=new Set(assignments.filter(x=>!x.startPeriod||period>=x.startPeriod).map(x=>x.id)),rows=irmsRead_(db,'returns').filter(r=>ids.has(r.assignment)&&r.period===period), totals={};
  t.fields.filter(f=>f.type==='number').forEach(f=>{const vals=rows.map(r=>r.values[f.key]).filter(v=>typeof v==='number');totals[f.key]=vals.length?vals.reduce((s,v)=>s+v,0):null;});
- return {expected:assignments.length,submitted:rows.filter(r=>r.status==='submitted').length,totals,rows:rows.map(r=>({office:irmsGet_(off,r.office).name,status:r.status,values:r.values}))};
+ return {expected:ids.size,submitted:rows.filter(r=>r.status==='submitted').length,totals,rows:rows.map(r=>({office:irmsGet_(off,r.office).name,status:r.status,values:r.values}))};
+}
+
+function irmsDueDays_(v){if(v===undefined||v==='')return 5;if(!Number.isInteger(v)||v<1||v>90)throw Error('Deadline must be 1–90 calendar days after period end');return v;}
+function irmsStart_(freq,p){if(!p)return irmsPeriods_(new Date())[freq];if(!irmsPeriodValid_(freq,p))throw Error('Invalid starting period');return p;}
+function irmsMonth_(n){return Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0');}
+function irmsMonths_(period){
+ if(irmsPeriodValid_('monthly',period))return [period];
+ if(!['quarterly','halfyearly','annual'].some(f=>irmsPeriodValid_(f,period)))throw Error('Select a valid financial period');
+ const y=Number(period.slice(0,4)),q=period.match(/-Q([1-4])$/),h=period.match(/-H([12])$/),start=y*12+3+(q?(Number(q[1])-1)*3:h?(Number(h[1])-1)*6:0),count=q?3:h?6:12;
+ return Array.from({length:count},(_,i)=>irmsMonth_(start+i));
+}
+function irmsDeadline_(period,days){
+ if(period==='once')return null;
+ const months=irmsMonths_(period),last=months[months.length-1],y=Number(last.slice(0,4)),m=Number(last.slice(5));
+ return new Date(Date.UTC(y,m,irmsDueDays_(days))).toISOString().slice(0,10);
+}
+function irmsRecentPeriods_(freq,today){
+ const year=Number(today.slice(0,4)),month=Number(today.slice(5,7)),n=year*12+month-1;
+ if(freq==='once')return ['once'];
+ const step=({monthly:1,quarterly:3,halfyearly:6,annual:12})[freq];if(!step)throw Error('Invalid frequency');
+ return Array.from({length:3},(_,i)=>{const v=n-i*step,y=Math.floor(v/12),m=v%12+1,fy=m>=4?y:y-1,offset=(m+8)%12;return freq==='monthly'?irmsMonth_(v):freq==='quarterly'?fy+'-FY-Q'+(Math.floor(offset/3)+1):freq==='halfyearly'?fy+'-FY-H'+(Math.floor(offset/6)+1):fy+'-FY';});
+}
+function irmsCalendar(workspace){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),today=Utilities.formatDate(new Date(),'Asia/Kolkata','yyyy-MM-dd');
+ if(!a.master&&!a.roles.some(r=>r.workspace===workspace))throw Error('Access denied');
+ const ts=irmsRead_(db,'templates'),rs=irmsRead_(db,'returns'),as=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&irmsCan_(a,off,workspace,x.office,'read'));
+ return as.flatMap(x=>irmsRecentPeriods_(x.frequency,today).filter(p=>!x.startPeriod||p>=x.startPeriod).map(period=>{const r=rs.find(r=>r.assignment===x.id&&r.period===period),due=irmsDeadline_(period,x.dueDays);return {assignment:x.id,office:irmsGet_(off,x.office).name,report:irmsGet_(ts,x.template).name,period,due,status:r&&r.status==='submitted'?'Submitted':due&&due<today?'Overdue':r?'Draft':'Pending'};})).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+}
+function irmsMonthlyRollup_(fields,months,assignments,returns){
+ const rows=assignments.map(a=>{
+  const expected=months.filter(m=>!a.startPeriod||m>=a.startPeriod);
+  const byMonth=new Map(returns.filter(r=>r.assignment===a.id&&r.status==='submitted'&&expected.includes(r.period)).map(r=>[r.period,r]));
+  const values={},missing=expected.filter(m=>!byMonth.has(m));
+  fields.filter(f=>f.type==='number').forEach(f=>{
+   const v=expected.map(m=>byMonth.get(m)?.values[f.key]);
+   if(f.periodRule==='latest'){const final=v[v.length-1];values[f.key]=typeof final==='number'?final:null;}
+   else if(f.periodRule==='sum'){values[f.key]=expected.length&&v.every(x=>typeof x==='number')?v.reduce((s,x)=>s+x,0):null;}
+   else values[f.key]=null;
+  });
+  return {office:a.office,expected:expected.length,submitted:byMonth.size,missing,values};
+ }).filter(r=>r.expected);
+ const totals={};fields.filter(f=>f.type==='number').forEach(f=>{const v=rows.map(r=>r.values[f.key]);totals[f.key]=v.length&&v.every(x=>typeof x==='number')?v.reduce((s,x)=>s+x,0):null;});
+ return {expected:rows.reduce((s,r)=>s+r.expected,0),submitted:rows.reduce((s,r)=>s+r.submitted,0),rows,totals};
+}
+function irmsCompilePeriods(workspace,office,template,period){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices');if(!irmsCan_(a,off,workspace,office,'read')||irmsGet_(off,office).workspace!==workspace)throw Error('Access denied');
+ const t=irmsGet_(irmsRead_(db,'templates'),template);if(t.workspace!==workspace)throw Error('Wrong workspace');
+ const months=irmsMonths_(period);if(months.length<2)throw Error('Choose quarterly, half-yearly or annual period');
+ const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&x.frequency==='monthly'&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
+ const ids=new Set(assignments.map(x=>x.id)),rs=irmsRead_(db,'returns').filter(r=>ids.has(r.assignment));
+ const result=irmsMonthlyRollup_(t.fields,months,assignments,rs);result.rows.forEach(r=>r.office=irmsGet_(off,r.office).name);return result;
 }
