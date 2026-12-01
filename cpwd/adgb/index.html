@@ -6321,6 +6321,8 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
             <button type="button" data-adgb-kind="QUARTERLY" aria-pressed="false">Quarterly</button>
 
+            <button type="button" data-adgb-kind="ANNUAL" aria-pressed="false" title="Annual report records currently returned by the server, including legacy reports named Annual or Yearly">Annual</button>
+
             <button type="button" data-adgb-kind="FORTNIGHTLY" aria-pressed="false">Fortnightly</button>
 
             <button type="button" data-adgb-kind="ONE_TIME" aria-pressed="false">One-time</button>
@@ -14805,7 +14807,24 @@ function adgbAlignPreviewLayout(){
 
     let adgbKindFilter='ALL',adgbShowAllRecent=false;
 
-    function adgbKindOf(subject){const k=String(subject?.reportKind||'MONTHLY').toUpperCase();return k==='QUARTERLY_ONLY'?'QUARTERLY':k;}
+    function adgbKindOf(subject){
+      const k=String(subject?.reportKind||'MONTHLY').trim().toUpperCase().replace(/[\s-]+/g,'_');
+      if(k==='QUARTERLY_ONLY')return 'QUARTERLY';
+      if(['ANNUAL','ANNUALLY','YEARLY','YEARLY_ONLY','ANNUAL_ONLY'].includes(k))return 'ANNUAL';
+      return k;
+    }
+
+    // Display classification only. Never change report IDs, recurrence or submission cycles.
+    // Legacy annual-named records remain visible under their original scheduled category too.
+    function adgbMatchesKind_(subject,filter){
+      if(filter==='ALL'||adgbKindOf(subject)===filter)return true;
+      if(filter!=='ANNUAL')return false;
+      const mode=String(subject?.recurrenceMode||'').trim().toUpperCase().replace(/[\s-]+/g,'_');
+      if(['ANNUAL','ANNUALLY','YEARLY','YEARLY_ONLY','ANNUAL_ONLY'].includes(mode))return true;
+      const title=String(subject?.baseName||subject?.name||'');
+      // Exclude half-yearly, semi-annual, biannual and similar non-annual labels.
+      return /(?:^|[^\w-])(?:annual|yearly)(?:\s|$|[,:;()])/i.test(title)&&!/\b(?:half[\s-]*yearly|semi[\s-]*annual|bi[\s-]*annual|bi[\s-]*yearly|biennial)\b/i.test(title);
+    }
 
     function adgbUpdateClock(){const el=document.getElementById('adgbClock');if(el)el.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date())+' IST';}
 
@@ -14937,7 +14956,7 @@ function adgbAlignPreviewLayout(){
 
       return state.subjects.filter(subject=>{
 
-        if(adgbKindFilter!=='ALL'&&adgbKindOf(subject)!==adgbKindFilter)return false;
+        if(!adgbMatchesKind_(subject,adgbKindFilter))return false;
 
         if(state.search&&!subject.name.toLowerCase().includes(state.search))return false;
 
@@ -15027,7 +15046,7 @@ function adgbAlignPreviewLayout(){
 
       if(!subjects.length){
 
-        $('#matrixContent').innerHTML='<div class="empty-result">No report subjects match the selected filters.</div>';
+        $('#matrixContent').innerHTML='<div class="empty-result">'+(adgbKindFilter==='ANNUAL'?'No annual-labelled report is available in the current reporting cycle and selected filters. Check Subjects or the historical archive for other periods.':'No report subjects match the selected filters.')+'</div>';
 
         adgbUpdateMatrixScrollControls_();
 
