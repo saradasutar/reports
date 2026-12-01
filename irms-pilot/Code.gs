@@ -657,3 +657,125 @@ function irmsExportPeriodCompilation(workspace,office,template,period){
  const ids=new Set(assignments.map(x=>x.id)),r=irmsMonthlyRollup_(t.fields,months,assignments,irmsRead_(db,'returns').filter(x=>ids.has(x.assignment))),fields=t.fields.filter(f=>['number','formula'].includes(f.type));
  return irmsExportFile_([{name:'Summary',rows:[['Metric','Value'],['Report',t.name],['Version',t.version],['Period',period],['Scope',o.name],['Expected monthly returns',r.expected],['Submitted monthly returns',r.submitted],['Note','Monthly submitted returns only; missing values stay blank; grids not aggregated.'],...fields.map(f=>[f.label,r.totals[f.key]??null])]},{name:'Office rollup',rows:[['Office','Submitted','Expected','Missing periods',...fields.map(f=>f.label)],...r.rows.map(x=>[irmsGet_(off,x.office).name,x.submitted,x.expected,x.missing.join(', '),...fields.map(f=>x.values[f.key]??null)])]}]);
 }
+
+/** Owner-only backup and recovery. Recovery NEVER replaces or switches the active database. */
+const IRMS_OPTIONAL_TABS=['blueprints','blueprintJobs','accessLinks','dataBank','printSettings'];
+const IRMS_BACKUP_LIMIT=8000000;
+function irmsOwner_(){const a=irmsActor_();if(!a.master)throw Error('Master administrator only');return a;}
+function irmsScan_(db){
+ const data={},issues=[],counts={};
+ for(const name of IRMS_TABS){
+  data[name]=[];const sheet=db.getSheetByName(name);
+  if(!sheet){if(!IRMS_OPTIONAL_TABS.includes(name))issues.push(name+': missing required sheet');counts[name]=0;continue;}
+  if(sheet.getLastRow()<1){issues.push(name+': missing header');counts[name]=0;continue;}
+  const headers=sheet.getRange(1,1,1,2).getValues()[0];if(headers[0]!=='id'||headers[1]!=='json')issues.push(name+': incorrect header');
+  const n=sheet.getLastRow()-1;counts[name]=n;if(n>50000)throw Error('Health scan exceeds pilot row limit');
+  const rows=n?sheet.getRange(2,1,n,2).getValues():[];
+  rows.forEach((row,i)=>{try{const obj=JSON.parse(row[1]);if(!obj||typeof obj!=='object'||Array.isArray(obj)||typeof obj.id!=='string'||obj.id!==row[0])throw Error('invalid');data[name].push(obj);}catch(e){issues.push(name+' row '+(i+2)+': malformed record or mismatched ID');}});
+ }
+ return {data,issues,counts};
+}
+function irmsIntegrity_(data){
+ const issues=[],warn=[],maps={};const bad=(tab,i,msg)=>issues.push(tab+' record '+(i+1)+': '+msg);
+ for(const tab of IRMS_TABS){
+  if(!Array.isArray(data[tab])){issues.push(tab+': invalid record list');maps[tab]=new Map();continue;}
+  const m=new Map();data[tab].forEach((r,i)=>{if(!r||typeof r.id!=='string'||!r.id||m.has(r.id))bad(tab,i,'missing or duplicate ID');else m.set(r.id,r);});maps[tab]=m;
+ }
+ const rows=tab=>[...maps[tab].values()],get=(tab,id)=>maps[tab].get(id);
+ const officeScope=(r)=>get('workspaces',r.workspace)&&get('offices',r.office)?.workspace===r.workspace;
+ rows('offices').forEach((o,i)=>{if(!get('workspaces',o.workspace))bad('offices',i,'unknown workspace');let cur=o,seen=new Set();while(cur){if(seen.has(cur.id)){bad('offices',i,'hierarchy cycle');break;}seen.add(cur.id);if(!cur.parent)break;const p=get('offices',cur.parent);if(!p||p.workspace!==o.workspace){bad('offices',i,'invalid parent scope');break;}cur=p;}});
+ rows('templates').forEach((t,i)=>{if(!get('workspaces',t.workspace))bad('templates',i,'unknown workspace');try{irmsFields_(t.fields);}catch(e){bad('templates',i,'invalid field schema');}});
+ rows('roles').forEach((r,i)=>{if(!get('workspaces',r.workspace)||!['orgAdmin','officeAdmin','operator','viewer'].includes(r.role)||r.role!=='orgAdmin'&&!officeScope(r))bad('roles',i,'invalid role or scope');});
+ const assignments=new Set();
+ rows('assignments').forEach((r,i)=>{if(!officeScope(r)||get('templates',r.template)?.workspace!==r.workspace)bad('assignments',i,'invalid office or template scope');if(!['monthly','quarterly','halfyearly','annual','once'].includes(r.frequency)||r.startPeriod&&!irmsPeriodValid_(r.frequency,r.startPeriod))bad('assignments',i,'invalid reporting frequency or start');const k=JSON.stringify([r.office,r.template,r.frequency]);if(assignments.has(k))bad('assignments',i,'duplicate assignment');assignments.add(k);});
+ const seenReturns=new Set();
+ rows('returns').forEach((r,i)=>{const a=get('assignments',r.assignment);if(!a||!officeScope(r)||a.workspace!==r.workspace||a.office!==r.office||a.template!==r.template||!irmsPeriodValid_(a.frequency,r.period)||a.startPeriod&&r.period<a.startPeriod)bad('returns',i,'invalid assignment or period');if(!['draft','submitted'].includes(r.status)||!Number.isInteger(r.rev)||r.rev<1)bad('returns',i,'invalid status or revision');const k=JSON.stringify([r.assignment,r.period]);if(seenReturns.has(k))bad('returns',i,'duplicate period return');seenReturns.add(k);try{const t=get('templates',r.template);if(t)irmsValidateValues_(t.fields,r.values,r.status==='submitted');}catch(e){bad('returns',i,'invalid saved values');}});
+ rows('accessLinks').forEach((r,i)=>{const a=get('assignments',r.assignment);if(!a||!officeScope(r)||a.office!==r.office||a.workspace!==r.workspace||!irmsPeriodValid_(a.frequency,r.period)||!['view','draft','submit'].includes(r.permission)||!['active','paused','revoked'].includes(r.state)||!Number.isFinite(r.expires))bad('accessLinks',i,'invalid grant scope or state');});
+ rows('dataBank').forEach((r,i)=>{try{if(!officeScope(r)||!irmsDateValid_(r.effective)||!Number.isInteger(r.version)||r.version<1)throw Error('invalid');irmsBankKey_(r.key);irmsBankValue_(r.type,r.value);}catch(e){bad('dataBank',i,'invalid master data record');}});
+ rows('printSettings').forEach((r,i)=>{try{if(!get('templates',r.id))throw Error('invalid');irmsPrintOptions_(r);}catch(e){bad('printSettings',i,'invalid template or print settings');}});
+ rows('blueprints').forEach((r,i)=>{if(!get('workspaces',r.workspace)||!r.snapshot||!['offices','templates','assignments'].every(k=>Array.isArray(r.snapshot[k])))bad('blueprints',i,'invalid snapshot reference or structure');});
+ rows('blueprintJobs').forEach((r,i)=>{if(!['pending','completed'].includes(r.status)||!r.plan)bad('blueprintJobs',i,'invalid job');else if(r.status==='pending')warn.push('blueprintJobs record '+(i+1)+': interrupted or pending deployment');});
+ return {issues,warnings:warn};
+}
+function irmsPrivateDrive_(item,owner){
+ if(item.getSharingAccess()!==DriveApp.Access.PRIVATE||!item.getOwner()||item.getOwner().getEmail().toLowerCase()!==owner||[...item.getEditors(),...item.getViewers()].some(u=>u.getEmail().toLowerCase()!==owner))throw Error('Backup storage must be private and owner-controlled');
+}
+function irmsBackupFolder_(create){
+ const p=PropertiesService.getScriptProperties(),owner=p.getProperty('IRMS_OWNER'),id=p.getProperty('IRMS_BACKUP_FOLDER');let folder;
+ if(id)folder=DriveApp.getFolderById(id);
+ else if(create){folder=DriveApp.createFolder('IRMS private backups and recovery');p.setProperty('IRMS_BACKUP_FOLDER',folder.getId());}
+ else return null;
+ irmsPrivateDrive_(folder,owner);return folder;
+}
+function irmsBackupEnvelope_(data,created){
+ const payload=JSON.stringify({format:'IRMS-backup-v1',created,data});
+ if(payload.length>IRMS_BACKUP_LIMIT)throw Error('Backup exceeds pilot size limit');
+ return JSON.stringify({payload,checksum:irmsReplicationFingerprint_(payload)});
+}
+function irmsBackupDecode_(text){
+ if(typeof text!=='string'||text.length>IRMS_BACKUP_LIMIT*2+10000)throw Error('Backup exceeds pilot size limit');
+ const e=JSON.parse(text);if(!e||typeof e.payload!=='string'||e.payload.length>IRMS_BACKUP_LIMIT||e.checksum!==irmsReplicationFingerprint_(e.payload))throw Error('Backup checksum mismatch');
+ const p=JSON.parse(e.payload);if(p.format!=='IRMS-backup-v1'||!p.data||typeof p.created!=='string')throw Error('Unsupported backup format');
+ const result=irmsIntegrity_(p.data);if(result.issues.length)throw Error('Backup integrity check failed: '+result.issues.slice(0,3).join('; '));return p;
+}
+function irmsBackupRecord_(outcome){PropertiesService.getScriptProperties().setProperty('IRMS_BACKUP_LAST',JSON.stringify(outcome));}
+function irmsBackupRun_(actor){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+ const db=irmsDb_(),s=irmsScan_(db),v=irmsIntegrity_(s.data);
+ if(s.issues.length||v.issues.length)throw Error('Integrity errors detected; run health scan before backup');
+ const now=new Date().toISOString(),text=irmsBackupEnvelope_(s.data,now),folder=irmsBackupFolder_(true);
+ const file=folder.createFile('IRMS-backup-'+now.replace(/[:.]/g,'-')+'-'+irmsId_()+'.json',text,MimeType.PLAIN_TEXT);
+ irmsPrivateDrive_(file,PropertiesService.getScriptProperties().getProperty('IRMS_OWNER'));
+ irmsBackupDecode_(file.getBlob().getDataAsString('UTF-8'));
+ irmsBackupRecord_({status:'success',at:now,id:file.getId()});irmsAudit_(db,actor,'backup.created',file.getId());
+ return {id:file.getId(),name:file.getName(),created:now,records:Object.values(s.counts).reduce((n,x)=>n+x,0)};
+ }catch(e){irmsBackupRecord_({status:'failed',at:new Date().toISOString(),message:String(e.message||e).slice(0,300)});throw e;}finally{lock.releaseLock();}
+}
+function irmsCreateBackup(){return irmsBackupRun_(irmsOwner_());}
+function irmsDailyBackup_(){
+ const p=PropertiesService.getScriptProperties(),owner=p.getProperty('IRMS_OWNER');
+ if(p.getProperty('IRMS_BACKUP_ENABLED')!=='yes'||String(Session.getEffectiveUser().getEmail()).toLowerCase()!==owner)throw Error('Backup scheduler not authorised');
+ return irmsBackupRun_({email:owner});
+}
+function irmsSetBackupSchedule(enabled){
+ const actor=irmsOwner_();if(typeof enabled!=='boolean')throw Error('Invalid schedule');
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{
+ const p=PropertiesService.getScriptProperties();p.setProperty('IRMS_BACKUP_ENABLED','no');
+ ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='irmsDailyBackup_').forEach(t=>ScriptApp.deleteTrigger(t));
+ if(enabled){irmsBackupFolder_(true);ScriptApp.newTrigger('irmsDailyBackup_').timeBased().everyDays(1).atHour(2).inTimezone('Asia/Kolkata').create();p.setProperty('IRMS_BACKUP_ENABLED','yes');}
+ irmsAudit_(irmsDb_(),actor,'backup.schedule',enabled?'enabled':'disabled');return {enabled};
+ }finally{lock.releaseLock();}
+}
+function irmsBackupList(){
+ irmsOwner_();const folder=irmsBackupFolder_(false),p=PropertiesService.getScriptProperties(),items=[];
+ if(folder){const files=folder.getFiles();while(files.hasNext()){const f=files.next();if(/^IRMS-backup-.*\.json$/.test(f.getName())&&!f.isTrashed())items.push({id:f.getId(),name:f.getName(),created:f.getDateCreated().toISOString(),size:f.getSize()});if(items.length>2000)throw Error('Too many backups; owner must archive older files privately');}}
+ items.sort((a,b)=>b.created.localeCompare(a.created));
+ return {items:items.slice(0,100),total:items.length,enabled:p.getProperty('IRMS_BACKUP_ENABLED')==='yes',triggerCount:ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='irmsDailyBackup_').length,last:JSON.parse(p.getProperty('IRMS_BACKUP_LAST')||'null')};
+}
+function irmsBackupFile_(id){
+ const folder=irmsBackupFolder_(false);if(!folder||typeof id!=='string')throw Error('Backup unavailable');
+ const file=DriveApp.getFileById(id),parents=file.getParents();let found=false;while(parents.hasNext())if(parents.next().getId()===folder.getId())found=true;
+ if(!found||file.isTrashed()||!/^IRMS-backup-.*\.json$/.test(file.getName())||file.getSize()>IRMS_BACKUP_LIMIT*2+10000)throw Error('Backup unavailable');
+ irmsPrivateDrive_(file,PropertiesService.getScriptProperties().getProperty('IRMS_OWNER'));return file;
+}
+function irmsPreviewRecovery(id){
+ irmsOwner_();const f=irmsBackupFile_(id),p=irmsBackupDecode_(f.getBlob().getDataAsString('UTF-8'));
+ return {id,created:p.created,counts:Object.fromEntries(IRMS_TABS.map(t=>[t,p.data[t].length])),fingerprint:irmsReplicationFingerprint_(p)};
+}
+function irmsRecoverCopy(id,fingerprint){
+ const actor=irmsOwner_(),lock=LockService.getScriptLock();lock.waitLock(20000);try{
+ const f=irmsBackupFile_(id),p=irmsBackupDecode_(f.getBlob().getDataAsString('UTF-8'));if(irmsReplicationFingerprint_(p)!==fingerprint)throw Error('Backup changed; preview again');
+ const db=SpreadsheetApp.create('IRMS RECOVERY COPY — '+new Date().toISOString()),first=db.getSheets()[0];
+ // Never update IRMS_DB, roles, links, or the source database.
+ for(const tab of IRMS_TABS){const s=db.insertSheet(tab),rows=p.data[tab].map(r=>[r.id,JSON.stringify(r)]);if(rows.length+1>s.getMaxRows())s.insertRowsAfter(s.getMaxRows(),rows.length+1-s.getMaxRows());s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);if(rows.length)s.getRange(2,1,rows.length,2).setValues(rows);s.setFrozenRows(1);}
+ db.deleteSheet(first);SpreadsheetApp.flush();
+ const scan=irmsScan_(db),integrity=irmsIntegrity_(scan.data);if(scan.issues.length||integrity.issues.length||irmsReplicationFingerprint_(scan.data)!==irmsReplicationFingerprint_(p.data))throw Error('Recovery verification failed; copy not activated');
+ const copy=DriveApp.getFileById(db.getId());copy.moveTo(irmsBackupFolder_(true));irmsPrivateDrive_(copy,PropertiesService.getScriptProperties().getProperty('IRMS_OWNER'));
+ irmsAudit_(irmsDb_(),actor,'backup.recoveryCopy',db.getId());return {name:db.getName(),id:db.getId(),url:db.getUrl(),verified:true};
+ }finally{lock.releaseLock();}
+}
+function irmsHealthReport(){
+ irmsOwner_();const begin=Date.now(),s=irmsScan_(irmsDb_()),v=irmsIntegrity_(s.data),issues=[...s.issues,...v.issues];
+ return {status:issues.length?'attention':v.warnings.length?'warning':'healthy',counts:s.counts,issueCount:issues.length,warningCount:v.warnings.length,issues:issues.slice(0,100),warnings:v.warnings.slice(0,100),elapsedMs:Date.now()-begin,checked:new Date().toISOString()};
+}
