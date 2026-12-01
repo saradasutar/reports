@@ -3,7 +3,7 @@
  * Deploy only to an approved domain, execute as owner. Active email must be available.
  * The spreadsheet is private to the owner. No anonymous administrative access.
  */
-const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit','blueprints','blueprintJobs'];
+const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit','blueprints','blueprintJobs','accessLinks'];
 const IRMS_HEADERS = ['id','json'];
 function irmsInstallOwner_() {
   const email = String(Session.getEffectiveUser().getEmail()).trim().toLowerCase();
@@ -16,13 +16,19 @@ function irmsInstallOwner_() {
   p.setProperties({IRMS_DB:db.getId(),IRMS_OWNER:email});
   return 'Installed. Restrict deployment to approved authenticated domain.';
 }
-function doGet() {
-  try { irmsActor_(); return HtmlService.createHtmlOutputFromFile('Index').setTitle('IRMS — Master dashboard'); }
+function doGet(e) {
+  try {
+    if(e&&e.parameter&&Object.prototype.hasOwnProperty.call(e.parameter,'access')){
+      const id=e.parameter.access;irmsAccessContext_(id);
+      const page=HtmlService.createTemplateFromFile('Access');page.linkId=id;
+      return page.evaluate().setTitle('IRMS — Assigned return');
+    }
+    irmsActor_(); return HtmlService.createHtmlOutputFromFile('Index').setTitle('IRMS — Master dashboard'); }
   catch(e) { return HtmlService.createHtmlOutput('Access unavailable. Contact the platform administrator.'); }
 }
 function irmsDb_(){const id=PropertiesService.getScriptProperties().getProperty('IRMS_DB');if(!id)throw Error('Not installed');return SpreadsheetApp.openById(id);}
-function irmsRead_(db,n){const s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs'].includes(n))return [];if(!s)throw Error('Missing storage');return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
-function irmsPut_(db,n,o){let s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs'].includes(n)){s=db.insertSheet(n);s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);s.setFrozenRows(1);}if(!s)throw Error('Missing storage');const rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
+function irmsRead_(db,n){const s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks'].includes(n))return [];if(!s)throw Error('Missing storage');return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
+function irmsPut_(db,n,o){let s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks'].includes(n)){s=db.insertSheet(n);s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);s.setFrozenRows(1);}if(!s)throw Error('Missing storage');const rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
 function irmsId_(){return Utilities.getUuid();}
 function irmsText_(v,n){if(typeof v!=='string'||!v.trim()||v.length>n)throw Error('Invalid text');return v.trim();}
 function irmsGet_(arr,id){const x=arr.find(r=>r.id===id);if(!x)throw Error('Record unavailable');return x;}
@@ -297,4 +303,87 @@ function irmsResumeBlueprint(id){
  try{const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),j=irmsGet_(irmsRead_(db,'blueprintJobs'),id);
  if((!a.master&&j.actor!==a.email)||!irmsCan_(a,off,j.sourceWorkspace,'','org')||(j.mode==='new'?!a.master:!irmsCan_(a,off,j.workspace,'','org')))throw Error('Access denied');
  if(j.status==='completed')return {job:j.id,workspace:j.workspace,alreadyCompleted:true};return irmsBlueprintExecute_(db,a,j);}finally{lock.releaseLock();}
+}
+
+/** Identity-bound access URLs: a URL never grants anonymous or administrative authority. */
+function irmsEmail_(){const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();if(!email)throw Error('Verified institutional identity required');return email;}
+function irmsLinkManager_(actor,offices,w,o){
+ return actor.master||actor.roles.some(r=>r.active!==false&&r.workspace===w&&(r.role==='orgAdmin'||r.role==='officeAdmin'&&r.office&&irmsWithin_(offices,o,r.office)));
+}
+function irmsLinkState_(link,now){return link.state==='revoked'?'revoked':Number(link.expires)<=now?'expired':link.state==='paused'?'paused':link.state==='active'?'active':'invalid';}
+function irmsLinkGuard_(link,email,now,action){
+ if(!link||link.recipient!==email||irmsLinkState_(link,now)!=='active')throw Error('Access unavailable');
+ if(!['view','draft','submit'].includes(link.permission))throw Error('Access unavailable');
+ if(action==='view')return;
+ if(action==='draft'&&['draft','submit'].includes(link.permission))return;
+ if(action==='submit'&&link.permission==='submit')return;
+ throw Error('This link does not permit that action');
+}
+function irmsLinkDays_(v){if(!Number.isInteger(v)||v<1||v>90)throw Error('Validity must be 1–90 days');return v;}
+function irmsLinkTransition_(link,op,now,days){
+ const state=irmsLinkState_(link,now);
+ if(state==='revoked')throw Error('Revoked links cannot be reactivated');
+ if(op==='revoke')return {...link,state:'revoked',updated:new Date(now).toISOString()};
+ if(state==='expired')throw Error('Expired link: issue a new link');
+ if(op==='pause'&&state==='active')return {...link,state:'paused',updated:new Date(now).toISOString()};
+ if(op==='resume'&&state==='paused')return {...link,state:'active',updated:new Date(now).toISOString()};
+ if(op==='renew'&&['active','paused'].includes(state))return {...link,expires:now+irmsLinkDays_(days)*86400000,updated:new Date(now).toISOString()};
+ throw Error('Invalid link action');
+}
+function irmsAccessContext_(id,action='view'){
+ const email=irmsEmail_(),db=irmsDb_();
+ if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))throw Error('Access unavailable');
+ const link=irmsRead_(db,'accessLinks').find(l=>l.id===id);irmsLinkGuard_(link,email,Date.now(),action);
+ const off=irmsRead_(db,'offices'),owner=PropertiesService.getScriptProperties().getProperty('IRMS_OWNER');
+ const issuer={master:link.issuer===owner,roles:irmsRead_(db,'roles').filter(r=>r.email===link.issuer&&r.active)};
+ const assignment=irmsGet_(irmsRead_(db,'assignments'),link.assignment);
+ if(assignment.workspace!==link.workspace||assignment.office!==link.office||!irmsLinkManager_(issuer,off,link.workspace,link.office)||!irmsPeriodValid_(assignment.frequency,link.period)||(assignment.startPeriod&&link.period<assignment.startPeriod))throw Error('Access unavailable');
+ const t=irmsGet_(irmsRead_(db,'templates'),assignment.template);if(t.workspace!==link.workspace)throw Error('Access unavailable');
+ return {email,db,link,assignment,t,office:irmsGet_(off,link.office)};
+}
+function irmsLinkUrl_(id){const url=ScriptApp.getService().getUrl();return url?url+'?access='+encodeURIComponent(id):'';}
+function irmsCreateAccessLink(p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+ const actor=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),x=irmsGet_(irmsRead_(db,'assignments'),p.assignment);
+ if(!irmsLinkManager_(actor,off,x.workspace,x.office))throw Error('Access denied');
+ if(!irmsPeriodValid_(x.frequency,p.period)||(x.startPeriod&&p.period<x.startPeriod))throw Error('Invalid period');
+ const recipient=irmsText_(p.recipient,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))throw Error('Invalid recipient email');
+ if(!['view','draft','submit'].includes(p.permission))throw Error('Invalid permission');
+ const now=Date.now(),o={id:irmsId_(),workspace:x.workspace,office:x.office,assignment:x.id,period:p.period,recipient,permission:p.permission,issuer:actor.email,state:'active',created:new Date(now).toISOString(),expires:now+irmsLinkDays_(p.days)*86400000};
+ irmsPut_(db,'accessLinks',o);irmsAudit_(db,actor,'access.create',o.id);return {id:o.id,url:irmsLinkUrl_(o.id)};
+ }finally{lock.releaseLock();}
+}
+function irmsAccessLinks(workspace){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),as=irmsRead_(db,'assignments'),ts=irmsRead_(db,'templates'),now=Date.now();
+ const links=irmsRead_(db,'accessLinks').filter(l=>l.workspace===workspace&&irmsLinkManager_(a,off,l.workspace,l.office));
+ const ids=new Set(links.map(l=>l.id));
+ return {links:links.map(l=>({id:l.id,office:irmsGet_(off,l.office).name,report:irmsGet_(ts,irmsGet_(as,l.assignment).template).name,period:l.period,recipient:l.recipient,permission:l.permission,state:irmsLinkState_(l,now),expires:new Date(l.expires).toISOString(),url:irmsLinkUrl_(l.id)})),
+ history:irmsRead_(db,'audit').filter(r=>ids.has(r.target)&&String(r.op).startsWith('access.')).slice(-100).reverse()};
+}
+function irmsManageAccessLink(id,op,days){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),l=irmsGet_(irmsRead_(db,'accessLinks'),id);
+ if(!irmsLinkManager_(a,off,l.workspace,l.office))throw Error('Access denied');
+ const updated=irmsLinkTransition_(l,op,Date.now(),days);irmsPut_(db,'accessLinks',updated);irmsAudit_(db,a,'access.'+op,id);return {ok:true};}finally{lock.releaseLock();}
+}
+function irmsLinkLoad(id){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{const {email,db,link,assignment,t,office}=irmsAccessContext_(id);
+ const old=irmsRead_(db,'returns').find(r=>r.assignment===assignment.id&&r.period===link.period);
+ irmsAudit_(db,{email},'access.open',id);
+ return {office:office.name,report:t.name,period:link.period,permission:link.permission,fields:t.fields,values:old?old.values:{},status:old?old.status:'new',rev:old?old.rev:0,expires:new Date(link.expires).toISOString()};}finally{lock.releaseLock();}
+}
+function irmsLinkSave(id,p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+ if(!p||typeof p.submit!=='boolean')throw Error('Invalid submission');
+ const {email,db,link,assignment,t}=irmsAccessContext_(id,p.submit?'submit':'draft');
+ const old=irmsRead_(db,'returns').find(r=>r.assignment===assignment.id&&r.period===link.period);
+ if(old&&old.status==='submitted')throw Error('Submitted return is locked');
+ if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');
+ const values={};t.fields.forEach(f=>{const v=p.values&&p.values[f.key];if(v===''||v==null){if(p.submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;}else if(f.type==='number'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid number');values[f.key]=v;}else values[f.key]=irmsText_(v,2000);});
+ const o={id:old?old.id:irmsId_(),workspace:link.workspace,office:link.office,assignment:assignment.id,template:t.id,period:link.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};
+ irmsPut_(db,'returns',o);irmsAudit_(db,{email},p.submit?'access.submit':'access.save',id);return {ok:true,rev:o.rev,status:o.status};
+ }finally{lock.releaseLock();}
 }
