@@ -119,7 +119,7 @@ if(page==='Central Data Bank'){
  s.append(el('p','Maintain reusable office-specific figures and particulars. Each update creates a dated revision. Existing submitted reports remain unchanged. Map report fields to the data key in Report Studio.','sub'));
  if(!eligible.length){s.append(el('p','No offices available to manage.'));return;}
  const office=select(s,'Office',opts(eligible)),body=el('div'),key=field(s,'Data key (e.g. sanctioned_strength)'),label=field(s,'Description'),type=select(s,'Data type',enums(['number','text','date'])),effective=field(s,'Effective from','date'),val=field(s,'Value');
- effective.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));effective.value=parts.year+'-'+parts.month+'-'+parts.day;
  const updateType=()=>{val.type=type.value==='number'?'number':type.value==='date'?'date':'text';val.step='any';};type.onchange=updateType;updateType();
  async function populate(){const data=await call('irmsBankList',workspace,office.value);body.replaceChildren(el('h3','Current master data — '+data.asOf));
  table(body,['Data key','Description','Value','Effective from','Revision','Action'],data.current.map(x=>[x.key,x.label,x.value,x.effective,x.version,btn('New revision',()=>{key.value=x.key;label.value=x.label;type.value=x.type;updateType();val.value=x.value;key.focus();})]));
