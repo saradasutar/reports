@@ -52,7 +52,7 @@ function irmsLoad(){
  const assignments=irmsRead_(db,'assignments').filter(x=>irmsCan_(a,off,x.workspace,x.office,'read'));
  const tids=new Set(assignments.map(x=>x.template));
  const templates=irmsRead_(db,'templates').filter(t=>a.master||irmsCan_(a,off,t.workspace,'','org')||tids.has(t.id));
- return {master:a.master,email:a.email,workspaces,offices,templates,assignments,roles:irmsRead_(db,'roles').filter(r=>a.master||irmsCan_(a,off,r.workspace,'','org')),returns:irmsRead_(db,'returns').filter(r=>irmsCan_(a,off,r.workspace,r.office,'read')),periods:irmsPeriods_(new Date()),audit:a.master?irmsRead_(db,'audit').slice(-100):[]};
+ return {master:a.master,email:a.email,workspaces,offices,templates,assignments,roles:irmsRead_(db,'roles').filter(r=>a.master||r.email===a.email||irmsCan_(a,off,r.workspace,'','org')),returns:irmsRead_(db,'returns').filter(r=>irmsCan_(a,off,r.workspace,r.office,'read')),periods:irmsPeriods_(new Date()),audit:a.master?irmsRead_(db,'audit').slice(-100):[]};
 }
 function irmsPeriods_(date){
  const iso=Utilities.formatDate(date,'Asia/Kolkata','yyyy-MM-dd'),year=Number(iso.slice(0,4)),month=Number(iso.slice(5,7)),fy=month>=4?year:year-1;
@@ -310,7 +310,7 @@ function irmsEmail_(){const email=String(Session.getActiveUser().getEmail()||'')
 function irmsLinkManager_(actor,offices,w,o){
  return actor.master||actor.roles.some(r=>r.active!==false&&r.workspace===w&&(r.role==='orgAdmin'||r.role==='officeAdmin'&&r.office&&irmsWithin_(offices,o,r.office)));
 }
-function irmsLinkState_(link,now){return link.state==='revoked'?'revoked':Number(link.expires)<=now?'expired':link.state==='paused'?'paused':link.state==='active'?'active':'invalid';}
+function irmsLinkState_(link,now){return link.state==='revoked'?'revoked':(!Number.isFinite(link.expires)||link.expires<=now)?'expired':link.state==='paused'?'paused':link.state==='active'?'active':'invalid';}
 function irmsLinkGuard_(link,email,now,action){
  if(!link||link.recipient!==email||irmsLinkState_(link,now)!=='active')throw Error('Access unavailable');
  if(!['view','draft','submit'].includes(link.permission))throw Error('Access unavailable');
