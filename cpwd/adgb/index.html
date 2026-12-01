@@ -42,7 +42,7 @@
 
   <link rel="dns-prefetch" href="//script.googleusercontent.com">
 
-  <link rel="preload" href="portal-v1767.js?v=17757" as="script">
+  <link rel="preload" href="portal-v1767.js?v=22.0.0" as="script">
 
   <link rel="preload" href="sticky-v1767.js?v=17757" as="script">
 
@@ -5978,11 +5978,12 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
   </script>
 
 <link rel="stylesheet" href="portal-ux-v201.css?v=20.1.0">
+<link rel="stylesheet" href="portal-clean-v22.css?v=22.0.0">
 </head>
 
 
 
-<body class="adgb-ux21 ux21-home">
+<body class="adgb-ux21 ux21-home v22-home v22-unverified">
 
   <div class="top-stripe" aria-hidden="true"></div>
 
@@ -6029,22 +6030,28 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
     <aside class="adgb-sidebar" aria-label="Portal sections">
 
       <nav class="adgb-side-nav" aria-label="Main navigation">
+<a class="v22-workspace-label" href="../../">ADG Bengaluru<small>CPWD · Organisation directory ↗</small></a>
+<div class="v22-nav-caption" aria-hidden="true">REPORTING</div>
 
-        <button type="button" class="adgb-nav-item active" data-adgb-nav="dashboard">⌂ <span>Dashboard</span></button>
+        <button type="button" class="adgb-nav-item" data-adgb-nav="dashboard">⌂ <span>Overview</span></button>
 
-        <button type="button" class="adgb-nav-item" data-adgb-nav="matrix">▤ <span>Reports Matrix</span></button>
+        <button type="button" class="adgb-nav-item active" data-adgb-nav="matrix">▤ <span>Regular reports</span></button>
 
         <button type="button" class="adgb-nav-item" data-adgb-nav="actions">⚑ <span>Action Required</span></button>
 
         <button type="button" class="adgb-nav-item" data-adgb-nav="analytics">▥ <span>Office Analytics</span></button>
 
         <button type="button" class="adgb-nav-item" data-adgb-nav="pending">◷ <span>Pending Reports</span></button>
-        <button type="button" class="adgb-nav-item adgb-important-links-nav" data-adgb-nav="importantLinks">🔗 <span>Important Links</span></button>
+        <div class="v22-nav-caption" aria-hidden="true">WORKSPACES</div>
+<a class="adgb-nav-item v22-nav-link" href="./8cpc.html">▦ <span>8th CPC returns</span></a>
+<a class="adgb-nav-item v22-nav-link" href="./8cpc.html?view=projects">▦ <span>Project centre</span></a>
+<button type="button" class="adgb-nav-item adgb-important-links-nav" data-adgb-nav="importantLinks">🔗 <span>Important Links</span></button>
 <a class="adgb-nav-item adgb-information-projects-nav" href="./information-projects.html" title="Information Collection Projects" style="text-decoration:none">▦ <span>Information Projects</span></a>
 
         
 
-        <button type="button" id="adgbMoreTools" class="adgb-nav-more" aria-expanded="false" aria-controls="adgbAdvancedNav">＋ More tools <span aria-hidden="true">⌄</span></button>
+        <div class="v22-nav-caption" aria-hidden="true">MANAGEMENT &amp; TOOLS</div>
+<button type="button" id="adgbMoreTools" class="adgb-nav-more" aria-expanded="false" aria-controls="adgbAdvancedNav">＋ More tools <span aria-hidden="true">⌄</span></button>
 
         <div id="adgbAdvancedNav" class="adgb-advanced-nav" hidden>
 
@@ -6068,6 +6075,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
       </nav>
 
+      <div class="v22-bottom-links"><a href="../../">← All organisations</a><a href="./reporting-guide-v20.html">Help &amp; user guide ↗</a></div>
       <div class="adgb-sidebar-foot"><span class="adgb-sidebar-dot"></span><strong>Portal status</strong><small id="adgbSidebarStatus">Connecting…</small></div>
 
     </aside>
@@ -6124,12 +6132,14 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
 
 
-    <div class="ux21-shortcuts" aria-label="Quick access workspaces"><strong>Quick access</strong><a class="ux21-primary" href="./8cpc.html?view=projects">Project Centre</a><a href="./8cpc.html">8th CPC workspace</a><a href="./information-projects.html">Project catalogue</a><a href="./reporting-guide-v20.html">User guide</a><span class="ux21-spacer"></span><button type="button" class="ux21-wide-button" data-ux21-wide aria-pressed="false">Hide sidebar</button><button type="button" data-ux21-launch>Find a section <kbd>Ctrl K</kbd></button></div>
+    <div class="ux21-shortcuts" aria-label="Workspace controls"><div class="v22-page-title"><h1>Regular reports</h1><p>Monitor and manage office submissions.</p></div><button type="button" class="ux21-wide-button" data-ux21-wide aria-pressed="false">Hide sidebar</button><button type="button" data-ux21-launch>Find a section <kbd>Ctrl K</kbd></button><button type="button" data-v22-settings>Appearance</button></div>
+<dialog id="v22Preferences" class="v22-settings" aria-labelledby="v22PrefTitle"><h2 id="v22PrefTitle">Appearance &amp; preferences</h2><p>Light theme · Regular reports home</p><label>Display density<select id="v22Density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label><label>Sidebar<select id="v22Sidebar"><option value="expanded">Expanded</option><option value="collapsed">Collapsed</option></select></label><label><input type="checkbox" id="v22Remember"> Remember report type and status filters on this browser</label><button type="button" id="v22SavePreferences">Save preferences</button> <button type="button" id="v22ResetPreferences">Reset defaults</button><form method="dialog"><button type="submit">Close</button></form></dialog>
+<div id="v22DataMessage" class="v22-stale-message" role="status">Connecting to the reporting service. Figures will appear after verification.</div>
 <section class="cycle-bar" aria-label="Current reporting cycle">
 
       <div class="cycle-main">
 
-        <span class="cycle-label">Reporting cycle</span>
+        <span class="cycle-label">Reporting period</span>
 
         <strong id="cycleName">Current month</strong>
 
@@ -6185,7 +6195,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         <span class="stat-icon" aria-hidden="true">▤</span><span class="stat-label">Total reports</span>
 
-        <strong class="stat-value" id="totalCount">0</strong>
+        <strong class="stat-value" id="totalCount">—</strong>
 
         <small class="stat-note" id="totalNote">Across all offices</small>
 
@@ -6195,7 +6205,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         <span class="stat-icon" aria-hidden="true">✓</span><span class="stat-label">Submitted</span>
 
-        <strong class="stat-value" id="completeCount">0</strong>
+        <strong class="stat-value" id="completeCount">—</strong>
 
         <small class="stat-note">Reports received</small>
 
@@ -6205,7 +6215,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         <span class="stat-icon" aria-hidden="true">◷</span><span class="stat-label">Pending</span>
 
-        <strong class="stat-value" id="awaitingCount">0</strong>
+        <strong class="stat-value" id="awaitingCount">—</strong>
 
         <small class="stat-note">Awaiting upload</small>
 
@@ -6215,7 +6225,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         <span class="stat-icon" aria-hidden="true">▣</span><span class="stat-label">Due today</span>
 
-        <strong class="stat-value" id="adgbDueTodayCount">0</strong>
+        <strong class="stat-value" id="adgbDueTodayCount">—</strong>
 
         <small class="stat-note">Subjects with today's deadline</small>
 
@@ -6225,7 +6235,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         <span class="stat-icon" aria-hidden="true">▥</span><span class="stat-label">Completion</span>
 
-        <strong class="stat-value" id="progressPercent">0%</strong>
+        <strong class="stat-value" id="progressPercent">—</strong>
 
         <div class="mini-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
 
@@ -6359,6 +6369,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
 
 
+        <button type="button" id="v22ClearFilters" class="v22-control">Clear filters</button>
         <div class="result-count" id="resultCount">Loading report subjects…</div><p class="adgb-matrix-scroll-hint" id="adgbMatrixScrollHint">All five office columns are available. Use ‹ › above or scroll the table sideways to view them.</p>
 
         <div id="matrixContent"><div class="matrix-loading">Loading report subjects…</div></div>
@@ -6368,7 +6379,8 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
       </div>
 
 
-    <section id="adgb8cpcConsolidated" class="adgb-8cpc-panel" aria-labelledby="adgb8cpcTitle">
+    <details class="v22-details" id="v22CpcDetails" data-portal-report-section="1"><summary>8th CPC consolidated return <small>Open when needed · secure compilation</small></summary>
+<section id="adgb8cpcConsolidated" class="adgb-8cpc-panel" aria-labelledby="adgb8cpcTitle">
       <div class="adgb-8cpc-head">
         <div><span class="panel-kicker">SPECIAL REPORT · INTEGRATED MASTER RETURN</span>
           <h2 id="adgb8cpcTitle">8th Central Pay Commission — ADG(B) Consolidated Return</h2>
@@ -6393,17 +6405,20 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
       <div class="adgb8cpc-signatures" aria-label="Official verification and approval signatures"><div>Prepared by</div><div>Checked by</div><div>Approved by</div></div>
       <small class="adgb-8cpc-footnote">Read-only consolidated view. Individual office sections are intentionally not repeated. Source submissions remain unchanged; data-quality flags identify items for review and never alter submitted values.</small>
     </section>
-\n\n    <!-- PG/RTI monitoring removed from portal UI intentionally; backend registers, Drive PDFs and existing data are unchanged. -->
+\n\n    </details>
+    <!-- PG/RTI monitoring removed from portal UI intentionally; backend registers, Drive PDFs and existing data are unchanged. -->
 
-    <section class="adgb-office-overview" aria-label="Sub-office submission status after report submission matrix">
+    <details class="v22-details" id="v22OfficeProgress" data-portal-report-section="1"><summary>Office-wise progress</summary>
+<section class="adgb-office-overview" aria-label="Sub-office submission status after report submission matrix">
 
       <div id="adgbOfficePanelMount"></div>
 
-    </section>
+    </section></details>
 
       </div>
 
-      <aside class="adgb-right-panel" aria-label="Reporting tools">
+      <details class="v22-details" id="v22Activity" data-portal-report-section="1"><summary>Timeline, recent submissions &amp; reporting tools</summary>
+<aside class="adgb-right-panel" aria-label="Reporting tools">
 
         <section class="adgb-side-card adgb-timeline">
 
@@ -6439,7 +6454,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         </section>
 
-      </aside>
+      </aside></details>
 
       </div>
 
@@ -7060,7 +7075,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 17.11.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 22.0.0</span></span>
 
   </footer>
 
@@ -8036,50 +8051,34 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
 
 
+    function adgbStartupStep_(name,fn){try{fn();}catch(e){console.error('ADGB startup: '+name,e);}}
+    function adgbV22Data_(detail){window.dispatchEvent(new CustomEvent('adgb-v22-data',{detail}));}
     document.addEventListener('DOMContentLoaded',()=>{
-
-      bindEvents();
-
-      adgbPerfInit_();
-
-      adgbOverviewInit_();
-
-      adgbInitLayout();
-
-      adgbInitInsights();
-      adgbImportantLinksInit_();
-
-      adgbInitArchive();
-
-      adgbAlignPreviewLayout();
-
-      adgbInitPremiumControls();
-
-      loadRecentStatusWrites();
-
-      const now=new Date();
-
-      $('#footerDate').textContent=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'}).format(now);
-
-      $('#cycleName').textContent=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(now)+' submission cycle';
-
-      if($('#newOneTimeCycle'))$('#newOneTimeCycle').value=now.toISOString().slice(0,7);
-
-      syncNewSubjectScheduleFields();
-
-      syncNewSubjectTimeBoundField();
-
-      initialiseAutomaticDateRollover();
-
-      initialiseAutomaticSelfHeal();
-
-      loadPortal();
-
+      adgbStartupStep_('core events',bindEvents);
+      adgbStartupStep_('navigation',adgbInitLayout);
+      adgbStartupStep_('report filters',adgbInitPremiumControls);
+      adgbStartupStep_('diagnostics',adgbPerfInit_);
+      adgbStartupStep_('overview',adgbOverviewInit_);
+      adgbStartupStep_('insights',adgbInitInsights);
+      adgbStartupStep_('important links',adgbImportantLinksInit_);
+      adgbStartupStep_('archive',adgbInitArchive);
+      adgbStartupStep_('layout',adgbAlignPreviewLayout);
+      adgbStartupStep_('recent status',loadRecentStatusWrites);
+      adgbStartupStep_('cycle date',()=>{
+        const now=new Date();
+        $('#footerDate').textContent=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric'}).format(now);
+        $('#cycleName').textContent=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric',timeZone:'Asia/Kolkata'}).format(now)+' submission cycle';
+        if($('#newOneTimeCycle'))$('#newOneTimeCycle').value=now.toISOString().slice(0,7);
+        syncNewSubjectScheduleFields();syncNewSubjectTimeBoundField();
+      });
+      adgbStartupStep_('date rollover',initialiseAutomaticDateRollover);
+      adgbStartupStep_('self heal',initialiseAutomaticSelfHeal);
+      void loadPortal().catch(e=>{
+        console.error('ADGB report startup failed',e);
+        adgbV22Data_({verified:false,retained:false});
+        setNotice('Report startup could not finish. Use Retry connection.',true);
+      });
     });
-
-
-
-
 
     let portalDateKey='';
 
@@ -8840,6 +8839,8 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
     async function adgbLoadPortalInternal_(forceFresh=false){
 
       const perfStart=performance.now();let perfSuccess=false;
+      const retainedBeforeLoad=state.connected===true;
+      adgbV22Data_({loading:true,retained:retainedBeforeLoad});
 
       setNotice('',false);
 
@@ -8864,6 +8865,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
         renderAll();
 
         setNotice('Portal setup is incomplete: Apps Script URL is not configured.',true);
+        adgbV22Data_({verified:false,retained:false});
 
         if(refresh)setBusy(refresh,false,'↻ Refresh');
 
@@ -9005,7 +9007,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 17.10.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 22.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -9014,6 +9016,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
           if(data.cycleName&&$('#cycleName'))$('#cycleName').textContent=String(data.cycleName);
 
           renderAll(data.lastUpdated);
+          adgbV22Data_({verified:true,retained:false});
 
         }else{
 
@@ -9055,12 +9058,18 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
           renderAll();
 
-          setNotice('Could not refresh the report database. The last confirmed dashboard state is being retained.',true);
+          setNotice(hadLiveState?'Could not refresh the report database. The last confirmed dashboard state is being retained.':'Could not connect to the report database. No live records have been verified.',true);
+          adgbV22Data_({verified:false,retained:hadLiveState});
 
           if(!hadLiveState)showToast(error.message||'Connection failed.','error');
 
         }
 
+      }catch(error){
+        console.error('ADGB report rendering failed',error);
+        state.connected=retainedBeforeLoad;perfSuccess=false;
+        adgbV22Data_({verified:false,retained:retainedBeforeLoad});
+        setNotice('Report loading or rendering could not finish. Use Retry connection.',true);
       }finally{
 
         adgbPerfData_.samples.push({durationMs:Math.round(performance.now()-perfStart),ok:perfSuccess});
@@ -14782,6 +14791,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 // V17.7.62: preview-aligned UI; keep existing backend/API unchanged.
 
 function adgbAlignPreviewLayout(){
+  if(document.body.classList.contains('v22-home'))return;
 
   const headerSide=document.querySelector('.cycle-side');
 
@@ -14910,13 +14920,10 @@ function adgbAlignPreviewLayout(){
 
       updateSummary();
 
-      adgbRenderLivePanels();
-
-      adgbRefreshInsights();
-
-      adgbOverviewRender_();
-
-      renderAdminSubjects();
+      adgbStartupStep_('live panels',adgbRenderLivePanels);
+      adgbStartupStep_('insights refresh',adgbRefreshInsights);
+      adgbStartupStep_('overview refresh',adgbOverviewRender_);
+      adgbStartupStep_('subject administration',renderAdminSubjects);
 
       setSystemState(state.connected?'System ready':'Setup required',state.connected,lastUpdated);
 
@@ -15005,6 +15012,11 @@ function adgbAlignPreviewLayout(){
 
 
     function renderMatrix(){
+      if(document.body.classList.contains('v22-home')&&!state.connected){
+        $('#resultCount').textContent='Live report subjects not verified';
+        $('#matrixContent').innerHTML='<div class="matrix-loading">Connect to the reporting service to display current report subjects.</div>';
+        return;
+      }
 
       // Keep the current office-column position when filters or status updates repaint the matrix.
 
@@ -19114,7 +19126,8 @@ function renderAdminSubjects(){
 
   </script>
 
-<script src="adgb-8cpc-consolidated.js?v=1.4.0"></script>\n<script src="portal-ux-v201.js?v=20.1.0"></script>
+<script src="adgb-8cpc-consolidated.js?v=1.5.0"></script>\n<script src="portal-ux-v201.js?v=20.1.0"></script>
+<script src="portal-clean-v22.js?v=22.0.0"></script>
 </body>
 
 </html> 
