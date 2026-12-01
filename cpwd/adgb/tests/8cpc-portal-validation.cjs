@@ -596,3 +596,12 @@ assert.throws(()=>v20.parseImport('a,a\n1,2',f20));assert.throws(()=>v20.parseIm
 assert.match(admin,/projectFeatures\.operationsV20/);assert.match(admin,/operationsGuard\(\)/);assert.match(ops20,/v20SeriesSave/);assert.match(ops20,/v20Bulk/);assert.match(ops20,/v20ReminderPreview/);assert.match(ops20,/v20ReminderConfig/);assert.match(ops20,/v20Dispatch/);
 assert.doesNotMatch(projectShared191,/v20Bulk|v20SeriesSave|v20ReminderConfig/);
 console.log('V20 CSV/TSV parser, operations navigation, and permission integration passed.');
+
+/* V20.1 — common design and permission-aware navigation */
+const ux21=fs.readFileSync('portal-ux-v201.js','utf8'),uxCSS21=fs.readFileSync('portal-ux-v201.css','utf8');
+for(const page of ['index.html','8cpc.html','8cpc-shared.html','information-projects.html','project-shared.html']){const content=fs.readFileSync(page,'utf8');assert.match(content,/class="adgb-ux21 ux21-/);assert.match(content,/portal-ux-v201\.css\?v=20\.1\.0/);}
+assert.match(uxCSS21,/@media screen/);assert.match(uxCSS21,/@media print/);assert.match(ux21,/showModal\(\)/);assert.match(ux21,/el\.hidden\|\|el\.disabled/);
+assert.match(admin,/data-ux21-launch/);assert.match(html,/data-ux21-wide/);assert.match(ux21,/ux21-project-context/);
+assert.doesNotMatch(fs.readFileSync('project-shared.html','utf8'),/data-ux21-launch/);
+assert.doesNotMatch(sharedHtml,/data-ux21-launch/);
+console.log('V20.1 unified visual and scoped-navigation regression checks passed.');
