@@ -37,13 +37,32 @@ function studioEntry(parent,defs,initial,editable){
  }
  return controls(parent,defs,initial||{},false);
 }
+
+function studioPrint(parent,defs,read,title,subtitle){
+ const doc=parent.ownerDocument,bar=doc.createElement('div');bar.className='studio-no-print';const label=doc.createElement('label');label.textContent='Print layout';const layout=doc.createElement('select');[['A4 portrait','A4 portrait'],['A4 landscape','A4 landscape'],['A3 landscape','A3 landscape']].forEach(([v,t])=>{const o=doc.createElement('option');o.value=v;o.textContent=t;layout.append(o);});const b=doc.createElement('button');b.type='button';b.textContent='Print report';bar.append(label,layout,b);parent.append(bar);
+ b.onclick=()=>{
+  const values=read(),root=doc.createElement('article');root.id='studio-print-sheet';
+  const add=(host,tag,text)=>{const n=doc.createElement(tag);n.textContent=text;host.append(n);return n;};
+  add(root,'h1',title);add(root,'p',subtitle);let section=null;
+  const label=f=>(f.serial?'('+f.serial+') ':'')+f.label;
+  for(const f of defs){
+   if(f.section&&f.section!==section)add(root,'h2',f.section);section=f.section||null;
+   if(f.type==='grid'){add(root,'h3',label(f));const t=doc.createElement('table'),head=doc.createElement('thead'),tr=doc.createElement('tr');f.columns.forEach(col=>add(tr,'th',label(col)));head.append(tr);t.append(head);const body=doc.createElement('tbody');const rows=Array.isArray(values[f.key])?values[f.key]:[];for(const row of rows.length?rows:[{}]){const line=doc.createElement('tr');f.columns.forEach(col=>add(line,'td',String(row[col.key]??'')));body.append(line);}t.append(body);root.append(t);}
+   else {const row=doc.createElement('div');row.className='studio-print-row';add(row,'strong',label(f));add(row,'span',String(values[f.key]??''));root.append(row);}
+  }
+  add(root,'p','Signature: __________________________');add(root,'p','Designation: ________________________');
+  const style=doc.createElement('style');style.textContent='@page{size:'+layout.value+';margin:12mm}#studio-print-sheet{display:none}@media print{body.studio-printing>*:not(#studio-print-sheet){display:none!important}body.studio-printing #studio-print-sheet{display:block!important;color:#000;background:#fff;font:10pt Arial,sans-serif;width:100%;margin:0}#studio-print-sheet h1{font-size:17pt}#studio-print-sheet h2{font-size:13pt;break-after:avoid}#studio-print-sheet h3{font-size:11pt;break-after:avoid}#studio-print-sheet table{width:100%;border-collapse:collapse;table-layout:auto}#studio-print-sheet th,#studio-print-sheet td{border:1px solid #333;padding:5px;overflow-wrap:anywhere}#studio-print-sheet thead{display:table-header-group}#studio-print-sheet tr{break-inside:avoid}.studio-print-row{display:grid;grid-template-columns:45% 55%;border-bottom:1px solid #aaa;padding:5px;break-inside:avoid}}';
+  const cleanup=()=>{root.remove();style.remove();doc.body.classList.remove('studio-printing');};doc.head.append(style);doc.body.append(root);doc.body.classList.add('studio-printing');try{window.print();}finally{cleanup();}
+ };
+}
+
 function studioDisplay(v){if(Array.isArray(v))return v.length+' row(s) — open individual return';return v;}
 
 let form;
 function render(){panel.replaceChildren();panel.hidden=false;inputs={};panel.append(node('h2',record.report),node('p',record.office+' • '+record.period+' • '+record.status));const expiry=node('p','Access valid until '+new Date(record.expires).toLocaleString()+' · Permission: '+record.permission);expiry.className='muted';panel.append(expiry);const editable=record.permission!=='view'&&record.status!=='submitted';
-form=studioEntry(panel,record.fields,record.values,editable);
+form=studioEntry(panel,record.fields,record.values,editable);studioPrint(panel,record.fields,form.read,record.report,record.office+' · '+record.period+' · '+record.status);
 if(editable){panel.append(button('Save draft',()=>save(false)));if(record.permission==='submit')panel.append(button('Submit and lock',()=>{if(confirm('Submit this return? Further editing will be locked.'))return save(true);}));}
-panel.append(button('Refresh',async()=>{if(editable&&!confirm('Reload from server? Unsaved changes will be discarded.'))return;await load();}),button('Print',()=>window.print()));}
+panel.append(button('Refresh',async()=>{if(editable&&!confirm('Reload from server? Unsaved changes will be discarded.'))return;await load();}));}
 async function load(){try{record=await call('irmsLinkLoad',id);render();say('Access verified.');}catch(e){panel.hidden=true;panel.replaceChildren();record=null;say(e.message,true);}}
 async function save(submit){const values=form.read();try{const r=await call('irmsLinkSave',id,{values,rev:record.rev,submit});record={...record,values:r.values,rev:r.rev,status:r.status};render();say(submit?'Return submitted.':'Draft saved.');}catch(e){say(e.message,true);}}
 load();
