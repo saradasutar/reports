@@ -3,7 +3,7 @@
  * Deploy only to an approved domain, execute as owner. Active email must be available.
  * The spreadsheet is private to the owner. No anonymous administrative access.
  */
-const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit'];
+const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit','blueprints','blueprintJobs'];
 const IRMS_HEADERS = ['id','json'];
 function irmsInstallOwner_() {
   const email = String(Session.getEffectiveUser().getEmail()).trim().toLowerCase();
@@ -21,8 +21,8 @@ function doGet() {
   catch(e) { return HtmlService.createHtmlOutput('Access unavailable. Contact the platform administrator.'); }
 }
 function irmsDb_(){const id=PropertiesService.getScriptProperties().getProperty('IRMS_DB');if(!id)throw Error('Not installed');return SpreadsheetApp.openById(id);}
-function irmsRead_(db,n){const s=db.getSheetByName(n);return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
-function irmsPut_(db,n,o){const s=db.getSheetByName(n), rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
+function irmsRead_(db,n){const s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs'].includes(n))return [];if(!s)throw Error('Missing storage');return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
+function irmsPut_(db,n,o){let s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs'].includes(n)){s=db.insertSheet(n);s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);s.setFrozenRows(1);}if(!s)throw Error('Missing storage');const rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
 function irmsId_(){return Utilities.getUuid();}
 function irmsText_(v,n){if(typeof v!=='string'||!v.trim()||v.length>n)throw Error('Invalid text');return v.trim();}
 function irmsGet_(arr,id){const x=arr.find(r=>r.id===id);if(!x)throw Error('Record unavailable');return x;}
@@ -202,4 +202,99 @@ function irmsApplyReplication(p,fingerprint){
   }
   return {templatesCreated,assignmentsCreated,skipped:plan.summary.skip};
  }finally{lock.releaseLock();}
+}
+
+/** Named, immutable configuration snapshots. Never copy submissions or user access. */
+function irmsBlueprintSnapshot_(offices,templates,assignments,workspace,root){
+ const all=offices.filter(o=>o.workspace===workspace);if(root)irmsGet_(all,root);
+ const pending=all.filter(o=>!root||irmsWithin_(all,o.id,root)),order=[];
+ if(!pending.length||pending.length>100)throw Error('Blueprint must contain 1–100 offices');
+ while(pending.length){
+  const i=pending.findIndex(o=>o.id===root||!o.parent||order.some(x=>x.id===o.parent));
+  if(i<0)throw Error('Invalid hierarchy: missing parent or cycle');
+  const o=pending.splice(i,1)[0],parent=o.id===root?'':o.parent||'',name=irmsText_(o.name,150);
+  if(order.some(x=>x.parent===parent&&x.name.toLowerCase()===name.toLowerCase()))throw Error('Duplicate sibling office names');
+  order.push({id:o.id,parent,name});
+ }
+ const ids=new Set(order.map(o=>o.id)),aa=assignments.filter(a=>a.workspace===workspace&&ids.has(a.office));
+ if(aa.length>200)throw Error('Blueprint limited to 200 assignments');
+ const ts=[...new Set(aa.map(a=>a.template))].map(id=>{const t=irmsGet_(templates,id);if(t.workspace!==workspace)throw Error('Invalid template scope');return {id:t.id,family:t.family||t.id,name:irmsText_(t.name,150),version:t.version||1,fields:irmsFields_(t.fields)};});
+ const mapped=aa.map(a=>{if(!['monthly','quarterly','halfyearly','annual','once'].includes(a.frequency)||a.startPeriod&&!irmsPeriodValid_(a.frequency,a.startPeriod))throw Error('Invalid schedule');return {id:a.id,office:a.office,template:a.template,frequency:a.frequency,startPeriod:a.startPeriod||'',dueDays:irmsDueDays_(a.dueDays)};});
+ if(new Set(mapped.map(a=>a.office+'|'+a.template+'|'+a.frequency)).size!==mapped.length)throw Error('Duplicate source assignments');
+ return {offices:order,templates:ts,assignments:mapped};
+}
+function irmsBlueprintCreate(p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices');irmsGet_(irmsRead_(db,'workspaces'),p.workspace);
+ if(!irmsCan_(a,off,p.workspace,'','org'))throw Error('Access denied');
+ const name=irmsText_(p.name,150);if(irmsRead_(db,'blueprints').some(b=>b.workspace===p.workspace&&b.name.toLowerCase()===name.toLowerCase()))throw Error('Blueprint name already exists');
+ const b={id:irmsId_(),workspace:p.workspace,name,kind:p.root?'office':'organisation',created:new Date().toISOString(),snapshot:irmsBlueprintSnapshot_(off,irmsRead_(db,'templates'),irmsRead_(db,'assignments'),p.workspace,p.root||'')};
+ irmsPut_(db,'blueprints',b);irmsAudit_(db,a,'blueprint.create',b.id);return {id:b.id};}finally{lock.releaseLock();}
+}
+function irmsBlueprintList(){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),can=w=>irmsCan_(a,off,w,'','org');
+ const blueprints=irmsRead_(db,'blueprints').filter(b=>can(b.workspace)).map(b=>({id:b.id,workspace:b.workspace,name:b.name,kind:b.kind,created:b.created,offices:b.snapshot.offices.length,templates:b.snapshot.templates.length,assignments:b.snapshot.assignments.length}));
+ const jobs=irmsRead_(db,'blueprintJobs').filter(j=>(a.master||j.actor===a.email)&&can(j.sourceWorkspace)&&(j.mode==='new'?a.master:can(j.workspace))).map(j=>({id:j.id,name:j.name,status:j.status,created:j.created,workspace:j.workspace}));
+ return {blueprints,jobs};
+}
+function irmsEqualFields_(a,b){return JSON.stringify(irmsFields_(a))===JSON.stringify(irmsFields_(b));}
+function irmsBlueprintPlan_(b,p,workspaces,offices,templates,periods){
+ const norm=v=>String(v).trim().toLowerCase(),s=b.snapshot;
+ if(!['new','existing'].includes(p.mode)||!['current','retain'].includes(p.startMode))throw Error('Invalid deployment options');
+ const isNew=p.mode==='new',name=irmsText_(p.name,150);let target='',parent='';
+ if(isNew){if(workspaces.some(w=>norm(w.name)===norm(name)))throw Error('Workspace name already exists');}
+ else{target=irmsGet_(workspaces,p.destination).id;parent=p.parent||'';
+ if(parent&&irmsGet_(offices,parent).workspace!==target)throw Error('Parent outside destination');
+ if(b.kind!=='office'||s.offices.filter(o=>!o.parent).length!==1)throw Error('Only an office blueprint can be added to an existing workspace');
+ if(offices.some(o=>o.workspace===target&&(o.parent||'')===parent&&norm(o.name)===norm(name)))throw Error('Office name already exists under this parent');}
+ const mapped=s.offices.map(o=>({id:o.id,parent:o.parent,name:!isNew&&!o.parent?name:o.name}));
+ const tm=s.templates.map(t=>{const exact=!isNew&&templates.find(x=>x.workspace===target&&(x.id===t.id||x.blueprintSource===t.id)&&irmsEqualFields_(x.fields,t.fields));
+ if(!isNew&&!exact&&templates.some(x=>x.workspace===target&&norm(x.name)===norm(t.name)))throw Error('Conflicting destination report: '+t.name);
+ return {source:t.id,reuse:exact?exact.id:'',family:t.family,name:t.name,version:t.version,fields:t.fields};});
+ const aa=s.assignments.map(a=>{const startPeriod=p.startMode==='retain'&&a.startPeriod?a.startPeriod:periods[a.frequency];if(!irmsPeriodValid_(a.frequency,startPeriod))throw Error('Invalid reporting period');return {...a,startPeriod};});
+ return {blueprint:b.id,sourceWorkspace:b.workspace,mode:p.mode,name,target,parent,offices:mapped,templates:tm,assignments:aa};
+}
+function irmsBlueprintContext_(p){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),b=irmsGet_(irmsRead_(db,'blueprints'),p.blueprint);
+ if(!irmsCan_(a,off,b.workspace,'','org'))throw Error('Access denied');
+ if(p.mode==='new'&&!a.master)throw Error('Only master administrator can create a workspace');
+ if(p.mode==='existing'&&!irmsCan_(a,off,p.destination,'','org'))throw Error('Access denied');
+ return {a,db,plan:irmsBlueprintPlan_(b,p,irmsRead_(db,'workspaces'),off,irmsRead_(db,'templates'),irmsPeriods_(new Date()))};
+}
+function irmsPreviewBlueprint(p){
+ const {plan}=irmsBlueprintContext_(p);return {fingerprint:irmsReplicationFingerprint_(plan),offices:plan.offices,templates:plan.templates.map(t=>({name:t.name,version:t.version,action:t.reuse?'Reuse':'Create'})),assignments:plan.assignments.length};
+}
+function irmsBlueprintExecute_(db,a,j){
+ const plan=j.plan;
+ // Stable job-derived IDs permit retry after an interrupted, non-transactional write.
+ const put=(tab,o)=>{const rows=irmsRead_(db,tab),old=rows.find(x=>x.id===o.id);
+ if(old){if(JSON.stringify(old)!==JSON.stringify(o))throw Error('Deployment record changed; administrator review required');return;}
+ const norm=x=>String(x).trim().toLowerCase();
+ if(tab==='workspaces'&&rows.some(x=>norm(x.name)===norm(o.name)))throw Error('Workspace name now exists');
+ if(tab==='offices'&&rows.some(x=>x.workspace===o.workspace&&(x.parent||'')===o.parent&&norm(x.name)===norm(o.name)))throw Error('Office name now exists');
+ if(tab==='templates'&&rows.some(x=>x.workspace===o.workspace&&norm(x.name)===norm(o.name)&&!String(x.id).startsWith(j.id+'-template-')))throw Error('Template name now exists');
+ irmsPut_(db,tab,o);irmsAudit_(db,a,'blueprint.'+tab,o.id);};
+ if(j.mode==='new')put('workspaces',{id:j.workspace,name:plan.name});
+ if(plan.parent&&irmsGet_(irmsRead_(db,'offices'),plan.parent).workspace!==j.workspace)throw Error('Destination parent changed');
+ const oi=new Map(plan.offices.map((o,i)=>[o.id,j.id+'-office-'+i]));
+ for(const o of plan.offices)put('offices',{id:oi.get(o.id),workspace:j.workspace,parent:o.parent?oi.get(o.parent):plan.parent,name:o.name});
+ const ti=new Map(),families=new Map();
+ plan.templates.forEach((t,i)=>{if(t.reuse){const existing=irmsGet_(irmsRead_(db,'templates'),t.reuse);if(existing.workspace!==j.workspace||!irmsEqualFields_(existing.fields,t.fields))throw Error('Reused template changed');ti.set(t.source,t.reuse);return;}
+ if(!families.has(t.family))families.set(t.family,j.id+'-family-'+families.size);const id=j.id+'-template-'+i;ti.set(t.source,id);
+ put('templates',{id,workspace:j.workspace,name:t.name,fields:t.fields,version:t.version,family:families.get(t.family),blueprintSource:t.source});});
+ plan.assignments.forEach((x,i)=>put('assignments',{id:j.id+'-assignment-'+i,workspace:j.workspace,office:oi.get(x.office),template:ti.get(x.template),frequency:x.frequency,startPeriod:x.startPeriod,dueDays:x.dueDays}));
+ j.status='completed';irmsPut_(db,'blueprintJobs',j);irmsAudit_(db,a,'blueprint.completed',j.id);
+ return {job:j.id,workspace:j.workspace,offices:plan.offices.length,templates:plan.templates.filter(t=>!t.reuse).length,assignments:plan.assignments.length};
+}
+function irmsApplyBlueprint(p,fingerprint){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{const {a,db,plan}=irmsBlueprintContext_(p);if(irmsReplicationFingerprint_(plan)!==fingerprint)throw Error('Configuration changed; preview again');
+ const j={id:irmsId_(),actor:a.email,sourceWorkspace:plan.sourceWorkspace,mode:plan.mode,name:plan.name,workspace:plan.mode==='new'?irmsId_():plan.target,status:'pending',created:new Date().toISOString(),plan};
+ irmsPut_(db,'blueprintJobs',j);return irmsBlueprintExecute_(db,a,j);}finally{lock.releaseLock();}
+}
+function irmsResumeBlueprint(id){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),j=irmsGet_(irmsRead_(db,'blueprintJobs'),id);
+ if((!a.master&&j.actor!==a.email)||!irmsCan_(a,off,j.sourceWorkspace,'','org')||(j.mode==='new'?!a.master:!irmsCan_(a,off,j.workspace,'','org')))throw Error('Access denied');
+ if(j.status==='completed')return {job:j.id,workspace:j.workspace,alreadyCompleted:true};return irmsBlueprintExecute_(db,a,j);}finally{lock.releaseLock();}
 }
