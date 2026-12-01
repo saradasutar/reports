@@ -1,0 +1,97 @@
+/* V20.1 — common visual system. Screen-only; existing official print output is unchanged. */
+@media screen{
+:root{--ux-navy:#123451;--ux-blue:#1765a5;--ux-teal:#087e78;--ux-bg:#f2f6fa;--ux-line:#d5e1ea;--ux-ink:#20394f;--ux-muted:#536a7c;--ux-shadow:0 2px 10px rgba(18,52,81,.06)}
+body.adgb-ux21{font-family:"Segoe UI",Arial,sans-serif;color:var(--ux-ink);background:var(--ux-bg)}
+.adgb-ux21 [hidden]{display:none!important}
+.adgb-ux21 button:focus-visible,.adgb-ux21 a:focus-visible,.adgb-ux21 input:focus-visible,.adgb-ux21 select:focus-visible,.adgb-ux21 textarea:focus-visible{outline:3px solid #2475ba!important;outline-offset:3px!important}
+.adgb-ux21 button:disabled{cursor:not-allowed}
+.adgb-ux21 .ux21-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 12px;padding:10px 12px;background:#fff;border:1px solid var(--ux-line);border-radius:10px;box-shadow:var(--ux-shadow)}
+.adgb-ux21 .ux21-shortcuts strong{font-size:14px;color:var(--ux-navy);margin-right:4px}
+.adgb-ux21 .ux21-shortcuts a,.adgb-ux21 .ux21-shortcuts button,.adgb-ux21 .ux21-launch{font:650 13px/1.35 "Segoe UI",Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#174c76;background:#edf4f9;border:1px solid #c4d7e5;border-radius:7px;padding:9px 12px;min-height:40px;cursor:pointer}
+.adgb-ux21 .ux21-shortcuts .ux21-primary{background:var(--ux-blue);border-color:var(--ux-blue);color:#fff}
+.adgb-ux21 .ux21-shortcuts .ux21-spacer{flex:1}
+.adgb-ux21 .ux21-shortcuts a:hover,.adgb-ux21 .ux21-shortcuts button:hover{border-color:#1765a5}
+.adgb-ux21 .ux21-launch kbd{font:11px monospace;border:1px solid #b9cfdf;border-radius:4px;padding:2px 4px;background:#fff;color:#29465f}
+.adgb-ux21 .ux21-dialog{width:min(540px,calc(100vw - 28px));max-height:80dvh;overflow:auto;padding:0;border:1px solid #b9cfdf;border-radius:14px;box-shadow:0 16px 60px #12345150;background:white;color:var(--ux-ink)}
+.adgb-ux21 .ux21-dialog::backdrop{background:#102c4d88}
+.adgb-ux21 .ux21-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:var(--ux-navy);color:white}
+.adgb-ux21 .ux21-dialog-head h2{margin:0;font-size:18px;color:white}
+.adgb-ux21 .ux21-dialog-head button{color:white;border:1px solid #ffffff70;background:#ffffff15;border-radius:6px;padding:7px 12px;cursor:pointer}
+.adgb-ux21 .ux21-dialog-body{padding:15px}
+.adgb-ux21 .ux21-dialog-body label{display:block;font-weight:650;margin-bottom:6px}
+.adgb-ux21 .ux21-dialog-body input{width:100%;font:inherit;padding:11px;border:1px solid #b9cfdf;border-radius:7px;background:white;color:var(--ux-ink)}
+.adgb-ux21 .ux21-dialog-body p{margin:8px 0;color:var(--ux-muted);font-size:12px}
+.adgb-ux21 .ux21-results{display:grid;gap:6px;margin-top:10px}
+.adgb-ux21 .ux21-results button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:var(--ux-navy);background:#f5f8fb;border:1px solid var(--ux-line);border-radius:7px;padding:11px;font:650 14px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.adgb-ux21 .ux21-results button:hover{border-color:var(--ux-blue);background:#e9f3fb}
+.adgb-ux21 .ux21-results small{color:var(--ux-muted);font-weight:400;font-size:11px}
+.adgb-ux21 .ux21-results button span{min-width:0;overflow-wrap:anywhere}
+.adgb-ux21.ux21-home header{background:var(--ux-navy)!important;box-shadow:none!important;border-bottom:3px solid var(--ux-teal)}
+.adgb-ux21.ux21-home .brand-copy strong{font-size:clamp(17px,2vw,25px)!important;letter-spacing:-.015em}
+.adgb-ux21.ux21-home .brand-copy small{font-size:12px!important;color:#d8e8f5!important}
+.adgb-ux21.ux21-home .adgb-sidebar{background:#123451!important}
+.adgb-ux21.ux21-home .adgb-side-nav .adgb-nav-item{border-radius:7px!important;box-shadow:none!important;font-size:13px!important;font-weight:700!important;min-height:42px;transition:none!important}
+.adgb-ux21.ux21-home .adgb-side-nav .adgb-nav-item:hover{transform:none!important}
+.adgb-ux21.ux21-home .adgb-side-nav .adgb-nav-item.active{color:#fff!important;background:#1765a5!important;border-color:#78aad0!important}
+.adgb-ux21.ux21-home .stat-card{border-radius:10px!important;box-shadow:var(--ux-shadow)!important;border:1px solid var(--ux-line)!important;background:white!important;color:var(--ux-ink)!important;border-top:4px solid #1765a5!important}
+.adgb-ux21.ux21-home .stat-card.submitted{border-top-color:#16835d!important}
+.adgb-ux21.ux21-home .stat-card.pending{border-top-color:#b7791f!important}
+.adgb-ux21.ux21-home .stat-card.due-today{border-top-color:#b42335!important}
+.adgb-ux21.ux21-home .stat-card.completion{border-top-color:#087e78!important}
+.adgb-ux21.ux21-home .stat-value{color:var(--ux-navy)!important;font-size:clamp(24px,2.5vw,36px)!important;font-weight:800!important;font-variant-numeric:tabular-nums}
+.adgb-ux21.ux21-home .stat-card.submitted .stat-value{color:#176c4c!important}
+.adgb-ux21.ux21-home .stat-card.pending .stat-value{color:#875609!important}
+.adgb-ux21.ux21-home .stat-card.due-today .stat-value{color:#b42335!important}
+.adgb-ux21.ux21-home .stat-label,.adgb-ux21.ux21-home .stat-note{color:#456077!important}
+.adgb-ux21.ux21-home .cycle-bar,.adgb-ux21.ux21-home .matrix-section,.adgb-ux21.ux21-home .office-panel,.adgb-ux21.ux21-home .adgb-insights-panel{border-radius:10px!important;border-color:var(--ux-line)!important;box-shadow:var(--ux-shadow)!important}
+.adgb-ux21.ux21-home .panel-head h2,.adgb-ux21.ux21-home .matrix-top h2{color:var(--ux-navy)!important;font-weight:750!important}
+.adgb-ux21.ux21-home .tool-field input,.adgb-ux21.ux21-home .tool-field select{min-height:38px;border-color:#b9cfdf!important;border-radius:7px!important}
+.adgb-ux21.ux21-home #matrixContent table tbody tr:hover td:not(:first-child){background-color:#edf5fb}
+.adgb-ux21.ux21-cpc .ux21-project-context #stats{display:none!important}
+.adgb-ux21.ux21-cpc #app .hero{border-left-width:4px!important}
+.adgb-ux21.ux21-cpc #app .hero h2{font-size:clamp(20px,2.4vw,30px)!important}
+.adgb-ux21.ux21-cpc #app .v198-context{border-radius:10px!important;background:#fff!important;border:1px solid #c5d9e8!important;border-left:4px solid var(--ux-teal)!important}
+.adgb-ux21.ux21-cpc #app .v198-context #pfProjectSelect{font-size:15px;font-weight:650;min-height:44px}
+.adgb-ux21.ux21-cpc #app .v198-nav button{font-size:14px!important;min-height:42px;border-radius:7px}
+.adgb-ux21.ux21-cpc #app .v198-nav button[data-v198-tab=system][aria-pressed=true],.adgb-ux21.ux21-cpc #app .v198-nav button[data-v198-tab=audit][aria-pressed=true]{background:#123451}
+.adgb-ux21.ux21-cpc #app .v198-nav button[data-v198-tab=operations][aria-pressed=true],.adgb-ux21.ux21-cpc #app .v198-nav button[data-v198-tab=monitor][aria-pressed=true]{background:#087e78;border-color:#087e78}
+.adgb-ux21.ux21-cpc #app .v198-nav button[data-v198-tab=designer][aria-pressed=true]{background:#4c527f;border-color:#4c527f}
+.adgb-ux21.ux21-cpc #app .project-entry,.adgb-ux21.ux21-cpc #app .project-builder{border-radius:10px}
+.adgb-ux21.ux21-cpc #app .v198-view .table-wrap{max-width:100%;overflow:auto}
+.adgb-ux21.ux21-cpc #app .v198-view .data-table tbody tr:nth-child(even){background:#f6f9fc}
+.adgb-ux21.ux21-cpc #app .v198-view .data-table tbody tr:hover{background:#eaf3fa}
+.adgb-ux21.ux21-cpc #app .v192-group h4,.adgb-ux21.ux21-project .v192-group h4{background:#edf4f9;border-radius:6px;padding:10px 12px;color:#123451;font-size:15px;font-weight:750}
+.adgb-ux21.ux21-catalog header,.adgb-ux21.ux21-project header{background:#123451;border-bottom:3px solid #087e78}
+.adgb-ux21.ux21-catalog .metric,.adgb-ux21.ux21-catalog .project,.adgb-ux21.ux21-catalog .panel,.adgb-ux21.ux21-project .panel{border-radius:10px;box-shadow:var(--ux-shadow);border-color:var(--ux-line)}
+.adgb-ux21.ux21-catalog .metric{border-top:4px solid #1765a5}
+.adgb-ux21.ux21-catalog .metric:nth-child(2){border-top-color:#087e78}
+.adgb-ux21.ux21-catalog .metric:nth-child(3){border-top-color:#4c527f}
+.adgb-ux21.ux21-catalog .metric strong{font-variant-numeric:tabular-nums}
+.adgb-ux21.ux21-project #workspace>section:first-child{border-left:4px solid #087e78}
+.adgb-ux21.ux21-project #title{font-size:clamp(20px,2.4vw,28px)}
+.adgb-ux21.ux21-project #deadline:not(:empty){border-left:3px solid #b7791f;padding:8px 10px;background:#fff7e8;color:#744b0c;font-weight:650;border-radius:4px}
+.adgb-ux21.ux21-project #scope{color:#536a7c;font-size:13px}
+.adgb-ux21.ux21-project #records .ux21-report-details{border:1px solid var(--ux-line);border-radius:8px;padding:10px;margin:10px 0;background:#f9fbfd}
+.adgb-ux21.ux21-project .ux21-report-details summary{cursor:pointer;color:#123451;font-size:15px;font-weight:700;padding:6px}
+.adgb-ux21.ux21-project #workspace nav button{min-height:42px}
+.adgb-ux21.ux21-project .table{overflow:auto;max-width:100%}
+.adgb-ux21.ux21-project tbody tr:nth-child(even){background:#f5f8fb}
+.adgb-ux21.ux21-project input[readonly]{background:#eaf2f8;color:#123451}
+.adgb-ux21.ux21-project .v192-field[hidden]{display:none!important}
+@media(min-width:1101px){.adgb-ux21.ux21-home.ux21-wide .adgb-shell:not(.matrix-expanded){grid-template-columns:minmax(0,1fr)!important}.adgb-ux21.ux21-home.ux21-wide .adgb-shell:not(.matrix-expanded)>.adgb-sidebar{display:none!important}}
+@media(max-width:720px){
+.adgb-ux21 .ux21-shortcuts{gap:6px;padding:9px}
+.adgb-ux21 .ux21-shortcuts strong{width:100%;margin:0 0 2px}
+.adgb-ux21 .ux21-shortcuts a,.adgb-ux21 .ux21-shortcuts button{flex:1 1 42%;font-size:12px;padding:9px 6px;min-height:44px}
+.adgb-ux21 .ux21-shortcuts .ux21-spacer,.adgb-ux21 .ux21-wide-button,.adgb-ux21 .ux21-launch kbd{display:none!important}
+.adgb-ux21.ux21-home .stat-value{font-size:26px!important}
+.adgb-ux21.ux21-home .adgb-side-nav .adgb-nav-item{min-height:44px;font-size:12px!important}
+.adgb-ux21.ux21-cpc #app .v198-nav{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding-bottom:10px!important}
+.adgb-ux21.ux21-cpc #app .v198-nav button{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;min-height:44px!important}
+.adgb-ux21.ux21-project #workspace nav{gap:5px}
+.adgb-ux21.ux21-project #workspace nav button{flex:1 1 42%;min-height:44px;padding:8px}
+.adgb-ux21.ux21-project .panel{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.adgb-ux21 .ux21-shortcuts *,.adgb-ux21 .ux21-dialog *{transition:none!important;animation:none!important}}
+}
+@media print{.ux21-shortcuts,.ux21-dialog{display:none!important}.ux21-report-details:not([open])>*:not(summary){display:block!important}.ux21-report-details summary{display:none!important}}
