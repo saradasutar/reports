@@ -4702,6 +4702,8 @@
       headerInner.insertBefore(dateBadge, userBar);
     }
 
+    if(document.body.classList.contains('v22-home')) return; // Keep the reporting cycle and summary in the workspace, not the header.
+
     let secondRow = document.getElementById('adgbCompactSecondRow');
     if (!secondRow) {
       secondRow = document.createElement('div');
