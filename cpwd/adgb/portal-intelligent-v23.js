@@ -5,14 +5,15 @@ if(!document.body.classList.contains('v22-home'))return;
 const $=s=>document.querySelector(s),make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const K='adgbV23Preferences',types=['ALL','MONTHLY','QUARTERLY','HALF_YEARLY','ANNUAL','FORTNIGHTLY','ONE_TIME'],statuses=['all','pending','submitted'];
 const tools=[['matrix','Regular reports'],['pending','Pending reports'],['actions','Action required'],['analytics','Office analytics'],['register','Submission register'],['archive','Historical archive'],['importantLinks','Important links'],['recent','Recent submissions']];
-const defaults={favorites:['matrix','pending','actions'],views:[],width:280,home:'matrix',theme:'light'};
+const defaults={favorites:['pending','actions'],views:[],width:280,home:'matrix',theme:'light'};
 function normalize(p){p=p&&typeof p==='object'?p:{};return {favorites:Array.isArray(p.favorites)?[...new Set(p.favorites.filter(x=>tools.some(t=>t[0]===x)))].slice(0,6):defaults.favorites.slice(),views:Array.isArray(p.views)?p.views.filter(v=>v&&typeof v.name==='string'&&types.includes(v.kind)&&statuses.includes(v.status)).slice(0,8).map(v=>({name:v.name.slice(0,48),kind:v.kind,status:v.status})):[],width:[220,280,340,400].includes(p.width)?p.width:280,home:['matrix','pending','actions'].includes(p.home)?p.home:'matrix',theme:['light','dim','system'].includes(p.theme)?p.theme:'light'};}
 let prefs=normalize(null);try{prefs=normalize(JSON.parse(localStorage.getItem(K)||'null'));}catch{}
 function save(){try{localStorage.setItem(K,JSON.stringify(prefs));}catch{}}
 function nav(id){return $('.adgb-side-nav [data-adgb-nav="'+id+'"]');}
 function allowed(id){const n=nav(id);return !!n&&!n.hidden&&!n.disabled&&!n.classList.contains('hidden')&&n.dataset.adgbDisabled!=='true'&&n.getAttribute('aria-disabled')!=='true';}
 function go(id){if(!allowed(id))return false;const n=nav(id);if(n.closest('#adgbAdvancedNav')?.hidden)$('#adgbMoreTools')?.click();n.click();return true;}
-function ready(){try{return state.connected===true&&!document.body.classList.contains('v22-unverified')&&!$('#v22DataMessage')?.textContent.includes('Connection interrupted')&&!$('#v22DataMessage')?.textContent.includes('Refreshing');}catch{return false;}}
+let verifiedSession=false;
+function ready(){try{return verifiedSession&&state.connected===true&&!document.body.classList.contains('v22-unverified')&&!$('#v22DataMessage')?.textContent.includes('Connection interrupted')&&!$('#v22DataMessage')?.textContent.includes('Refreshing');}catch{return false;}}
 function btn(label,fn){const b=make('button',label);b.type='button';b.className='v23-btn';b.addEventListener('click',fn);return b;}
 function field(label,control){const l=make('label');l.append(make('span',label),control);return l;}
 function select(options,value){const s=make('select');for(const [k,v] of options){const o=make('option',v);o.value=k;s.append(o);}s.value=value;return s;}
@@ -26,8 +27,7 @@ function applyAppearance(){document.body.classList.toggle('v23-dim',prefs.theme=
 function renderQuick(){
  clear(quick);
  for(const id of prefs.favorites){if(allowed(id))quick.append(btn(tools.find(t=>t[0]===id)[1],()=>go(id)));}
- for(const v of prefs.views)if(allowed('matrix'))quick.append(btn(v.name,()=>apply(v)));
- quick.append(btn('Manage shortcuts',settings));
+ if(allowed('matrix'))for(const v of prefs.views.slice(0,2))quick.append(btn(v.name,()=>apply(v)));
 }
 function settings(){
  show('Personal workspace');
@@ -37,7 +37,7 @@ function settings(){
  body.append(field('Report-name column',width),field('Opening page',home),field('Workspace theme',theme),btn('Save preferences',()=>{prefs={...prefs,favorites:checks.filter(x=>x[1].checked).map(x=>x[0]).slice(0,6),width:Number(width.value),home:home.value||'matrix',theme:theme.value};save();applyAppearance();renderQuick();close();}));
  body.append(make('h3','Saved report views'));
  const name=make('input');name.placeholder='Name this filter combination';name.maxLength=48;body.append(field('View name',name),btn('Save current type and status',()=>{const label=name.value.trim();if(!label){name.focus();return;}prefs.views=[...prefs.views.filter(v=>v.name!==label),{name:label,...currentView()}].slice(-8);save();renderQuick();settings();}));
- for(const v of prefs.views){const r=make('div');r.className='v23-row';r.append(make('span',v.name+' · '+v.kind+' · '+v.status),btn('Remove',()=>{prefs.views=prefs.views.filter(x=>x!==v);save();renderQuick();settings();}));body.append(r);}
+ for(const v of prefs.views){const r=make('div');r.className='v23-row';r.append(make('span',v.name+' · '+v.kind+' · '+v.status),btn('Open',()=>{close();apply(v);}),btn('Remove',()=>{prefs.views=prefs.views.filter(x=>x!==v);save();renderQuick();settings();}));body.append(r);}
  body.append(btn('Reset V23 preferences',()=>{if(!confirm('Reset local shortcuts and appearance?'))return;prefs=normalize(null);save();applyAppearance();renderQuick();settings();}));
 }
 function model(){
@@ -58,7 +58,7 @@ function update(){
  const pending=deadlineItems(m),overdue=pending.filter(x=>!x.review&&validDate(x.date)&&x.date<m.today).reduce((n,x)=>n+x.pending,0),today=pending.filter(x=>!x.review&&x.date===m.today).reduce((n,x)=>n+x.pending,0),review=pending.filter(x=>x.review).length;
  notice.append(make('span','Current office selection'),btn(overdue+' overdue positions',()=>attention('overdue')),btn(today+' due today',()=>attention('today')));
  if(review)notice.append(btn(review+' dates to verify',()=>attention('review')));
- notice.append(btn('Calendar',calendar),btn('Report details',details));
+ notice.append(btn('Calendar',calendar),btn('Report details',details),btn('Office progress',performance));
 }
 function reportRow(x){const r=make('div');r.className='v23-row';const text=make('div');text.append(make('strong',x.name),make('small',x.kind.replaceAll('_',' ')+' · '+(x.review?'Verify deadline':x.date||'No configured deadline')+' · '+x.pending+' pending office(s)'+(x.closed?' · Closed':'')));r.append(text,btn('Details',()=>detail(x.id)));return r;}
 function attention(filter='all'){show('Reporting attention');const m=model();if(!m){body.append(make('p','Verified current-cycle data is not available.'));return;}
@@ -81,18 +81,33 @@ function calendar(){
 }
 function details(){show('Report details');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}const q=make('input');q.type='search';q.placeholder='Find report subject';q.setAttribute('aria-label','Search report subjects');const results=make('div');body.append(q,results);function draw(){clear(results);const query=q.value.toLowerCase().trim();const rows=m.items.filter(x=>x.name.toLowerCase().includes(query));for(const x of rows.slice(0,100))results.append(reportRow(x));if(rows.length>100)results.append(make('p','Refine your search to see more results.'));if(!rows.length)results.append(make('p','No matching subjects.'));}q.oninput=draw;draw();}
 function detail(id){const m=model(),x=m?.items.find(x=>x.id===id);show('Report detail');if(!x){body.append(make('p','This report is not available in the current scope.'));return;}recent=[id,...recent.filter(x=>x!==id)].slice(0,8);body.append(make('h3',x.name),make('p',x.kind.replaceAll('_',' ')+' · '+(x.review?'Verify deadline':x.date||'No configured deadline')));for(const o of x.statuses){const r=make('div');r.className='v23-row';r.append(make('span',o.name),make('strong',o.submitted?(o.physical?'Physically received':'Submitted'):x.closed?'Closed':'Pending'));body.append(r);}body.append(btn('Find in matrix',()=>{if(!allowed('matrix'))return;close();go('matrix');$('[data-adgb-kind="ALL"]')?.click();$('[data-status-filter="all"]')?.click();const q=$('#subjectSearch');if(q){q.value=x.name;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();}}));}
+function performance(){
+ show('Current-cycle office progress');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}
+ body.append(make('p','Current office selection. Counts cover the loaded report subjects; closed, unsubmitted positions are displayed separately.'));
+ const offices=new Map();for(const item of m.items)for(const o of item.statuses){const x=offices.get(o.id)||{name:o.name,submitted:0,pending:0,closed:0};if(o.submitted)x.submitted++;else if(item.closed)x.closed++;else x.pending++;offices.set(o.id,x);}
+ for(const x of offices.values()){
+ const total=x.submitted+x.pending,percent=total?Math.round(x.submitted/total*100):null,r=make('div');r.className='v23-performance';
+ const top=make('div');top.className='v23-row';top.append(make('strong',x.name),make('strong',percent===null?'—':percent+'%'));
+ const progress=make('progress');progress.max=100;progress.value=percent??0;progress.setAttribute('aria-label',x.name+' submission completion');
+ r.append(top,progress,make('small',x.submitted+' submitted · '+x.pending+' open pending · '+x.closed+' closed'));body.append(r);}
+ if(!offices.size)body.append(make('p','No offices in the current selection.'));
+ if(allowed('analytics'))body.append(btn('Open full office analytics',()=>{close();go('analytics');}));
+}
+function help(){
+ show('Quick guide');for(const [t,d] of [['Regular reports','Select the report category, office and status. The matrix remains the main working area.'],['My workspace','Use Preferences to choose shortcuts, save report type and status combinations, and change display density in Appearance.'],['Calendar','Shows configured deadlines for the current reporting cycle only. Verify unset or inconsistent dates before acting.'],['Report details','Read current office statuses and find the report in the existing matrix. Upload, edit and print use the original authorised controls.'],['8th CPC and projects','Open the separate workspaces from the sidebar.'],['Connection','If current figures cannot be verified, use Refresh or Retry connection. Do not treat unavailable data as zero.']]){body.append(make('h3',t),make('p',d));}
+}
 function recentList(){show('Recently viewed this session');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}const items=recent.map(id=>m.items.find(x=>x.id===id)).filter(Boolean);for(const x of items)body.append(reportRow(x));if(!items.length)body.append(make('p','Open a report detail to start your recent list.'));}
 function init(){
  const title=$('.ux21-shortcuts');if(!title)return;
  host=make('section');host.className='v23-toolbar';quick=make('div');quick.className='v23-quick';notice=make('div');notice.className='v23-attention';notice.hidden=true;
- const label=make('div','MY WORKSPACE');label.className='v23-label';const actions=make('div');actions.className='v23-actions';actions.append(btn('Recent',recentList),btn('Preferences',settings));
+ const label=make('div','MY WORKSPACE');label.className='v23-label';const actions=make('div');actions.className='v23-actions';actions.append(btn('Recent',recentList),btn('Preferences',settings),btn('Help',help));
  host.append(label,quick,actions,notice);title.insertAdjacentElement('afterend',host);
  dialog=make('dialog');dialog.className='v23-drawer';heading=make('h2','Workspace');heading.id='v23DialogTitle';dialog.setAttribute('aria-labelledby',heading.id);
  const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{clear(body);if(lastFocus?.isConnected)lastFocus.focus();});
  applyAppearance();renderQuick();
  $('#officeFilter')?.addEventListener('change',update);
- window.addEventListener('adgb-v22-data',e=>{if(!e.detail?.verified&&dialog.open)close();update();if(e.detail?.verified&&!opened){opened=true;if(prefs.home!=='matrix')go(prefs.home);}});
- window.addEventListener('adgb-auth-changed',()=>{recent=[];if(dialog.open)close();notice.hidden=true;renderQuick();});
+ window.addEventListener('adgb-v22-data',e=>{verifiedSession=e.detail?.verified===true;if(!verifiedSession&&dialog.open)close();update();if(e.detail?.verified&&!opened){opened=true;if(prefs.home!=='matrix')go(prefs.home);}});
+ window.addEventListener('adgb-auth-changed',()=>{verifiedSession=false;recent=[];if(dialog.open)close();notice.hidden=true;renderQuick();});
  window.addEventListener('adgb-v23-render',update);
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyAppearance);
  update();
