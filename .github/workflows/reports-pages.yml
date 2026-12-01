@@ -25,6 +25,7 @@ jobs:
           CPC_XLSX_TEST_FILE: /tmp/cpc-export-test.xlsx
         run: |
           node --check reporting-grid-v181.js
+          node --check portal-ux-v201.js
           node --check reporting-operations-v20.js
           node --check project-audit-v196.js
           node --check project-mis-v195.js
