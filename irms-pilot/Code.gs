@@ -131,3 +131,75 @@ function irmsCompilePeriods(workspace,office,template,period){
  const ids=new Set(assignments.map(x=>x.id)),rs=irmsRead_(db,'returns').filter(r=>ids.has(r.assignment));
  const result=irmsMonthlyRollup_(t.fields,months,assignments,rs);result.rows.forEach(r=>r.office=irmsGet_(off,r.office).name);return result;
 }
+
+/** Replication Centre: configuration only; never reads or copies returns or roles. */
+function irmsReplicationPlan_(offices,templates,assignments,p,periods){
+ if(!p||!Array.isArray(p.sourceAssignments)||!Array.isArray(p.destinations))throw Error('Select reports and destination offices');
+ const src=irmsGet_(offices,p.sourceOffice),sourceIds=[...new Set(p.sourceAssignments)].sort(),destinationIds=[...new Set(p.destinations)].sort();
+ if(!sourceIds.length||!destinationIds.length||sourceIds.length*destinationIds.length>250)throw Error('Select 1–250 report/office combinations');
+ if(!['retain','current'].includes(p.startMode))throw Error('Select starting-period mode');
+ const source=sourceIds.map(id=>{const a=irmsGet_(assignments,id);if(a.office!==src.id||a.workspace!==src.workspace)throw Error('Invalid source assignment');const t=irmsGet_(templates,a.template);if(t.workspace!==src.workspace)throw Error('Invalid source template');return {a,t};});
+ const targets=destinationIds.map(id=>{const o=irmsGet_(offices,id);if(o.id===src.id)throw Error('Source office cannot be a destination');return o;});
+ const rows=[],copies=new Map(),planned=new Map();
+ const norm=s=>String(s).trim().toLowerCase();
+ for(const o of targets)for(const {a,t} of source){
+  const same=o.workspace===src.workspace,key=o.workspace+'|'+t.id;
+  const exact=same?t:templates.find(x=>x.workspace===o.workspace&&x.replicationSource===t.id&&JSON.stringify(x.fields)===JSON.stringify(t.fields));
+  const start=p.startMode==='current'?periods[a.frequency]:(a.startPeriod||periods[a.frequency]);
+  if(!irmsPeriodValid_(a.frequency,start))throw Error('Invalid source period');
+  const due=irmsDueDays_(a.dueDays),targetTemplate=exact?.id||null;
+  const row={destination:o.id,workspace:o.workspace,office:o.name,sourceAssignment:a.id,sourceTemplate:t.id,report:t.name,sourceVersion:t.version,frequency:a.frequency,startPeriod:start,dueDays:due,targetTemplate,copyKey:same?null:key,status:'create',reason:targetTemplate?'Reuse exact template':'Copy template definition'};
+  const matches=assignments.filter(x=>x.office===o.id&&x.workspace===o.workspace&&x.frequency===a.frequency).map(x=>({a:x,t:templates.find(y=>y.id===x.template)}));
+  const duplicate=matches.find(x=>x.a.template===targetTemplate);
+  const conflict=matches.find(x=>x.t&&((same&&(x.t.family||x.t.id)===(t.family||t.id))||(!same&&x.t.replicationSource===t.id)||norm(x.t.name)===norm(t.name)));
+  const planKey=o.id+'|'+norm(t.name)+'|'+a.frequency;
+  if(duplicate){row.status='skip';row.reason='Already assigned; existing schedule unchanged';}
+  else if(conflict){row.status='conflict';row.reason='Existing related or same-name report at this frequency';}
+  else if(planned.has(planKey)){row.status='conflict';row.reason='Multiple selected source versions or same-name reports';}
+  else if(!same&&!exact&&templates.some(x=>x.workspace===o.workspace&&norm(x.name)===norm(t.name))){row.status='conflict';row.reason='Destination has same-name template; resolve in Report library';}
+  if(row.status==='create'){
+    planned.set(planKey,true);
+    if(!same&&!exact)copies.set(key,{key,workspace:o.workspace,source:t.id,name:t.name,fields:t.fields,sourceVersion:t.version});
+  }
+  rows.push(row);
+ }
+ // Different versions of the same source report must not produce ambiguous copies even
+ // when they go to different offices in the same destination workspace.
+ const byName=new Map();for(const x of copies.values()){const k=x.workspace+'|'+norm(x.name);if(byName.has(k)&&byName.get(k)!==x.key){for(const r of rows)if(r.copyKey===x.key||r.copyKey===byName.get(k)){r.status='conflict';r.reason='Multiple source definitions share the destination template name';}}else byName.set(k,x.key);}
+ const activeCopies=[...copies.values()].filter(x=>rows.some(r=>r.copyKey===x.key&&r.status==='create'));
+ return {sourceOffice:src.id,rows,copies:activeCopies,summary:{create:rows.filter(r=>r.status==='create').length,skip:rows.filter(r=>r.status==='skip').length,conflict:rows.filter(r=>r.status==='conflict').length,templates:activeCopies.length}};
+}
+function irmsReplicationContext_(p){
+ const actor=irmsActor_(),db=irmsDb_(),offices=irmsRead_(db,'offices'),templates=irmsRead_(db,'templates'),assignments=irmsRead_(db,'assignments');
+ if(!p||!Array.isArray(p.destinations)||p.destinations.length>250)throw Error('Invalid destination selection');
+ const source=irmsGet_(offices,p.sourceOffice);
+ if(!irmsCan_(actor,offices,source.workspace,'','org'))throw Error('Access denied');
+ p.destinations.forEach(id=>{const o=irmsGet_(offices,id);if(!irmsCan_(actor,offices,o.workspace,'','org'))throw Error('Access denied');});
+ return {actor,db,plan:irmsReplicationPlan_(offices,templates,assignments,p,irmsPeriods_(new Date()))};
+}
+function irmsReplicationFingerprint_(plan){return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(plan),Utilities.Charset.UTF_8));}
+function irmsPreviewReplication(p){
+ const {plan}=irmsReplicationContext_(p);
+ return {rows:plan.rows,summary:plan.summary,fingerprint:irmsReplicationFingerprint_(plan)};
+}
+function irmsApplyReplication(p,fingerprint){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const {actor,db,plan}=irmsReplicationContext_(p);
+  if(irmsReplicationFingerprint_(plan)!==fingerprint)throw Error('Configuration changed. Preview again before applying.');
+  if(plan.summary.conflict)throw Error('Resolve conflicts before applying.');
+  const copied=new Map();let templatesCreated=0,assignmentsCreated=0;
+  // Templates and assignments are individually durable. On interruption, re-preview;
+  // exact copied templates and existing assignments are reused rather than duplicated.
+  for(const x of plan.copies){
+   const t={id:irmsId_(),workspace:x.workspace,name:x.name,fields:irmsFields_(x.fields),version:1,family:irmsId_(),replicationSource:x.source,sourceVersion:x.sourceVersion};
+   irmsPut_(db,'templates',t);copied.set(x.key,t.id);templatesCreated++;irmsAudit_(db,actor,'replication.template',t.id);
+  }
+  for(const row of plan.rows.filter(r=>r.status==='create')){
+   const template=row.targetTemplate||copied.get(row.copyKey);if(!template)throw Error('Destination template unavailable');
+   const a={id:irmsId_(),workspace:row.workspace,office:row.destination,template,frequency:row.frequency,startPeriod:row.startPeriod,dueDays:row.dueDays};
+   irmsPut_(db,'assignments',a);assignmentsCreated++;irmsAudit_(db,actor,'replication.assignment',a.id);
+  }
+  return {templatesCreated,assignmentsCreated,skipped:plan.summary.skip};
+ }finally{lock.releaseLock();}
+}
