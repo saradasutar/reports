@@ -630,15 +630,30 @@ function irmsExportSheets_(fields,rows,summary){
  return sheets;
 }
 function irmsExportFile_(sheets){
- const parts=irmsXlsxParts_(sheets),blob=Utilities.zip(parts.map(p=>Utilities.newBlob(p.xml,'application/xml',p.name)),'IRMS-report.xlsx');
+ const parts=irmsXlsxParts_(sheets);if(parts.reduce((n,p)=>n+p.xml.length,0)>8000000)throw Error('Export too large; narrow selection');const blob=Utilities.zip(parts.map(p=>Utilities.newBlob(p.xml,'application/xml',p.name)),'IRMS-report.xlsx');
  return {filename:'IRMS-report.xlsx',base64:Utilities.base64Encode(blob.getBytes())};
 }
-function irmsExportCompilation(workspace,office,template,period,submittedOnly){
- const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),o=irmsGet_(off,office),t=irmsGet_(irmsRead_(db,'templates'),template);
- if(o.workspace!==workspace||t.workspace!==workspace||!irmsCan_(a,off,workspace,office,'read'))throw Error('Access denied');
- const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&irmsPeriodValid_(x.frequency,period)&&(!x.startPeriod||period>=x.startPeriod)&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
- const rs=irmsRead_(db,'returns'),rows=assignments.map(x=>{const r=rs.find(r=>r.assignment===x.id&&r.period===period);return {office:irmsGet_(off,x.office).name,status:r?.status||'pending',values:r&&(!submittedOnly||r.status==='submitted')?r.values:{}};});
+function irmsExportCompilationSheets_(t,o,period,assignments,rs,off,submittedOnly){
+ const rows=assignments.map(x=>{const r=rs.find(r=>r.assignment===x.id&&r.period===period);return {office:irmsGet_(off,x.office).name,status:r?.status||'pending',values:r&&(!submittedOnly||r.status==='submitted')?r.values:{}};});
  const totals={};t.fields.filter(f=>f.type==='number').forEach(f=>{const values=rows.map(r=>r.values[f.key]);totals[f.key]=values.length&&values.every(Number.isFinite)?values.reduce((s,v)=>s+v,0):null;});irmsCalculate_(t.fields,totals);
  const summary=[['Report',t.name],['Version',t.version],['Period',period],['Office scope',o.name],['Mode',submittedOnly?'Submitted only':'Live (includes drafts)'],['Expected',rows.length],['Submitted',rows.filter(r=>r.status==='submitted').length],['Note','Incomplete totals are blank; grids are detail rows only.'],...t.fields.filter(f=>['number','formula'].includes(f.type)).map(f=>[f.label,totals[f.key]??null])];
- return irmsExportFile_(irmsExportSheets_(t.fields,rows,summary));
+ return irmsExportSheets_(t.fields,rows,summary);
+}
+function irmsExportCompilation(workspace,office,template,period,submittedOnly){
+ if(typeof submittedOnly!=='boolean'||!['monthly','quarterly','halfyearly','annual','once'].some(f=>irmsPeriodValid_(f,period)))throw Error('Invalid export period or mode');
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),o=irmsGet_(off,office),t=irmsGet_(irmsRead_(db,'templates'),template);
+ if(o.workspace!==workspace||t.workspace!==workspace||!irmsCan_(a,off,workspace,office,'read'))throw Error('Access denied');
+ const visible=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
+ if(!visible.length&&!irmsCan_(a,off,workspace,'','org'))throw Error('Access denied');
+ const assignments=visible.filter(x=>irmsPeriodValid_(x.frequency,period)&&(!x.startPeriod||period>=x.startPeriod));
+ return irmsExportFile_(irmsExportCompilationSheets_(t,o,period,assignments,irmsRead_(db,'returns'),off,submittedOnly));
+}
+function irmsExportPeriodCompilation(workspace,office,template,period){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),o=irmsGet_(off,office),t=irmsGet_(irmsRead_(db,'templates'),template);
+ if(o.workspace!==workspace||t.workspace!==workspace||!irmsCan_(a,off,workspace,office,'read'))throw Error('Access denied');
+ const months=irmsMonths_(period);if(months.length<2)throw Error('Select quarterly, half-yearly or annual period');
+ const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&x.frequency==='monthly'&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
+ if(!assignments.length&&!irmsCan_(a,off,workspace,'','org'))throw Error('Access denied');
+ const ids=new Set(assignments.map(x=>x.id)),r=irmsMonthlyRollup_(t.fields,months,assignments,irmsRead_(db,'returns').filter(x=>ids.has(x.assignment))),fields=t.fields.filter(f=>['number','formula'].includes(f.type));
+ return irmsExportFile_([{name:'Summary',rows:[['Metric','Value'],['Report',t.name],['Version',t.version],['Period',period],['Scope',o.name],['Expected monthly returns',r.expected],['Submitted monthly returns',r.submitted],['Note','Monthly submitted returns only; missing values stay blank; grids not aggregated.'],...fields.map(f=>[f.label,r.totals[f.key]??null])]},{name:'Office rollup',rows:[['Office','Submitted','Expected','Missing periods',...fields.map(f=>f.label)],...r.rows.map(x=>[irmsGet_(off,x.office).name,x.submitted,x.expected,x.missing.join(', '),...fields.map(f=>x.values[f.key]??null)])]}]);
 }
