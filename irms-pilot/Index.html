@@ -264,13 +264,13 @@ if(page==='My returns'){
 if(page==='Print & export'){
  const s=block('Print, Import & Export Centre');
  s.append(el('p','Download native Excel workbooks for your authorised office scope, configure print defaults and import new report structures. No existing report data is overwritten.','sub'));
- const o=select(s,'Office and subordinate units',opts(current('offices'))),t=select(s,'Report version',current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))),p=field(s,'Reporting period','text',model.periods.monthly),mode=select(s,'Return selection',[{id:'submitted',name:'Submitted values only (recommended)'},{id:'live',name:'Live values, including drafts'}]);
+ const o=select(s,'Office and subordinate units',opts(current('offices'))),t=select(s,'Report version',current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))),p=field(s,'Reporting period','text',model.periods.monthly),mode=select(s,'Return selection',[{id:'submitted',name:'Submitted values only (recommended)'},{id:'live',name:'Live values, including drafts'},{id:'rollup',name:'Monthly submitted returns → quarterly / half-yearly / annual totals'}]);
  function saveFile(bytes,filename,mime){const u=URL.createObjectURL(new Blob([bytes],{type:mime})),a=el('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
  action(s,'Download consolidated Excel workbook',async()=>{
-  const r=await call('irmsExportCompilation',workspace,o.value,t.value,p.value.trim(),mode.value==='submitted');
+  const r=mode.value==='rollup'?await call('irmsExportPeriodCompilation',workspace,o.value,t.value,p.value.trim()):await call('irmsExportCompilation',workspace,o.value,t.value,p.value.trim(),mode.value==='submitted');
   const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));saveFile(bytes,r.filename,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('Workbook download initiated.');
  });
- s.append(el('p','Each workbook contains a Summary, Office returns and separate grid detail sheets where applicable. Pending offices remain visible. Incomplete totals are blank.','sub'));
+ s.append(el('p','Same-period workbooks include Summary, Office returns and grid detail sheets. Monthly roll-up exports include Summary and Office rollup sheets. Incomplete totals are blank. For roll-up enter a financial period such as 2026-FY-Q3.','sub'));
  if(admin){
   const q=block('Saved print defaults by report version'),pt=select(q,'Report version',current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))),layout=select(q,'Paper size / orientation',enums(['A4 portrait','A4 landscape','A3 landscape'])),font=select(q,'Text size (pt)',enums(['9','10','11','12'])),margin=select(q,'Page margin (mm)',enums(['8','10','12','15','20'])),signature=select(q,'Signature and designation lines',enums(['yes','no']));
   let loaded='';pt.onchange=()=>{loaded='';};
