@@ -5978,7 +5978,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
   </script>
 
 <link rel="stylesheet" href="portal-ux-v201.css?v=20.1.0">
-<link rel="stylesheet" href="portal-clean-v22.css?v=22.0.0">
+<link rel="stylesheet" href="portal-clean-v22.css?v=22.0.1">
 </head>
 
 
@@ -6331,6 +6331,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
             <button type="button" data-adgb-kind="QUARTERLY" aria-pressed="false">Quarterly</button>
 
+            <button type="button" data-adgb-kind="HALF_YEARLY" aria-pressed="false" title="Existing half-yearly or semi-annual report records">Half-yearly</button>
             <button type="button" data-adgb-kind="ANNUAL" aria-pressed="false" title="Annual report records currently returned by the server, including legacy reports named Annual or Yearly">Annual</button>
 
             <button type="button" data-adgb-kind="FORTNIGHTLY" aria-pressed="false">Fortnightly</button>
@@ -14820,6 +14821,7 @@ function adgbAlignPreviewLayout(){
     function adgbKindOf(subject){
       const k=String(subject?.reportKind||'MONTHLY').trim().toUpperCase().replace(/[\s-]+/g,'_');
       if(k==='QUARTERLY_ONLY')return 'QUARTERLY';
+      if(['HALF_YEARLY','HALFYEARLY','HALF_YEARLY_ONLY','HALFYEARLY_ONLY','SEMI_ANNUAL','SEMIANNUAL','HALF_YEAR'].includes(k))return 'HALF_YEARLY';
       if(['ANNUAL','ANNUALLY','YEARLY','YEARLY_ONLY','ANNUAL_ONLY'].includes(k))return 'ANNUAL';
       return k;
     }
@@ -14828,10 +14830,11 @@ function adgbAlignPreviewLayout(){
     // Legacy annual-named records remain visible under their original scheduled category too.
     function adgbMatchesKind_(subject,filter){
       if(filter==='ALL'||adgbKindOf(subject)===filter)return true;
-      if(filter!=='ANNUAL')return false;
+      if(!['ANNUAL','HALF_YEARLY'].includes(filter))return false;
       const mode=String(subject?.recurrenceMode||'').trim().toUpperCase().replace(/[\s-]+/g,'_');
-      if(['ANNUAL','ANNUALLY','YEARLY','YEARLY_ONLY','ANNUAL_ONLY'].includes(mode))return true;
       const title=String(subject?.baseName||subject?.name||'');
+      if(filter==='HALF_YEARLY')return ['HALF_YEARLY','HALFYEARLY','HALF_YEARLY_ONLY','HALFYEARLY_ONLY','SEMI_ANNUAL','SEMIANNUAL','HALF_YEAR'].includes(mode)||/\b(?:half[\s-]*yearly|semi[\s-]*annual)\b/i.test(title);
+      if(['ANNUAL','ANNUALLY','YEARLY','YEARLY_ONLY','ANNUAL_ONLY'].includes(mode))return true;
       // Exclude half-yearly, semi-annual, biannual and similar non-annual labels.
       return /(?:^|[^\w-])(?:annual|yearly)(?:\s|$|[,:;()])/i.test(title)&&!/\b(?:half[\s-]*yearly|semi[\s-]*annual|bi[\s-]*annual|bi[\s-]*yearly|biennial)\b/i.test(title);
     }
@@ -19127,7 +19130,7 @@ function renderAdminSubjects(){
 
   </script>
 
-<script src="adgb-8cpc-consolidated.js?v=1.5.0"></script>\n<script src="portal-ux-v201.js?v=20.1.0"></script>
+<script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=22.0.1"></script>
 <script src="portal-clean-v22.js?v=22.0.0"></script>
 </body>
 
