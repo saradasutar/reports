@@ -3,7 +3,7 @@
  * Deploy only to an approved domain, execute as owner. Active email must be available.
  * The spreadsheet is private to the owner. No anonymous administrative access.
  */
-const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit','blueprints','blueprintJobs','accessLinks','dataBank'];
+const IRMS_TABS = ['workspaces','offices','roles','templates','assignments','returns','audit','blueprints','blueprintJobs','accessLinks','dataBank','printSettings'];
 const IRMS_HEADERS = ['id','json'];
 function irmsInstallOwner_() {
   const email = String(Session.getEffectiveUser().getEmail()).trim().toLowerCase();
@@ -27,8 +27,8 @@ function doGet(e) {
   catch(e) { return HtmlService.createHtmlOutput('Access unavailable. Contact the platform administrator.'); }
 }
 function irmsDb_(){const id=PropertiesService.getScriptProperties().getProperty('IRMS_DB');if(!id)throw Error('Not installed');return SpreadsheetApp.openById(id);}
-function irmsRead_(db,n){const s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks','dataBank'].includes(n))return [];if(!s)throw Error('Missing storage');return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
-function irmsPut_(db,n,o){let s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks','dataBank'].includes(n)){s=db.insertSheet(n);s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);s.setFrozenRows(1);}if(!s)throw Error('Missing storage');const rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
+function irmsRead_(db,n){const s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks','dataBank','printSettings'].includes(n))return [];if(!s)throw Error('Missing storage');return s.getLastRow()<2?[]:s.getRange(2,1,s.getLastRow()-1,2).getValues().map(r=>JSON.parse(r[1]));}
+function irmsPut_(db,n,o){let s=db.getSheetByName(n);if(!s&&['blueprints','blueprintJobs','accessLinks','dataBank','printSettings'].includes(n)){s=db.insertSheet(n);s.getRange(1,1,1,2).setValues([IRMS_HEADERS]);s.setFrozenRows(1);}if(!s)throw Error('Missing storage');const rows=irmsRead_(db,n), i=rows.findIndex(r=>r.id===o.id), value=JSON.stringify(o);if(value.length>45000)throw Error('Record too large');if(i<0)s.appendRow([o.id,value]);else s.getRange(i+2,1,1,2).setValues([[o.id,value]]);}
 function irmsId_(){return Utilities.getUuid();}
 function irmsText_(v,n){if(typeof v!=='string'||!v.trim()||v.length>n)throw Error('Invalid text');return v.trim();}
 function irmsGet_(arr,id){const x=arr.find(r=>r.id===id);if(!x)throw Error('Record unavailable');return x;}
@@ -66,7 +66,7 @@ function irmsFields_(fields,nested=false){
  const key=irmsText_(f.key,40);if(!/^[a-z][a-z0-9_]*$/.test(key)||used.has(key)||['constructor','prototype','__proto__'].includes(key))throw Error('Invalid or duplicate field key');
  used.add(key);if(!['number','text','date','select','formula',...(nested?[]:['grid'])].includes(f.type))throw Error('Invalid field type');
  const o={key,label:irmsText_(f.label,160),type:f.type,required:!!f.required,periodRule:'none',officeRule:'none'};
- if(f.serial)o.serial=irmsText_(f.serial,30);if(f.section)o.section=irmsText_(f.section,120);
+ if(f.serial)o.serial=irmsText_(f.serial,30);if(f.section)o.section=irmsText_(f.section,120);if(nested&&f.group)o.group=irmsText_(f.group,120);
  if(f.type==='number'){if(!['sum','latest','none'].includes(f.periodRule))throw Error('Invalid period rule');o.periodRule=f.periodRule;o.officeRule='sum';if(f.min!==undefined&&f.min!==null&&f.min!==''){if(!Number.isFinite(f.min))throw Error('Invalid minimum');o.min=f.min;}if(f.max!==undefined&&f.max!==null&&f.max!==''){if(!Number.isFinite(f.max))throw Error('Invalid maximum');o.max=f.max;}if(o.min!==undefined&&o.max!==undefined&&o.min>o.max)throw Error('Minimum exceeds maximum');}
  if(f.type==='select'){if(!Array.isArray(f.options)||!f.options.length||f.options.length>50)throw Error('Add 1–50 dropdown options');o.options=f.options.map(x=>irmsText_(x,160));if(new Set(o.options).size!==o.options.length)throw Error('Duplicate dropdown option');}
  if(f.type==='formula'){const a=f.formula;if(!a||!['add','subtract','multiply','divide','percent'].includes(a.op)||![a.left,a.right].every(k=>['number','formula'].includes(prior.get(k))))throw Error('Formula must refer to preceding numeric fields: '+o.label);o.formula={op:a.op,left:a.left,right:a.right};}
@@ -419,7 +419,7 @@ function irmsLinkLoad(id){
  try{const {email,db,link,assignment,t,office}=irmsAccessContext_(id);
  const old=irmsRead_(db,'returns').find(r=>r.assignment===assignment.id&&r.period===link.period);
  irmsAudit_(db,{email},'access.open',id);
- return {office:office.name,report:t.name,period:link.period,permission:link.permission,fields:t.fields,values:old?old.values:{},sources:old?.sources||{},status:old?old.status:'new',rev:old?old.rev:0,expires:new Date(link.expires).toISOString()};}finally{lock.releaseLock();}
+ return {office:office.name,report:t.name,period:link.period,permission:link.permission,fields:t.fields,values:old?old.values:{},printSettings:irmsPrintFor_(db,t.id),sources:old?.sources||{},status:old?old.status:'new',rev:old?old.rev:0,expires:new Date(link.expires).toISOString()};}finally{lock.releaseLock();}
 }
 function irmsLinkSave(id,p){
  const lock=LockService.getScriptLock();lock.waitLock(20000);
@@ -529,3 +529,116 @@ function irmsPrefillReturn(assignment,period){
  return irmsPrefillFor_(db,x,t,period);
 }
 function irmsLinkPrefill(id){const {db,assignment,t,link}=irmsAccessContext_(id,'draft');return irmsPrefillFor_(db,assignment,t,link.period);}
+
+/** Print, import and export centre. No public files or external services. */
+function irmsPrintOptions_(p){
+ if(!p||!['A4 portrait','A4 landscape','A3 landscape'].includes(p.layout))throw Error('Invalid paper layout');
+ const font=Number(p.font),margin=Number(p.margin);
+ if(![9,10,11,12].includes(font)||![8,10,12,15,20].includes(margin))throw Error('Invalid print settings');
+ return {layout:p.layout,font,margin,signature:p.signature!==false};
+}
+function irmsPrintFor_(db,id){const r=irmsRead_(db,'printSettings').find(x=>x.id===id);return r?irmsPrintOptions_(r):{layout:'A4 portrait',font:10,margin:12,signature:true};}
+function irmsPrintSettings(workspace,template){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),t=irmsGet_(irmsRead_(db,'templates'),template);
+ if(t.workspace!==workspace||(!irmsCan_(a,off,workspace,'','org')&&!irmsRead_(db,'assignments').some(x=>x.template===template&&x.workspace===workspace&&irmsCan_(a,off,workspace,x.office,'read'))))throw Error('Access denied');
+ return irmsPrintFor_(db,template);
+}
+function irmsSavePrintSettings(workspace,template,p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),t=irmsGet_(irmsRead_(db,'templates'),template);
+ if(t.workspace!==workspace||!irmsCan_(a,off,workspace,'','org'))throw Error('Access denied');
+ irmsPut_(db,'printSettings',{id:template,...irmsPrintOptions_(p)});irmsAudit_(db,a,'print.settings',template);return {ok:true};
+ }finally{lock.releaseLock();}
+}
+function irmsCsvParse_(text){
+ if(typeof text!=='string'||text.length>250000)throw Error('CSV limit: 250,000 characters');
+ const rows=[];let row=[],cell='',quoted=false,closed=false;
+ text=text.replace(/^\uFEFF/,'');
+ const push=()=>{row.push(cell);cell='';closed=false;};
+ const line=()=>{push();if(row.some(v=>v!==''))rows.push(row);row=[];};
+ for(let i=0;i<text.length;i++){
+ const ch=text[i];if(quoted){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=ch;continue;}
+ if(ch===','){push();continue;}if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;line();continue;}
+ if(ch==='"'&&!cell&&!closed){quoted=true;continue;}if(ch==='"'||closed)throw Error('Malformed CSV quoting');cell+=ch;
+ }if(quoted)throw Error('Unclosed CSV quote');if(row.length||cell||closed)line();
+ if(rows.length>501)throw Error('Maximum 500 CSV data rows');return rows;
+}
+const IRMS_IMPORT_COLUMNS=['report','key','label','type','required','period_rule','serial','section','group','options','min','max','formula_op','formula_left','formula_right','grid_parent','max_rows','prefill','bank_key'];
+function irmsImportPlan_(csv,existing,workspace){
+ const rows=irmsCsvParse_(csv);if(rows.length<2)throw Error('Add a header and data rows');
+ const headers=rows.shift().map(x=>x.trim().toLowerCase());
+ if(new Set(headers).size!==headers.length||!['report','key','label','type'].every(k=>headers.includes(k))||headers.some(k=>!IRMS_IMPORT_COLUMNS.includes(k)))throw Error('Invalid import headers; use supplied CSV format');
+ const groups=new Map();
+ rows.forEach((row,i)=>{
+ if(row.length!==headers.length)throw Error('Column count mismatch at data row '+(i+1));
+ const v=Object.fromEntries(headers.map((k,j)=>[k,row[j].trim()])),report=irmsText_(v.report,150),name=report.toLowerCase();
+ if(!groups.has(name))groups.set(name,{name:report,rows:[]});if(groups.get(name).name!==report)throw Error('Inconsistent report name');
+ const field={key:v.key,label:v.label,type:v.type,required:['yes','true','1'].includes((v.required||'').toLowerCase()),periodRule:v.period_rule||'none',serial:v.serial,section:v.section,group:v.group};
+ if(v.required&&!['yes','true','1','no','false','0'].includes(v.required.toLowerCase()))throw Error('Invalid required flag');
+ if(v.options)field.options=v.options.split('|').map(x=>x.trim());if(v.min)field.min=Number(v.min);if(v.max)field.max=Number(v.max);
+ if(v.type==='formula')field.formula={op:v.formula_op,left:v.formula_left,right:v.formula_right};
+ if(v.type==='grid'){field.columns=[];field.maxRows=v.max_rows?Number(v.max_rows):20;}
+ if(v.prefill)field.prefill=v.prefill;if(v.bank_key)field.bankKey=v.bank_key;
+ groups.get(name).rows.push({field,parent:v.grid_parent||''});
+ });
+ if(groups.size>20)throw Error('Maximum 20 reports per import');
+ return [...groups.values()].map(g=>{
+ const fields=g.rows.filter(x=>!x.parent).map(x=>x.field);
+ g.rows.filter(x=>x.parent).forEach(x=>{const p=fields.find(f=>f.key===x.parent&&f.type==='grid');if(!p)throw Error('Unknown grid parent '+x.parent);p.columns.push(x.field);});
+ const schema=irmsFields_(fields);if(JSON.stringify(schema).length>40000)throw Error('Template exceeds storage limit');
+ return {name:g.name,fields:schema,status:existing.some(t=>t.workspace===workspace&&t.name.toLowerCase()===g.name.toLowerCase())?'conflict':'create'};
+ });
+}
+function irmsImportContext_(workspace,csv){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices');irmsGet_(irmsRead_(db,'workspaces'),workspace);
+ if(!irmsCan_(a,off,workspace,'','org'))throw Error('Access denied');
+ return {a,db,plan:irmsImportPlan_(csv,irmsRead_(db,'templates'),workspace)};
+}
+function irmsPreviewImport(workspace,csv){const {plan}=irmsImportContext_(workspace,csv);return {reports:plan.map(p=>({name:p.name,fields:p.fields.length,status:p.status})),fingerprint:irmsReplicationFingerprint_({workspace,plan})};}
+function irmsApplyImport(workspace,csv,fingerprint){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{
+ const {a,db,plan}=irmsImportContext_(workspace,csv);if(irmsReplicationFingerprint_({workspace,plan})!==fingerprint)throw Error('Configuration changed; preview again');
+ if(plan.some(p=>p.status==='conflict'))throw Error('Resolve name conflicts before importing');
+ for(const p of plan){const t={id:irmsId_(),workspace,name:p.name,fields:p.fields,version:1,family:irmsId_()};irmsPut_(db,'templates',t);irmsAudit_(db,a,'import.template',t.id);}
+ return {created:plan.length};
+ }finally{lock.releaseLock();}
+}
+function irmsXml_(v){return String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));}
+function irmsCol_(i){let s='';for(let n=i+1;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;}
+function irmsXlsxParts_(sheets){
+ if(!sheets.length||sheets.length>45)throw Error('Invalid export sheet count');
+ const decl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships';
+ const part=(name,xml)=>({name,xml:decl+xml}),out=[],used=new Set();
+ const names=sheets.map((s,i)=>{let n=String(s.name).replace(/[\[\]:*?\/\\]/g,'_').replace(/^'+|'+$/g,'').slice(0,25)||'Sheet';let v=n,j=1;while(used.has(v.toLowerCase()))v=n+'_'+j++;used.add(v.toLowerCase());return v;});
+ out.push(part('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'));
+ out.push(part('_rels/.rels','<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'));
+ out.push(part('xl/workbook.xml','<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets>'+names.map((n,i)=>'<sheet name="'+irmsXml_(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'));
+ out.push(part('xl/_rels/workbook.xml.rels','<Relationships xmlns="'+pkg+'">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+rel+'/styles" Target="styles.xml"/></Relationships>'));
+ out.push(part('xl/styles.xml','<styleSheet xmlns="'+ns+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'));
+ let cells=0;
+ sheets.forEach((s,i)=>{
+ const rows=s.rows;if(!rows.length)throw Error('Empty sheet');const width=Math.max(...rows.map(r=>r.length));cells+=rows.length*width;if(cells>60000)throw Error('Export exceeds 60,000 cells; narrow selection');
+ const data=rows.map((r,j)=>'<row r="'+(j+1)+'">'+r.map((v,k)=>{const address=irmsCol_(k)+(j+1),sty=j===0?' s="1"':'';if(typeof v==='number'&&Number.isFinite(v))return '<c r="'+address+'"'+sty+'><v>'+v+'</v></c>';if(v==null)return '<c r="'+address+'"'+sty+'/>';return '<c r="'+address+'"'+sty+' t="inlineStr"><is><t xml:space="preserve">'+irmsXml_(v)+'</t></is></c>';}).join('')+'</row>').join('');
+ const range='A1:'+irmsCol_(width-1)+rows.length;
+ out.push(part('xl/worksheets/sheet'+(i+1)+'.xml','<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+width+'" width="24" customWidth="1"/></cols><sheetData>'+data+'</sheetData><autoFilter ref="'+range+'"/></worksheet>'));
+ });return out;
+}
+function irmsExportSheets_(fields,rows,summary){
+ const label=f=>(f.serial?'('+f.serial+') ':'')+f.label;
+ const scalar=fields.filter(f=>f.type!=='grid'),sheets=[{name:'Summary',rows:[['Metric','Value'],...summary]},{name:'Office returns',rows:[['Office','Status',...scalar.map(label)],...rows.map(r=>[r.office,r.status,...scalar.map(f=>r.values[f.key]??null)])]}];
+ fields.filter(f=>f.type==='grid').forEach(f=>sheets.push({name:f.label,rows:[['Office','Status','Row',...f.columns.map(label)],...rows.flatMap(r=>(Array.isArray(r.values[f.key])?r.values[f.key]:[]).map((x,i)=>[r.office,r.status,i+1,...f.columns.map(c=>x[c.key]??null)]))]}));
+ return sheets;
+}
+function irmsExportFile_(sheets){
+ const parts=irmsXlsxParts_(sheets),blob=Utilities.zip(parts.map(p=>Utilities.newBlob(p.xml,'application/xml',p.name)),'IRMS-report.xlsx');
+ return {filename:'IRMS-report.xlsx',base64:Utilities.base64Encode(blob.getBytes())};
+}
+function irmsExportCompilation(workspace,office,template,period,submittedOnly){
+ const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices'),o=irmsGet_(off,office),t=irmsGet_(irmsRead_(db,'templates'),template);
+ if(o.workspace!==workspace||t.workspace!==workspace||!irmsCan_(a,off,workspace,office,'read'))throw Error('Access denied');
+ const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&irmsPeriodValid_(x.frequency,period)&&(!x.startPeriod||period>=x.startPeriod)&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
+ const rs=irmsRead_(db,'returns'),rows=assignments.map(x=>{const r=rs.find(r=>r.assignment===x.id&&r.period===period);return {office:irmsGet_(off,x.office).name,status:r?.status||'pending',values:r&&(!submittedOnly||r.status==='submitted')?r.values:{}};});
+ const totals={};t.fields.filter(f=>f.type==='number').forEach(f=>{const values=rows.map(r=>r.values[f.key]);totals[f.key]=values.length&&values.every(Number.isFinite)?values.reduce((s,v)=>s+v,0):null;});irmsCalculate_(t.fields,totals);
+ const summary=[['Report',t.name],['Version',t.version],['Period',period],['Office scope',o.name],['Mode',submittedOnly?'Submitted only':'Live (includes drafts)'],['Expected',rows.length],['Submitted',rows.filter(r=>r.status==='submitted').length],['Note','Incomplete totals are blank; grids are detail rows only.'],...t.fields.filter(f=>['number','formula'].includes(f.type)).map(f=>[f.label,totals[f.key]??null])];
+ return irmsExportFile_(irmsExportSheets_(t.fields,rows,summary));
+}
