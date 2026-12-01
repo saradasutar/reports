@@ -21,13 +21,43 @@ const enums=xs=>xs.map(x=>({id:x,name:x}));
 function table(s,heads,rows){const t=el('table'),tr=el('tr');heads.forEach(h=>tr.append(el('th',h)));t.append(add(el('thead'),tr));const body=el('tbody');rows.forEach(row=>{const r=el('tr');row.forEach(v=>r.append(add(el('td'),v instanceof Node?v:el('span',v??'—'))));body.append(r);});t.append(body);s.append(add(el('div',undefined,'scroll'),t));}
 async function refresh(){model=await call('irmsLoad');$('identity').textContent=model.email;if(!model.workspaces.some(w=>w.id===workspace))workspace=model.workspaces[0]?.id||'';const w=$('workspace');w.replaceChildren();model.workspaces.forEach(x=>{const o=el('option',x.name);o.value=x.id;w.append(o);});w.value=workspace;render();}
 async function mutate(op,p){await call('irmsMutate',op,p);await refresh();status('Saved successfully.');}
-function render(){const c=$('content');c.replaceChildren();const modules=['Overview','Workspaces','Offices','Report library','Replication Centre','Blueprint Manager','Assignments','Reporting calendar','My returns','Compilation','Users','Audit'];$('nav').replaceChildren();modules.forEach(x=>{const b=btn(x,()=>{page=x;render();});b.setAttribute('aria-selected',String(page===x));$('nav').append(b);});
+function render(){const c=$('content');c.replaceChildren();const modules=['Overview','Workspaces','Offices','Report library','Replication Centre','Blueprint Manager','Access Links','Assignments','Reporting calendar','My returns','Compilation','Users','Audit'];$('nav').replaceChildren();modules.forEach(x=>{const b=btn(x,()=>{page=x;render();});b.setAttribute('aria-selected',String(page===x));$('nav').append(b);});
 if(page==='Overview'){const s=block('Workspace overview'),g=el('div',undefined,'grid');[['Workspaces',model.workspaces.length],['Offices',current('offices').length],['Templates',current('templates').length],['Assignments',current('assignments').length],['Submitted returns',current('returns').filter(r=>r.status==='submitted').length]].forEach(([k,v])=>g.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));s.append(g);return;}
 if(page==='Workspaces'){const s=block('Organisations');table(s,['Name'],model.workspaces.map(w=>[w.name]));if(model.master){const n=field(s,'New organisation name');action(s,'Create workspace',()=>mutate('workspace',{name:n.value}));}return;}
 if(!workspace){block('Select or create a workspace');return;}
 const admin=model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===workspace&&r.role==='orgAdmin');
 if(page==='Offices'){const s=block('Office hierarchy');table(s,['Office','Parent office'],current('offices').map(o=>[o.name,o.parent?name('offices',o.parent):'Top level']));if(admin){const n=field(s,'Office name'),parent=select(s,'Parent office',[{id:'',name:'Top level'},...opts(current('offices'))]);action(s,'Add office',()=>mutate('office',{workspace,name:n.value,parent:parent.value}));}}
 if(page==='Report library'){const s=block('Report templates');table(s,['Report','Version','Fields'],current('templates').map(t=>[t.name,t.version,t.fields.map(f=>f.label).join(', ')]));if(admin){const version=select(s,'Create a new template or publish a new version',[{id:'',name:'New template'},...current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))]),n=field(s,'Report name'),rows=el('div'),inputs=[];s.append(rows);function addField(initial){const r=el('div',undefined,'tile'),key=field(r,'Field identifier (lowercase letters, numbers, underscore)'),label=field(r,'Column heading'),type=select(r,'Type',enums(['number','text'])),rule=select(r,'Across periods',enums(['sum','latest','none'])),required=select(r,'Required',enums(['yes','no']));if(initial){key.value=initial.key;label.value=initial.label;type.value=initial.type;rule.value=initial.periodRule;required.value=initial.required?'yes':'no';}inputs.push({r,key,label,type,rule,required});r.append(btn('Remove field',()=>{rows.removeChild(r);inputs.splice(inputs.findIndex(x=>x.r===r),1);}));rows.append(r);}addField();version.onchange=()=>{const t=model.templates.find(t=>t.id===version.value);rows.replaceChildren();inputs.splice(0);n.value=t?.name||'';if(t)t.fields.forEach(addField);else addField();};action(s,'Add field',()=>addField());action(s,'Save new template / version',()=>mutate(version.value?'version':'template',{workspace,source:version.value,name:n.value,fields:inputs.map(x=>({key:x.key.value,label:x.label.value,type:x.type.value,periodRule:x.rule.value,required:x.required.value==='yes'}))}));s.append(el('p','Published versions are immutable. Existing assignments and submitted returns remain pinned to their original template.','sub'));const d=block('Replicate an authorised template');const src=select(d,'Source template',model.templates.map(t=>({id:t.id,name:name('workspaces',t.workspace)+' — '+t.name}))),dest=field(d,'New report name');action(d,'Create independent copy',()=>mutate('replicate',{workspace,source:src.value,name:dest.value}));}}
+if(page==='Access Links'){
+ const s=block('Central Access Link Manager');
+ const manages=o=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===o.workspace&&(r.role==='orgAdmin'||r.role==='officeAdmin'));
+ // The backend validates the exact office subtree. Limit the UI to assignments already visible.
+ const eligible=model.assignments.filter(a=>a.workspace===workspace&&manages(a));
+ s.append(el('p','Identity-bound links open one assigned report and one reporting period. Recipients must use their authorised Google Workspace email. Links do not grant access to the master dashboard.','sub'));
+ const assigned=select(s,'Office / report assignment',eligible.map(a=>({id:a.id,name:name('offices',a.office)+' / '+name('templates',a.template)+' / '+a.frequency})));
+ const period=field(s,'Reporting period'),recipient=field(s,'Recipient institutional email','email'),permission=select(s,'Permission',[{id:'view',name:'View and print only'},{id:'draft',name:'View and save draft'},{id:'submit',name:'View, edit and submit'}]),days=field(s,'Validity in days (1–90)','number','30');days.min='1';days.max='90';
+ const update=()=>{const a=eligible.find(x=>x.id===assigned.value);period.value=a?model.periods[a.frequency]:'';};assigned.onchange=update;update();
+ const issued=el('div');s.append(issued);
+ if(eligible.length)action(s,'Generate scoped access link',async()=>{if(!confirm('Create this access grant for '+recipient.value+'?'))return;const x=await call('irmsCreateAccessLink',{assignment:assigned.value,period:period.value,recipient:recipient.value,permission:permission.value,days:Number(days.value)});issued.replaceChildren(el('p','Link created. Share only with the intended recipient.'));showUrl(issued,x.url);status('Access link created.');await populate();});
+ else s.append(el('p','No manageable report assignments.','sub'));
+ function showUrl(parent,url){if(!url){parent.append(el('p','Deployment URL unavailable. Deploy the authorised web app first.'));return;}const input=el('input');input.readOnly=true;input.value=url;input.setAttribute('aria-label','Access URL');parent.append(input,btn('Copy URL',async()=>{try{await navigator.clipboard.writeText(url);status('URL copied.');}catch(e){input.focus();input.select();status('Select and copy the URL manually.');}}));}
+ const l=block('Manage issued links'),body=el('div');l.append(body);
+ async function populate(){
+  const data=await call('irmsAccessLinks',workspace);body.replaceChildren();
+  table(body,['Office / report','Period','Recipient','Permission','State / expiry','Actions'],data.links.map(x=>{
+   const controls=el('div');
+   controls.append(btn('Show URL',()=>{issued.replaceChildren();showUrl(issued,x.url);issued.scrollIntoView({block:'nearest'});}));
+   const change=(op,d)=>async()=>{if(!confirm(op+' this access link?'))return;await call('irmsManageAccessLink',x.id,op,d);await populate();status('Access link updated.');};
+   if(x.state==='active')controls.append(btn('Pause',change('pause')));
+   if(x.state==='paused')controls.append(btn('Reactivate',change('resume')));
+   if(['active','paused'].includes(x.state))controls.append(btn('Renew',async()=>{const v=prompt('New validity in days (1–90)','30');if(v===null)return;await change('renew',Number(v))();}));
+   if(x.state!=='revoked')controls.append(btn('Revoke',change('revoke')));
+   return [x.office+' / '+x.report,x.period,x.recipient,x.permission,x.state+' / '+new Date(x.expires).toLocaleString(),controls];
+  }));
+  body.append(el('h3','Recent access history'));table(body,['Date/time','Actor','Action','Link ID'],data.history.map(h=>[h.at,h.actor,h.op,h.target]));
+ }
+ action(l,'Refresh access links and history',populate);return;
+}
 if(page==='Blueprint Manager'){
  const s=block('Organisation & Office Blueprint Manager');
  const allowed=w=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===w&&r.role==='orgAdmin');
