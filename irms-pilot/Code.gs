@@ -59,7 +59,49 @@ function irmsPeriods_(date){
  return {monthly:iso.slice(0,7),quarterly:fy+'-FY-Q'+(Math.floor(((month+8)%12)/3)+1),halfyearly:fy+'-FY-H'+(((month+8)%12)<6?1:2),annual:fy+'-FY',once:'once'};
 }
 function irmsPeriodValid_(freq,p){return typeof p==='string'&&({monthly:/^\d{4}-(0[1-9]|1[0-2])$/,quarterly:/^\d{4}-FY-Q[1-4]$/,halfyearly:/^\d{4}-FY-H[12]$/,annual:/^\d{4}-FY$/,once:/^once$/}[freq]||/$a/).test(p);}
-function irmsFields_(fields){if(!Array.isArray(fields)||!fields.length||fields.length>40)throw Error('Add 1–40 fields');const used=new Set();return fields.map(f=>{const key=irmsText_(f.key,40);if(!/^[a-z][a-z0-9_]*$/.test(key)||used.has(key)||['constructor','prototype','__proto__'].includes(key))throw Error('Invalid or duplicate field key');used.add(key);if(!['number','text'].includes(f.type))throw Error('Invalid field type');if(!['sum','latest','none'].includes(f.periodRule))throw Error('Invalid period rule');return {key,label:irmsText_(f.label,160),type:f.type,required:!!f.required,periodRule:f.type==='number'?f.periodRule:'none',officeRule:f.type==='number'?'sum':'none'};});}
+function irmsFields_(fields,nested=false){
+ if(!Array.isArray(fields)||!fields.length||fields.length>(nested?12:40))throw Error('Add valid fields (maximum '+(nested?12:40)+')');
+ const prior=new Map(),used=new Set();
+ return fields.map(f=>{
+ const key=irmsText_(f.key,40);if(!/^[a-z][a-z0-9_]*$/.test(key)||used.has(key)||['constructor','prototype','__proto__'].includes(key))throw Error('Invalid or duplicate field key');
+ used.add(key);if(!['number','text','date','select','formula',...(nested?[]:['grid'])].includes(f.type))throw Error('Invalid field type');
+ const o={key,label:irmsText_(f.label,160),type:f.type,required:!!f.required,periodRule:'none',officeRule:'none'};
+ if(f.serial)o.serial=irmsText_(f.serial,30);if(f.section)o.section=irmsText_(f.section,120);
+ if(f.type==='number'){if(!['sum','latest','none'].includes(f.periodRule))throw Error('Invalid period rule');o.periodRule=f.periodRule;o.officeRule='sum';if(f.min!==undefined&&f.min!==null&&f.min!==''){if(!Number.isFinite(f.min))throw Error('Invalid minimum');o.min=f.min;}if(f.max!==undefined&&f.max!==null&&f.max!==''){if(!Number.isFinite(f.max))throw Error('Invalid maximum');o.max=f.max;}if(o.min!==undefined&&o.max!==undefined&&o.min>o.max)throw Error('Minimum exceeds maximum');}
+ if(f.type==='select'){if(!Array.isArray(f.options)||!f.options.length||f.options.length>50)throw Error('Add 1–50 dropdown options');o.options=f.options.map(x=>irmsText_(x,160));if(new Set(o.options).size!==o.options.length)throw Error('Duplicate dropdown option');}
+ if(f.type==='formula'){const a=f.formula;if(!a||!['add','subtract','multiply','divide','percent'].includes(a.op)||![a.left,a.right].every(k=>['number','formula'].includes(prior.get(k))))throw Error('Formula must refer to preceding numeric fields: '+o.label);o.formula={op:a.op,left:a.left,right:a.right};}
+ if(f.type==='grid'){o.columns=irmsFields_(f.columns,true);o.maxRows=f.maxRows===undefined?20:f.maxRows;if(!Number.isInteger(o.maxRows)||o.maxRows<1||o.maxRows>50)throw Error('Grid row limit must be 1–50');}
+ prior.set(key,f.type);return o;
+ });
+}
+function irmsFormula_(f,values){
+ const x=values[f.formula.left],y=values[f.formula.right];if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ const op=f.formula.op;const v=op==='add'?x+y:op==='subtract'?x-y:op==='multiply'?x*y:y===0?null:op==='percent'?x/y*100:x/y;
+ return Number.isFinite(v)?v:null;
+}
+function irmsCalculate_(fields,values){fields.filter(f=>f.type==='formula').forEach(f=>values[f.key]=irmsFormula_(f,values));return values;}
+function irmsDateValid_(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
+function irmsValidateValues_(fields,input,submit){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid field values');
+ const values={};
+ for(const f of fields){
+ const v=Object.prototype.hasOwnProperty.call(input,f.key)?input[f.key]:null;
+ if(f.type==='formula'){values[f.key]=irmsFormula_(f,values);if(submit&&f.required&&values[f.key]===null)throw Error('Cannot calculate: '+f.label);continue;}
+ if(f.type==='grid'){
+  if(v!==null&&v!==undefined&&!Array.isArray(v))throw Error('Invalid grid: '+f.label);
+  const rows=v||[];if(rows.length>f.maxRows)throw Error('Too many rows: '+f.label);
+  if(submit&&f.required&&!rows.length)throw Error('Required: '+f.label);
+  values[f.key]=rows.map(row=>irmsValidateValues_(f.columns,row,submit));continue;
+ }
+ if(v===''||v==null){if(submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;continue;}
+ if(f.type==='number'){if(!Number.isFinite(v)||f.min!==undefined&&v<f.min||f.max!==undefined&&v>f.max)throw Error('Invalid number or range: '+f.label);values[f.key]=v;}
+ else if(f.type==='date'){if(!irmsDateValid_(v))throw Error('Invalid date: '+f.label);values[f.key]=v;}
+ else if(f.type==='select'){if(!f.options.includes(v))throw Error('Invalid option: '+f.label);values[f.key]=v;}
+ else values[f.key]=irmsText_(v,2000);
+ }
+ return values;
+}
+
 function irmsMutate(op,p){
  const lock=LockService.getScriptLock();lock.waitLock(20000);
  try {
@@ -73,7 +115,7 @@ function irmsMutate(op,p){
  else if(op==='replicate'){need(p.workspace,'','org');const src=irmsGet_(ts,p.source);need(src.workspace,'','org');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:src.fields,version:1,family:irmsId_(),source:src.id};}
  else if(op==='version'){need(p.workspace,'','org');const src=irmsGet_(ts,p.source);if(src.workspace!==p.workspace)throw Error('Wrong workspace');const family=src.family||src.id;if(ts.some(t=>(t.family||t.id)===family&&t.version>src.version))throw Error('Select latest version');tab='templates';o={id:irmsId_(),workspace:p.workspace,name:irmsText_(p.name,150),fields:irmsFields_(p.fields),version:src.version+1,family,source:src.id};}
  else if(op==='assign'){need(p.workspace,'','org');const office=irmsGet_(off,p.office),t=irmsGet_(ts,p.template);if(office.workspace!==p.workspace||t.workspace!==p.workspace)throw Error('Wrong workspace');if(!['monthly','quarterly','halfyearly','annual','once'].includes(p.frequency))throw Error('Invalid frequency');if(as.some(x=>x.office===p.office&&x.template===p.template&&x.frequency===p.frequency))throw Error('Already assigned');tab='assignments';o={id:irmsId_(),workspace:p.workspace,office:p.office,template:p.template,frequency:p.frequency,dueDays:irmsDueDays_(p.dueDays),startPeriod:irmsStart_(p.frequency,p.startPeriod)};}
- else if(op==='return'){const x=irmsGet_(as,p.assignment);need(x.workspace,x.office,'write');if(!irmsPeriodValid_(x.frequency,p.period)|| (x.startPeriod&&p.period<x.startPeriod))throw Error('Invalid reporting period');const t=irmsGet_(ts,x.template),old=rs.find(r=>r.assignment===x.id&&r.period===p.period);if(old&&old.status==='submitted')throw Error('Submitted return is locked');if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');const values={};t.fields.forEach(f=>{const v=p.values&&p.values[f.key];if(v===''||v==null){if(p.submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;}else if(f.type==='number'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid number');values[f.key]=v;}else{values[f.key]=irmsText_(v,2000);}});tab='returns';o={id:old?old.id:irmsId_(),workspace:x.workspace,office:x.office,assignment:x.id,template:t.id,period:p.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};}
+ else if(op==='return'){const x=irmsGet_(as,p.assignment);need(x.workspace,x.office,'write');if(!irmsPeriodValid_(x.frequency,p.period)|| (x.startPeriod&&p.period<x.startPeriod))throw Error('Invalid reporting period');const t=irmsGet_(ts,x.template),old=rs.find(r=>r.assignment===x.id&&r.period===p.period);if(old&&old.status==='submitted')throw Error('Submitted return is locked');if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');const values=irmsValidateValues_(t.fields,p.values,p.submit);tab='returns';o={id:old?old.id:irmsId_(),workspace:x.workspace,office:x.office,assignment:x.id,template:t.id,period:p.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};}
  else throw Error('Unknown action');
  irmsPut_(db,tab,o);irmsAudit_(db,a,op,o.id);return {ok:true,id:o.id};
  } finally {lock.releaseLock();}
@@ -84,6 +126,7 @@ function irmsCompile(workspace,office,template,period){
  const assignments=irmsRead_(db,'assignments').filter(x=>x.workspace===workspace&&x.template===template&&irmsPeriodValid_(x.frequency,period)&&irmsWithin_(off,x.office,office)&&irmsCan_(a,off,workspace,x.office,'read'));
  const ids=new Set(assignments.filter(x=>!x.startPeriod||period>=x.startPeriod).map(x=>x.id)),rows=irmsRead_(db,'returns').filter(r=>ids.has(r.assignment)&&r.period===period), totals={};
  t.fields.filter(f=>f.type==='number').forEach(f=>{const vals=rows.map(r=>r.values[f.key]).filter(v=>typeof v==='number');totals[f.key]=vals.length?vals.reduce((s,v)=>s+v,0):null;});
+ irmsCalculate_(t.fields,totals);
  return {expected:ids.size,submitted:rows.filter(r=>r.status==='submitted').length,totals,rows:rows.map(r=>({office:irmsGet_(off,r.office).name,status:r.status,values:r.values}))};
 }
 
@@ -124,10 +167,10 @@ function irmsMonthlyRollup_(fields,months,assignments,returns){
    else if(f.periodRule==='sum'){values[f.key]=expected.length&&v.every(x=>typeof x==='number')?v.reduce((s,x)=>s+x,0):null;}
    else values[f.key]=null;
   });
-  return {office:a.office,expected:expected.length,submitted:byMonth.size,missing,values};
+  irmsCalculate_(fields,values);return {office:a.office,expected:expected.length,submitted:byMonth.size,missing,values};
  }).filter(r=>r.expected);
  const totals={};fields.filter(f=>f.type==='number').forEach(f=>{const v=rows.map(r=>r.values[f.key]);totals[f.key]=v.length&&v.every(x=>typeof x==='number')?v.reduce((s,x)=>s+x,0):null;});
- return {expected:rows.reduce((s,r)=>s+r.expected,0),submitted:rows.reduce((s,r)=>s+r.submitted,0),rows,totals};
+ irmsCalculate_(fields,totals);return {expected:rows.reduce((s,r)=>s+r.expected,0),submitted:rows.reduce((s,r)=>s+r.submitted,0),rows,totals};
 }
 function irmsCompilePeriods(workspace,office,template,period){
  const a=irmsActor_(),db=irmsDb_(),off=irmsRead_(db,'offices');if(!irmsCan_(a,off,workspace,office,'read')||irmsGet_(off,office).workspace!==workspace)throw Error('Access denied');
@@ -382,8 +425,8 @@ function irmsLinkSave(id,p){
  const old=irmsRead_(db,'returns').find(r=>r.assignment===assignment.id&&r.period===link.period);
  if(old&&old.status==='submitted')throw Error('Submitted return is locked');
  if((old?old.rev:0)!==p.rev)throw Error('Return changed; refresh');
- const values={};t.fields.forEach(f=>{const v=p.values&&p.values[f.key];if(v===''||v==null){if(p.submit&&f.required)throw Error('Required: '+f.label);values[f.key]=null;}else if(f.type==='number'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid number');values[f.key]=v;}else values[f.key]=irmsText_(v,2000);});
+ const values=irmsValidateValues_(t.fields,p.values,p.submit);
  const o={id:old?old.id:irmsId_(),workspace:link.workspace,office:link.office,assignment:assignment.id,template:t.id,period:link.period,values,fields:t.fields,status:p.submit?'submitted':'draft',rev:(old?old.rev:0)+1,updated:new Date().toISOString()};
- irmsPut_(db,'returns',o);irmsAudit_(db,{email},p.submit?'access.submit':'access.save',id);return {ok:true,rev:o.rev,status:o.status};
+ irmsPut_(db,'returns',o);irmsAudit_(db,{email},p.submit?'access.submit':'access.save',id);return {ok:true,rev:o.rev,status:o.status,values:o.values};
  }finally{lock.releaseLock();}
 }
