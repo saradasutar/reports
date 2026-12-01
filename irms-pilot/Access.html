@@ -60,10 +60,16 @@ function studioDisplay(v){if(Array.isArray(v))return v.length+' row(s) — open 
 
 let form;
 function render(){panel.replaceChildren();panel.hidden=false;inputs={};panel.append(node('h2',record.report),node('p',record.office+' • '+record.period+' • '+record.status));const expiry=node('p','Access valid until '+new Date(record.expires).toLocaleString()+' · Permission: '+record.permission);expiry.className='muted';panel.append(expiry);const editable=record.permission!=='view'&&record.status!=='submitted';
-form=studioEntry(panel,record.fields,record.values,editable);studioPrint(panel,record.fields,form.read,record.report,record.office+' · '+record.period+' · '+record.status);
-if(editable){panel.append(button('Save draft',()=>save(false)));if(record.permission==='submit')panel.append(button('Submit and lock',()=>{if(confirm('Submit this return? Further editing will be locked.'))return save(true);}));}
+const sourceInfo=node('div'),formHost=node('div');panel.append(sourceInfo,formHost);let refs={...(record.sources||{})};
+const showSources=(warnings=[])=>{sourceInfo.replaceChildren();const lines=record.fields.filter(f=>refs[f.key]).map(f=>{const r=refs[f.key];return f.label+': '+(r.kind==='bank'?'Data Bank revision '+r.version+' (effective '+r.effective+')':'Previous submitted period '+r.period);});if(lines.length){const p=node('p','Imported sources (subject to validation on save): '+lines.join(' · '));p.className='muted';sourceInfo.append(p);}warnings.forEach(w=>sourceInfo.append(node('p',w)));};
+const draw=values=>{formHost.replaceChildren();form=studioEntry(formHost,record.fields,values,editable);studioPrint(formHost,record.fields,form.read,record.report,record.office+' · '+record.period+' · '+record.status);};
+draw(record.values);showSources();
+if(editable){
+ if(record.fields.some(f=>f.prefill))panel.append(button('Fill blank fields from configured sources',async()=>{const imported=await call('irmsLinkPrefill',id),values=form.read();let count=0;for(const [k,v] of Object.entries(imported.values)){if(values[k]===null||values[k]===undefined||values[k]===''){values[k]=v;refs[k]=imported.sources[k];count++;}}record.sources=refs;draw(values);showSources(imported.warnings);say(count+' blank field(s) filled; review before saving.');}));
+ panel.append(button('Save draft',()=>save(false)));if(record.permission==='submit')panel.append(button('Submit and lock',()=>{if(confirm('Submit this return? Further editing will be locked.'))return save(true);}));
+}
 panel.append(button('Refresh',async()=>{if(editable&&!confirm('Reload from server? Unsaved changes will be discarded.'))return;await load();}));}
 async function load(){try{record=await call('irmsLinkLoad',id);render();say('Access verified.');}catch(e){panel.hidden=true;panel.replaceChildren();record=null;say(e.message,true);}}
-async function save(submit){const values=form.read();try{const r=await call('irmsLinkSave',id,{values,rev:record.rev,submit});record={...record,values:r.values,rev:r.rev,status:r.status};render();say(submit?'Return submitted.':'Draft saved.');}catch(e){say(e.message,true);}}
+async function save(submit){const values=form.read();try{const r=await call('irmsLinkSave',id,{values,sources:record.sources||{},rev:record.rev,submit});record={...record,values:r.values,sources:r.sources||{},rev:r.rev,status:r.status};render();say(submit?'Return submitted.':'Draft saved.');}catch(e){say(e.message,true);}}
 load();
 </script></body></html>
