@@ -5979,6 +5979,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
 <link rel="stylesheet" href="portal-ux-v201.css?v=20.1.0">
 <link rel="stylesheet" href="portal-clean-v22.css?v=22.0.1">
+<link rel="stylesheet" href="portal-intelligent-v23.css?v=23.0.0">
 </head>
 
 
@@ -7076,7 +7077,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 22.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 23.0.0</span></span>
 
   </footer>
 
@@ -9008,7 +9009,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 22.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 23.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -14935,6 +14936,7 @@ function adgbAlignPreviewLayout(){
       if(state.connected&&adgbPerfData_.firstReadyMs===null)adgbPerfData_.firstReadyMs=Math.round(performance.now()-adgbPerfData_.started);
 
       adgbPerfShow_();
+      window.dispatchEvent(new CustomEvent('adgb-v23-render'));
 
     }
 
@@ -19132,6 +19134,7 @@ function renderAdminSubjects(){
 
 <script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=22.0.1"></script>
 <script src="portal-clean-v22.js?v=22.0.0"></script>
+<script src="portal-intelligent-v23.js?v=23.0.0"></script>
 </body>
 
 </html> 
