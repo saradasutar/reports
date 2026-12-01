@@ -83,9 +83,37 @@ function studioPrint(parent,defs,read,title,subtitle,prefs={layout:'A4 portrait'
 
 function studioDisplay(v){if(Array.isArray(v))return v.length+' row(s) — open individual return';return v;}
 
-function render(){const c=$('content');c.replaceChildren();const modules=['Overview','Workspaces','Offices','Report library','Central Data Bank','Replication Centre','Blueprint Manager','Access Links','Assignments','Reporting calendar','My returns','Compilation','Print & export','Users','Audit'];$('nav').replaceChildren();modules.forEach(x=>{const b=btn(x,()=>{page=x;render();});b.setAttribute('aria-selected',String(page===x));$('nav').append(b);});
+function render(){const c=$('content');c.replaceChildren();const modules=['Overview','Workspaces','Offices','Report library','Central Data Bank','Replication Centre','Blueprint Manager','Access Links','Assignments','Reporting calendar','My returns','Compilation','Print & export','Users','Audit',...(model.master?['System health']:[])];$('nav').replaceChildren();modules.forEach(x=>{const b=btn(x,()=>{page=x;render();});b.setAttribute('aria-selected',String(page===x));$('nav').append(b);});
 if(page==='Overview'){const s=block('Workspace overview'),g=el('div',undefined,'grid');[['Workspaces',model.workspaces.length],['Offices',current('offices').length],['Templates',current('templates').length],['Assignments',current('assignments').length],['Submitted returns',current('returns').filter(r=>r.status==='submitted').length]].forEach(([k,v])=>g.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));s.append(g);return;}
 if(page==='Workspaces'){const s=block('Organisations');table(s,['Name'],model.workspaces.map(w=>[w.name]));if(model.master){const n=field(s,'New organisation name');action(s,'Create workspace',()=>mutate('workspace',{name:n.value}));}return;}
+if(page==='System health'){
+ const s=block('Backup, Recovery & System Health');
+ if(!model.master){s.append(el('p','Master administrator access required.'));return;}
+ s.append(el('p','Owner-only operations. Backups are private configuration and data snapshots. Recovery creates an isolated verified spreadsheet and never replaces the active database.','sub'));
+ const diagnostics=el('div');s.append(diagnostics);
+ action(s,'Run integrity and health scan',async()=>{
+  const r=await call('irmsHealthReport');diagnostics.replaceChildren(el('h3','Health: '+r.status.toUpperCase()),el('p','Checked '+new Date(r.checked).toLocaleString()+' · Scan time '+r.elapsedMs+' ms'));
+  const cards=el('div',undefined,'grid');[['Records scanned',Object.values(r.counts).reduce((a,b)=>a+b,0)],['Integrity errors',r.issueCount],['Warnings',r.warningCount]].forEach(([k,v])=>cards.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));diagnostics.append(cards);
+  table(diagnostics,['Storage table','Record count'],Object.entries(r.counts));if(r.issues.length)table(diagnostics,['Integrity issues (first 100)'],r.issues.map(x=>[x]));if(r.warnings.length)table(diagnostics,['Warnings (first 100)'],r.warnings.map(x=>[x]));status('Health scan completed.');
+ });
+ const b=block('Private backup management'),out=el('div');let preview=null;
+ b.append(el('p','Manual backups and optional daily backups around 02:00 IST. Google Apps Script controls the exact execution time. No automatic deletion of backups.','sub'));
+ async function populate(){
+  const r=await call('irmsBackupList');out.replaceChildren();preview=null;
+  out.append(el('h3','Daily backup: '+(r.enabled?'Enabled':'Disabled')),el('p','Installed scheduler triggers: '+r.triggerCount+' · '+r.total+' backup files'));
+  if(r.last)out.append(el('p','Last attempt: '+r.last.status+' · '+new Date(r.last.at).toLocaleString()+(r.last.message?' · '+r.last.message:'')));
+  else out.append(el('p','No backup attempt recorded.'));
+  const rows=r.items.map(x=>[x.name,new Date(x.created).toLocaleString(),(x.size/1024).toFixed(1)+' KB',btn('Verify / preview recovery',async()=>{
+    preview=null;recovery.replaceChildren();const v=await call('irmsPreviewRecovery',x.id);preview={id:x.id,fingerprint:v.fingerprint};recovery.append(el('h3','Verified backup — '+new Date(v.created).toLocaleString()));table(recovery,['Storage table','Records to recover'],Object.entries(v.counts));
+    recovery.append(el('p','This action creates a private recovery spreadsheet. Your live database will not be switched or overwritten.','sub'));
+    action(recovery,'Create isolated recovery copy',async()=>{if(!preview||preview.id!==x.id)throw Error('Preview again');if(!confirm('Create a private verified recovery copy? This does not restore into the live system.'))return;const z=await call('irmsRecoverCopy',preview.id,preview.fingerprint);recovery.replaceChildren(el('h3','Verified recovery copy created'),el('p',z.name));const link=el('a','Open private recovery spreadsheet');link.href=z.url;link.target='_blank';link.rel='noopener noreferrer';recovery.append(link);status('Recovery copy verified. Active database unchanged.');});
+   })]);
+  table(out,['Backup name','Created','Size','Recovery'],rows);
+ }
+ action(b,'Create backup now',async()=>{const r=await call('irmsCreateBackup');status('Backup verified: '+r.records+' records.');await populate();});
+ b.append(add(el('div',undefined,'actions'),btn('Enable daily backup',async()=>{if(!confirm('Enable daily private backups around 02:00 IST?'))return;await call('irmsSetBackupSchedule',true);await populate();status('Daily backup schedule enabled.');}),btn('Disable daily backup',async()=>{if(!confirm('Disable daily backups? Existing files will remain.'))return;await call('irmsSetBackupSchedule',false);await populate();status('Daily backup schedule disabled.');})));
+ action(b,'Refresh backup history',populate);b.append(out);const recovery=el('div');b.append(recovery);return;
+}
 if(!workspace){block('Select or create a workspace');return;}
 const admin=model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===workspace&&r.role==='orgAdmin');
 if(page==='Offices'){const s=block('Office hierarchy');table(s,['Office','Parent office'],current('offices').map(o=>[o.name,o.parent?name('offices',o.parent):'Top level']));if(admin){const n=field(s,'Office name'),parent=select(s,'Parent office',[{id:'',name:'Top level'},...opts(current('offices'))]);action(s,'Add office',()=>mutate('office',{workspace,name:n.value,parent:parent.value}));}}
