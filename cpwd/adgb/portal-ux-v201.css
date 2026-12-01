@@ -26,7 +26,7 @@ body.adgb-ux21{font-family:"Segoe UI",Arial,sans-serif;color:var(--ux-ink);backg
 .adgb-ux21 .ux21-results button:hover{border-color:var(--ux-blue);background:#e9f3fb}
 .adgb-ux21 .ux21-results small{color:var(--ux-muted);font-weight:400;font-size:11px}
 .adgb-ux21 .ux21-results button span{min-width:0;overflow-wrap:anywhere}
-.adgb-ux21.ux21-home header{background:var(--ux-navy)!important;box-shadow:none!important;border-bottom:3px solid var(--ux-teal)}
+.adgb-ux21.ux21-home>header{background:var(--ux-navy)!important;box-shadow:none!important;border-bottom:3px solid var(--ux-teal)}
 .adgb-ux21.ux21-home .brand-copy strong{font-size:clamp(17px,2vw,25px)!important;letter-spacing:-.015em}
 .adgb-ux21.ux21-home .brand-copy small{font-size:12px!important;color:#d8e8f5!important}
 .adgb-ux21.ux21-home .adgb-sidebar{background:#123451!important}
@@ -95,3 +95,15 @@ body.adgb-ux21{font-family:"Segoe UI",Arial,sans-serif;color:var(--ux-ink);backg
 @media(prefers-reduced-motion:reduce){.adgb-ux21 .ux21-shortcuts *,.adgb-ux21 .ux21-dialog *{transition:none!important;animation:none!important}}
 }
 @media print{.ux21-shortcuts,.ux21-dialog{display:none!important}.ux21-report-details:not([open])>*:not(summary){display:block!important}.ux21-report-details summary{display:none!important}}
+
+@media screen{
+.adgb-ux21.ux21-home .adgb-shell.matrix-expanded .ux21-wide-button{display:none!important}
+@media(max-width:1100px){.adgb-ux21 .ux21-wide-button{display:none!important}}
+.adgb-ux21.ux21-shared #app .workspace-hero{border-left:4px solid #087e78!important}
+.adgb-ux21.ux21-shared #app .workspace-hero h2{font-size:clamp(22px,2.8vw,32px)!important}
+.adgb-ux21.ux21-shared #app .entry-main-tab{min-height:44px!important;font-size:14px!important}
+.adgb-ux21.ux21-shared #app .workspace-entry-heading h3{font-size:16px!important;line-height:1.35}
+.adgb-ux21.ux21-shared #app .shared-annexure-card{border-top:3px solid #1765a5!important}
+.adgb-ux21.ux21-shared #app .annexure-navigation a,.adgb-ux21.ux21-shared #app .v18-annexure-nav a{min-height:38px!important}
+@media(max-width:720px){.adgb-ux21.ux21-shared #app .entry-main-tabs{gap:5px!important}.adgb-ux21.ux21-shared #app .entry-main-tab{flex:1 1 42%!important;padding:8px 5px!important;font-size:12px!important}}
+}
