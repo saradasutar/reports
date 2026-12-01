@@ -5,7 +5,7 @@ This is an additive pilot, not a replacement of ADG(B) or its private backend. T
 ## Owner setup (once, in an approved test environment)
 1. Create a NEW Google Apps Script project (do not replace existing Code.gs).
 2. Copy this folder's Code.gs and Index.html into corresponding files in the new project.
-3. Run irmsInstallOwner once from the owner editor and grant the required scopes. It creates a separate private test spreadsheet.
+3. Run `irmsInstallOwner_` once (private editor-only installer) from the owner editor and grant the required scopes. It creates a separate private test spreadsheet.
 4. Deploy as a web app executing as the owner, restricted to the approved authenticated Google Workspace domain. Do not select anonymous access. Active user email must be available for every permitted role; otherwise the application denies access.
 5. Open the deployment URL as the owner and create synthetic workspaces and offices. Test each delegated role with real authorised test accounts and confirm cross-workspace denial.
 6. After owner acceptance, configure the approved deployment URL as the master dashboard entry on https://saradasutar.github.io/reports/. This one-time connection is not yet performed. Future workspace/office/template creation is through the dashboard.
@@ -13,13 +13,18 @@ This is an additive pilot, not a replacement of ADG(B) or its private backend. T
 ## Implemented pilot scope
 - Workspace creation; arbitrary-depth office creation and stable identifiers.
 - Authorised organisation admins, office admins, operators and viewers; grant and revoke.
-- Simple numeric/text template builder, independent authorised template copies, assignment of the same template to multiple offices with monthly, quarterly, half-yearly, annual (financial year) and one-off frequencies.
-- Current reporting-period defaults, per-period draft and submission lock, revision checks, office roll-up for a selected template and period, audit events, print view.
+- Simple numeric/text template builder, independent authorised template copies, immutable template version publishing, and assignments pinned to a selected version. Monthly, quarterly, half-yearly, annual (financial year) and one-off frequencies.
+- Current reporting-period defaults, first reporting period, calendar-day deadline after period end, calculated calendar of current and previous two periods, per-period draft and submission lock, revision checks, same-period office roll-up, audit events, print view.
+- Submitted-only monthly-to-quarterly, half-yearly and annual roll-ups for a selected template version. Sum requires every expected month's numeric figure; latest uses the final expected month's numeric figure. A missing office value makes the aggregate blank. Drafts and direct quarterly submissions are excluded from this calculation.
 - Logical workspace isolation and backend scope checks. The owner controls a single private pilot spreadsheet. No automatic production migration.
 
 ## Outstanding before production
 - Approved deployment, security and accessibility audits, real integration/permission and load tests, backup/restore, transaction-safe audit, physically separate workspace databases if required.
-- Role-specific navigation, link issuance and revocation, office transfers and history, report collection blueprints, linked template versions, spreadsheet imports, grids/formulas, official annexure print formats, cross-period aggregation (period rule metadata exists but is not applied), scheduled deadlines/reminders, carry-forward, reopening, submission snapshots/finalisation, data bank, exports and migration of existing reports.
+- Role-specific navigation, link issuance and revocation, office transfers and history, report collection blueprints, automatic future-period reassignment to new template versions, spreadsheet imports, grids/formulas, official annexure print formats, cross-version aggregation, configurable calendar-year and working-day rules, automatic email reminders and trigger-based period materialisation, carry-forward, reopening, submission snapshots/finalisation, data bank, exports and migration of existing reports.
 - Current simple numeric office compilation is sum only and shows draft and submitted rows. It is not a certified official compilation. Do not use real employee/financial data in the pilot.
 
 No private database IDs, credentials or records are included in the repository.
+
+## Pilot release 2 checks
+
+Run `node --test irms-pilot/periods.test.cjs` from the repository root. These tests execute pure backend helper functions against synthetic data, not Apps Script services. The calendar is computed on demand; no trigger or email delivery is installed. Assignments are pinned to a version: publishing a new version does not silently reassign existing offices. A new assignment may be explicitly created against the new version. Avoid overlapping reporting assignments across versions until end-date/supersession support is implemented.
