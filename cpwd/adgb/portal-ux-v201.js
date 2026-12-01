@@ -15,7 +15,7 @@ function actions(){
  const blocked=el.hidden||el.disabled||el.classList.contains('hidden')||el.getAttribute('data-adgb-disabled')==='true';
  if(blocked)continue;
  /* Respect existing role-gated controls even while More tools is collapsed. */
- if(advanced&&advanced.hidden){if(!$('#adgbMoreTools')||!isAvailable($('#adgbMoreTools')))continue;}
+ if(advanced&&advanced.hidden){if(!$('#adgbMoreTools')||(!isAvailable($('#adgbMoreTools'))&&!body.classList.contains('ux21-wide')))continue;}
  else if(!isAvailable(el)&&!body.classList.contains('ux21-wide'))continue;
  list.push({name:label(el),group:advanced?'Portal tools':'Main dashboard',go:()=>{if(advanced?.hidden)$('#adgbMoreTools')?.click();el.click();}});
  }
