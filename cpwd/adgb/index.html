@@ -5870,12 +5870,12 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 .adgb-8cpc-panel .adgb8cpc-hidden-record{display:none!important}
 .adgb-8cpc-footnote{display:block;margin-top:12px;color:#607b90;font-size:10px}
 @media(max-width:760px){.adgb-8cpc-panel{padding:12px}.adgb-8cpc-quality{grid-template-columns:repeat(2,minmax(0,1fr))}.adgb-8cpc-panel .compiled-readonly-record .groups,.adgb-8cpc-panel .compiled-readonly-record .fields{grid-template-columns:1fr}.adgb-8cpc-panel .compiled-annexure>summary{align-items:flex-start;flex-direction:column}.adgb-8cpc-toolbar input{max-width:none;width:100%}}
-@media print{body *{visibility:hidden!important}.adgb-8cpc-panel,.adgb-8cpc-panel *{visibility:visible!important}.adgb-8cpc-panel{position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0;box-shadow:none}.adgb-8cpc-actions,.adgb-8cpc-toolbar,.adgb-8cpc-footnote{display:none!important}.adgb-8cpc-panel .compiled-annexure{break-inside:auto}.adgb-8cpc-panel .compiled-readonly-record,.adgb-8cpc-panel .compiled-readonly-record .groups details{break-inside:avoid}}
+@media print{body.adgb-cpc-print-mode *{visibility:hidden!important}body.adgb-cpc-print-mode .adgb-8cpc-panel,body.adgb-cpc-print-mode .adgb-8cpc-panel *{visibility:visible!important}body.adgb-cpc-print-mode .adgb-8cpc-panel{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0;box-shadow:none;page:adgbCpcReturn}body.adgb-cpc-print-mode .adgb-8cpc-actions,body.adgb-cpc-print-mode .adgb-8cpc-toolbar,body.adgb-cpc-print-mode .adgb-8cpc-footnote{display:none!important}.adgb-8cpc-panel .compiled-annexure{break-inside:auto}.adgb-8cpc-panel .compiled-readonly-record,.adgb-8cpc-panel .compiled-readonly-record .groups details{break-inside:avoid}}
 \n
 .adgb8cpc-print-meta{margin:6px 0 10px;color:#607b90;font-size:11px}
 .adgb8cpc-signatures{display:none}
 @media print{
- @page{size:A4 portrait;margin:12mm}
+ @page adgbCpcReturn{size:A4 portrait;margin:12mm}
  .adgb8cpc-print-meta{display:block!important;margin:8px 0 12px;color:#333}
  .adgb8cpc-signatures{display:flex!important;justify-content:space-between;gap:24px;margin:36px 12px 18px;break-inside:avoid}
  .adgb8cpc-signatures div{width:30%;border-top:1px solid #333;padding-top:7px;text-align:center;font-size:11px;color:#222}
@@ -15015,7 +15015,7 @@ function adgbAlignPreviewLayout(){
       if(document.body.classList.contains('v22-home')&&!state.connected){
         $('#resultCount').textContent='Live report subjects not verified';
         $('#matrixContent').innerHTML='<div class="matrix-loading">Connect to the reporting service to display current report subjects.</div>';
-        return;
+        adgbUpdateMatrixScrollControls_();return;
       }
 
       // Keep the current office-column position when filters or status updates repaint the matrix.
@@ -16263,6 +16263,7 @@ function adgbAlignPreviewLayout(){
 
 
     function updateSummary(){
+      if(document.body.classList.contains('v22-home')&&!state.connected){for(const id of ['totalCount','completeCount','awaitingCount','adgbDueTodayCount','progressPercent']){const el=document.getElementById(id);if(el)el.textContent='—';}return;}
 
       const offices=state.officeFilter?state.offices.filter(o=>o.id===state.officeFilter):state.offices;
 
