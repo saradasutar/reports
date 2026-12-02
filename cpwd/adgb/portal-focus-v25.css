@@ -119,3 +119,27 @@ body.v22-home.v22-home .v25-report-tools #v25FilterToggle:focus-visible{outline:
  body.v22-home.v22-home .adgb-kind-filter .v25-extra-types.v25-type-selected{background:#1765a5!important;color:#fff!important}
  body.v22-home.v22-home .adgb-kind-filter .v25-extra-types option{color:#18344c;background:#fff}
 }
+
+/* V25.1 accessibility and focus refinements; no additional permanent chrome. */
+.v251-skip-link{position:absolute;left:12px;top:8px;z-index:1000;transform:translateY(-200%);background:#fff;color:#173c60;padding:10px 14px;border-radius:6px;font-weight:700}
+.v251-skip-link:focus{transform:translateY(0);outline:3px solid #73b5df}
+@media screen{
+ body.v22-home :is(button,a,select,input,summary,textarea):focus-visible{outline:2px solid #2573ae!important;outline-offset:2px}
+ body.v22-home .adgb-sidebar :is(button,a):focus-visible,body.v22-home header :is(button,a):focus-visible{outline-color:#a3d3f1!important}
+ body.v22-home #matrixContent{scroll-margin-top:12px}
+ body.v22-home .v25-report-name{word-break:normal;overflow-wrap:anywhere}
+ body.v22-home .v25-card-meta{flex-wrap:wrap}
+ body.v22-home .v25-card-meta strong{font-variant-numeric:tabular-nums}
+}
+@media screen and (max-width:760px){
+ body.v22-home.v22-home .v25-bottom-nav button:disabled{cursor:default}
+ body.v22-home.v22-home .v25-bottom-nav button{min-height:48px!important}
+ body.v22-home.v22-home .v25-report-content .office-list button{min-height:44px!important}
+ body.v22-home.v22-home .v25-report-tools #v25FilterToggle{min-height:44px!important}
+ body.v22-home.v22-home .v25-report-summary{touch-action:manipulation}
+ body.v22-home.v22-home .v25-report-content .office-list>div{min-width:0!important}
+ body.v22-home.v22-home .v25-report-content .office-name{overflow-wrap:anywhere}
+ body.v22-home.v22-home .v25-bottom-nav{padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+}
+@media(prefers-reduced-motion:reduce){body.v22-home *,body.v22-home *::before,body.v22-home *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media print{.v251-skip-link{display:none!important}}
