@@ -1,0 +1,53 @@
+/* V26 common workspace presentation. Screen-only, no report schema or print changes. */
+@media screen{
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog){--ux-navy:#122c44;--ux-bg:#f4f6f9;--ux-line:#dce4ec;--ux-ink:#18344c;--ux-muted:#536b80;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog)>header{background:#122c44!important;border-bottom:2px solid #177d76!important;box-shadow:none!important;padding:10px clamp(10px,2vw,24px)!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog)>main{margin:12px auto!important;padding:0 clamp(9px,2vw,24px)!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand h1{font-size:clamp(16px,2vw,21px)!important;letter-spacing:-.025em;line-height:1.3}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand p{font-size:11px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;gap:6px!important;margin-bottom:8px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>a,body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>button{min-height:36px!important;padding:6px 10px!important;background:#fff!important;color:#244761!important;border:1px solid #dce4ec!important;box-shadow:none!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) :is(.hero,.intro,.panel,.project,.metric,.project-entry,.office-selector-card){border:1px solid #dce4ec!important;border-radius:9px!important;box-shadow:none!important;background:#fff}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) :is(.hero,.intro){padding:12px 15px!important;margin:0 0 10px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) :is(.hero,.intro) h2{font-size:clamp(18px,2vw,25px)!important;line-height:1.3;margin:3px 0!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) :is(.hero,.intro) p{font-size:12px!important;line-height:1.45}
+body.adgb-ux21.ux21-cpc :is(.tabs,.v198-nav){gap:5px!important;box-shadow:none!important}
+body.adgb-ux21.ux21-cpc :is(.tabs .tab,.v198-nav button){min-height:38px!important;background:#fff!important;color:#405b71!important;border:1px solid #dce4ec!important;border-radius:6px!important;box-shadow:none!important;font-size:12px!important;font-weight:650!important}
+body.adgb-ux21.ux21-cpc :is(.tabs .tab.active,.v198-nav button[aria-pressed=true]){background:#1765a5!important;color:#fff!important;border-color:#1765a5!important}
+body.adgb-ux21.ux21-cpc #pfAudit:not(.hidden){min-height:40px;padding:10px 0;color:#405b71}
+body.adgb-ux21.ux21-cpc :is(.entry-hero,.entry-stepbar,.annexure-navigation,.entry-savebar){box-shadow:none!important;border-radius:8px!important}
+body.adgb-ux21.ux21-cpc :is(.entry-hero,.entry-stepbar){background:#f5f8fb!important;border-color:#dce4ec!important}
+body.adgb-ux21.ux21-cpc .entry-hero{padding:12px!important}
+body.adgb-ux21.ux21-cpc .entry-hero h3{font-size:18px!important}
+body.adgb-ux21.ux21-cpc .entry-hero-mark{display:none!important}
+body.adgb-ux21.ux21-cpc .entry-stepbar{padding:6px!important}
+body.adgb-ux21.ux21-cpc .entry-step{padding:6px!important}
+body.adgb-ux21.ux21-catalog .project-head{background:#f7f9fc!important;padding:12px!important}
+body.adgb-ux21.ux21-catalog .metric{border-top:1px solid #dce4ec!important;padding:12px!important}
+body.adgb-ux21.ux21-catalog .project-body{padding:12px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) :is(input,select,textarea,button,a):focus-visible{outline:2px solid #2475ba!important;outline-offset:2px!important}
+@media(max-width:760px){
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .head{gap:7px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand{gap:7px!important;min-width:0!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand :is(.seal,.mark){width:31px!important;height:31px!important;min-width:31px!important;font-size:8px!important;border-radius:6px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .head-actions{gap:5px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .head-actions .pill{font-size:10px!important;padding:4px 7px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>strong{display:none!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:thin;justify-content:flex-start!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>a,body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>button{flex:0 0 auto!important;font-size:11px!important;min-height:40px!important;white-space:nowrap!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts kbd{display:none!important}
+body.adgb-ux21.ux21-cpc :is(.tabs,.v198-nav){display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto!important;scrollbar-width:thin;max-width:100%!important}
+body.adgb-ux21.ux21-cpc :is(.tabs .tab,.v198-nav button){flex:0 0 auto!important;min-height:42px!important;white-space:nowrap!important}
+body.adgb-ux21.ux21-cpc .entry-stepbar{display:none!important}
+body.adgb-ux21.ux21-cpc .entry-hero{margin-bottom:8px!important}
+body.adgb-ux21.ux21-cpc .office-hint{display:none!important}
+body.adgb-ux21.ux21-cpc .annexure-navigation{padding:8px!important}
+body.adgb-ux21.ux21-cpc .annexure-navigation nav{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:5px!important}
+body.adgb-ux21.ux21-cpc .annexure-navigation nav a{flex:0 0 auto!important;min-height:40px!important;white-space:nowrap!important}
+body.adgb-ux21.ux21-catalog .metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+body.adgb-ux21.ux21-catalog .metrics .metric{min-width:0!important;padding:6px!important}
+body.adgb-ux21.ux21-catalog .metrics .metric strong{font-size:clamp(13px,4vw,21px)!important;overflow-wrap:anywhere}
+body.adgb-ux21.ux21-catalog .metrics .metric small{font-size:10px!important}
+body.adgb-ux21.ux21-catalog .metrics .metric span{display:none!important}
+}
+}
