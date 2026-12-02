@@ -14,10 +14,16 @@ function canUse(el){return !!el&&!el.hidden&&!el.disabled&&el.getAttribute('data
 function reports(){const raw=$('#rawDataTabButton'),report=$('#reportsTabButton');if(raw?.classList.contains('active')&&report)report.click();}
 function setFilter(status){const el=$('[data-status-filter="'+status+'"]');if(canUse(el))el.click();}
 function setKind(kind){const el=$('[data-adgb-kind="'+kind+'"]');if(canUse(el))el.click();}
+function updatePreferences(p){
+ const density=p?.density==='comfortable'?'comfortable':'compact',sidebar=p?.sidebar==='collapsed'?'collapsed':'expanded',remember=p?.remember===true;
+ prefs={...prefs,density,sidebar,remember,kind:remember?($('[data-adgb-kind].active')?.dataset.adgbKind||'ALL'):'ALL',status:remember?($('[data-status-filter].active')?.dataset.statusFilter||'all'):'all'};
+ save();setDensity();setSidebar();
+}
 function connect(){
  setDensity();setSidebar();
+ window.ADGBDisplayPreferences=Object.freeze({get:()=>({...prefs}),set:updatePreferences});
  const prefsDialog=$('#v22Preferences'),density=$('#v22Density'),sidebar=$('#v22Sidebar'),remember=$('#v22Remember');
- $('[data-v22-settings]')?.addEventListener('click',()=>{density.value=prefs.density;sidebar.value=prefs.sidebar;remember.checked=prefs.remember;prefsDialog.showModal();});
+ $('[data-v22-settings]')?.addEventListener('click',()=>{if(typeof window.ADGBOpenWorkspacePreferences==='function'){window.ADGBOpenWorkspacePreferences();return;}density.value=prefs.density;sidebar.value=prefs.sidebar;remember.checked=prefs.remember;prefsDialog.showModal();});
  $('#v22SavePreferences')?.addEventListener('click',()=>{prefs={...prefs,density:density.value,sidebar:sidebar.value,remember:remember.checked};if(prefs.remember){prefs.kind=$('[data-adgb-kind].active')?.dataset.adgbKind||'ALL';prefs.status=$('[data-status-filter].active')?.dataset.statusFilter||'all';}else{prefs.kind='ALL';prefs.status='all';}save();setDensity();setSidebar();prefsDialog.close();});
  $('#v22ResetPreferences')?.addEventListener('click',()=>{prefs={...defaults};density.value=prefs.density;sidebar.value=prefs.sidebar;remember.checked=false;save();setDensity();setSidebar();});
  $('[data-ux21-wide]')?.addEventListener('click',()=>{prefs.sidebar=document.body.classList.contains('ux21-wide')?'collapsed':'expanded';save();syncSidebar();});
