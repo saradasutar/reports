@@ -16,7 +16,10 @@ assert(html.indexOf('id="adgb8cpcConsolidated"') < html.indexOf('<section id="ad
 for (const id of ['adgb8cpcLoad', 'adgb8cpcExport', 'adgb8cpcFieldGuide', 'adgb8cpcPrint', 'adgb8cpcResult', 'adgb8cpcQuality', 'adgb8cpcStatus']) {
   assert.equal(count(html, new RegExp('id="' + id + '"', 'g')), 1, 'Expected exactly one ' + id + ' control.');
 }
-assert.match(html, /adgb-8cpc-consolidated\.js\?v=1\.4\.0/, 'Main page must load the current consolidated script.');
+const consolidatedAssets=[...html.matchAll(/<script\b[^>]*src="adgb-8cpc-consolidated\.js\?v=(\d+\.\d+\.\d+)"/g)];
+assert.equal(consolidatedAssets.length,1,'Exactly one versioned consolidated script must load.');
+assert(app.trim().length>1000,'The referenced consolidated asset must exist and contain application code.');
+new Function(app);
 assert.match(app, /const ANNEXURES=\['L','N','O','P','Q','R'\]/, 'All six annexures must load in the prescribed order.');
 assert.match(app, /cpcSharedCentralCompilation/, 'Compilation must use the existing authenticated central backend action.');
 assert.match(app, /adgbPortalSessionTokenV1512/, 'Compilation must use the portal session key.');
@@ -605,3 +608,48 @@ assert.match(admin,/data-ux21-launch/);assert.match(html,/data-ux21-wide/);asser
 assert.doesNotMatch(fs.readFileSync('project-shared.html','utf8'),/data-ux21-launch/);
 assert.doesNotMatch(sharedHtml,/data-ux21-launch/);
 console.log('V20.1 unified visual and scoped-navigation regression checks passed.');
+
+
+/* V25 responsive portal regression tests, using only synthetic records. */
+const focus25=fs.readFileSync('portal-focus-v25.css','utf8');
+const mobile25=fs.readFileSync('portal-intelligent-v23.js','utf8');
+const localScripts25=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+for(const m of localScripts25){
+ const src=m[1].match(/\bsrc="([^"]+)"/);
+ if(!src){if(m[2].trim())new Function(m[2]);continue;}
+ const path=src[1].split('?')[0];
+ if(!/^https?:|^\/\//.test(path))new Function(fs.readFileSync(path,'utf8'));
+}
+for(const id of ['v25FilterToggle','v25FilterArea','totalCount','completeCount','awaitingCount','progressPercent','officeFilter','subjectSearch','matrixContent']){
+ assert.equal(count(html,new RegExp('id="'+id+'"','g')),1,'Single control: '+id);
+}
+assert.match(html,/portal-focus-v25\.css\?v=\d+\.\d+\.\d+/);
+assert.match(focus25,/max-width:760px/);
+assert.match(focus25,/min-width:761px/);
+assert.match(focus25,/@media print\{\.v25-mobile-only,\.v25-bottom-nav/);
+assert.match(mobile25,/v25-bottom-nav/);
+assert.match(mobile25,/if\(available\(original\)\)closeThen\(\(\)=>original\.click\(\)\)/);
+assert.match(mobile25,/window\.addEventListener\('adgb-auth-changed',\(\)=>queueMicrotask\(sync\)\)/);
+assert.match(html,/offices\.map\(o=>renderDesktopCell\(s,o\)\)/);
+const start25=html.indexOf('const cards=subjects.map((s,index)=>{');
+const end25=html.indexOf("$('#matrixContent').innerHTML=",start25);
+assert(start25>=0&&end25>start25);
+const card25=new Function('subjects','offices','expandedCards','state','isAdmin',[
+ 'const escapeHtml=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");',
+ 'const escapeAttr=escapeHtml,reportStatusFor=(s,o)=>({submitted:(s.submitted||[]).includes(o.id)}),isUrgentOverdue=s=>s.overdue===true,adgbKindOf=s=>s.reportKind||"MONTHLY",renderSubjectTitle=s=>escapeHtml(s.name),urgentDueDateChip=()=>"",timeBoundBadge=()=>"",renderMobileCell=(s,o)=>"<button data-upload=1>Upload</button>",renderNoteCard=()=>"<div class=note-card>Note</div>";',
+ html.slice(start25,end25),'return cards;'
+].join('\n'));
+const subject25={id:'synthetic',name:'<Report>',submitted:['A']},offices25=[{id:'A'},{id:'B'}];
+const publicCard25=card25([subject25],offices25,new Set(),{},false);
+assert.match(publicCard25,/<details class="subject-card v25-report-card/);
+assert.match(publicCard25,/1\/2 submitted/);
+assert.match(publicCard25,/width:50%/);
+assert.match(publicCard25,/&lt;Report&gt;/);
+assert.doesNotMatch(publicCard25,/<Report>|note-card|data-report-id="synthetic" open/);
+assert.match(publicCard25,/data-upload=1/);
+assert.match(card25([subject25],offices25,new Set(['synthetic']),{},false),/data-report-id="synthetic" open/);
+assert.match(card25([subject25],offices25,new Set(),{remarkEditingSubjectId:'synthetic'},true),/data-report-id="synthetic" open/);
+assert.match(card25([subject25],offices25,new Set(),{},true),/note-card/);
+assert.match(card25([{...subject25,submissionEnabled:false}],offices25,new Set(),{},false),/Closed/);
+assert.match(card25([{...subject25,submitted:['A','B']}],offices25,new Set(),{},false),/Complete/);
+console.log('V25 responsive portal and existing submission-control regression checks passed.');
