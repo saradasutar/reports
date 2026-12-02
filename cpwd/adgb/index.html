@@ -5980,6 +5980,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 <link rel="stylesheet" href="portal-ux-v201.css?v=20.1.0">
 <link rel="stylesheet" href="portal-clean-v22.css?v=22.0.1">
 <link rel="stylesheet" href="portal-intelligent-v23.css?v=23.0.1">
+<link rel="stylesheet" href="portal-mobile-v24.css?v=24.0.0">
 </head>
 
 
@@ -6133,7 +6134,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
 
 
-    <div class="ux21-shortcuts" aria-label="Workspace controls"><div class="v22-page-title"><h1>Regular reports</h1><p>Monitor and manage office submissions.</p></div><button type="button" class="ux21-wide-button" data-ux21-wide aria-pressed="false">Hide sidebar</button><button type="button" data-ux21-launch>Find a section <kbd>Ctrl K</kbd></button><button type="button" data-v22-settings>Appearance</button></div>
+    <div class="ux21-shortcuts" aria-label="Workspace controls"><div class="v22-page-title"><h1>Regular reports</h1><p>Monitor and manage office submissions.</p></div><button type="button" class="ux21-wide-button" data-ux21-wide aria-pressed="false">Hide sidebar</button><button type="button" data-ux21-launch aria-label="Find a section, report or workspace"><span class="v24-desktop-only">Find a section <kbd>Ctrl K</kbd></span><span class="v24-mobile-only">☰ Menu</span></button><button type="button" data-v22-settings>Appearance</button><button type="button" class="v24-mobile-only" id="v24ToolsToggle" aria-expanded="false" aria-controls="v24WorkspaceTools">Tools ▾</button></div>
 <dialog id="v22Preferences" class="v22-settings" aria-labelledby="v22PrefTitle"><h2 id="v22PrefTitle">Appearance &amp; preferences</h2><p>Light theme · Regular reports home</p><label>Display density<select id="v22Density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label><label>Sidebar<select id="v22Sidebar"><option value="expanded">Expanded</option><option value="collapsed">Collapsed</option></select></label><label><input type="checkbox" id="v22Remember"> Remember report type and status filters on this browser</label><button type="button" id="v22SavePreferences">Save preferences</button> <button type="button" id="v22ResetPreferences">Reset defaults</button><form method="dialog"><button type="submit">Close</button></form></dialog>
 <div id="v22DataMessage" class="v22-stale-message" role="status">Connecting to the reporting service. Figures will appear after verification.</div>
 <section class="cycle-bar" aria-label="Current reporting cycle">
@@ -7077,7 +7078,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 23.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 24.0.0</span></span>
 
   </footer>
 
@@ -9009,7 +9010,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 23.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 24.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -19132,9 +19133,9 @@ function renderAdminSubjects(){
 
   </script>
 
-<script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=22.0.1"></script>
+<script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=24.0.0"></script>
 <script src="portal-clean-v22.js?v=22.0.0"></script>
-<script src="portal-intelligent-v23.js?v=23.0.1"></script>
+<script src="portal-intelligent-v23.js?v=24.0.0"></script>
 </body>
 
 </html> 
