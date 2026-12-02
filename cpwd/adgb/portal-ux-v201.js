@@ -9,16 +9,22 @@ const label=el=>(el.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').replace(/\s+
 const link=(name,href,group)=>({name,group,go:()=>location.assign(href)});
 function actions(query=''){
  const list=[];
+ const compact=home&&body.classList.contains('v22-home')&&matchMedia('(max-width:760px)').matches;
  if(home){
  for(const el of all('.adgb-side-nav [data-adgb-nav]')){
  const advanced=el.closest('#adgbAdvancedNav');
  const blocked=el.hidden||el.disabled||el.classList.contains('hidden')||el.getAttribute('data-adgb-disabled')==='true';
  if(blocked)continue;
  /* Respect existing role-gated controls even while More tools is collapsed. */
- if(advanced&&advanced.hidden){if(!$('#adgbMoreTools')||(!isAvailable($('#adgbMoreTools'))&&!body.classList.contains('ux21-wide')))continue;}
- else if(!isAvailable(el)&&!body.classList.contains('ux21-wide'))continue;
+ if(advanced&&advanced.hidden){if(!$('#adgbMoreTools')||(!isAvailable($('#adgbMoreTools'))&&!body.classList.contains('ux21-wide')&&!compact))continue;}
+ else if(!isAvailable(el)&&!body.classList.contains('ux21-wide')&&!compact)continue;
  list.push({name:label(el),group:advanced?'Portal tools':'Main dashboard',go:()=>{if(advanced?.hidden)$('#adgbMoreTools')?.click();el.click();}});
  }
+ }
+ if(compact){
+  const raw=$('#rawDataTabButton'),appearance=$('[data-v22-settings]');
+  if(raw&&!raw.hidden&&!raw.disabled&&!raw.classList.contains('hidden'))list.push({name:'Raw data',group:'Reporting workspace',go:()=>raw.click()});
+  if(appearance)list.push({name:'Appearance & display density',group:'Preferences',go:()=>appearance.click()});
  }
  if(home&&body.classList.contains('v22-home')&&query.trim().length>=2){
   // Only search records already returned by the authorised regular-report loader.
