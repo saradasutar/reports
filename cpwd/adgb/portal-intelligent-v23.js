@@ -21,7 +21,7 @@ function currentView(){return {kind:$('[data-adgb-kind].active')?.dataset.adgbKi
 function apply(v){if(!go('matrix'))return;$('#v22ClearFilters')?.click();$('[data-adgb-kind="'+v.kind+'"]')?.click();$('[data-status-filter="'+v.status+'"]')?.click();}
 function clear(n){n.replaceChildren();}
 let host,quick,notice,dialog,body,heading,lastFocus,recent=[],selectedDate='',month='',opened=false;
-function show(title){lastFocus=document.activeElement;heading.textContent=title;clear(body);if(!dialog.open)dialog.showModal();}
+function show(title){if(!dialog.open)lastFocus=document.activeElement;heading.textContent=title;clear(body);if(!dialog.open)dialog.showModal();}
 function close(){if(dialog.open)dialog.close();}
 function applyAppearance(){document.body.classList.toggle('v23-dim',prefs.theme==='dim'||prefs.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.body.style.setProperty('--v23-report-width',prefs.width+'px');}
 function renderQuick(){
@@ -112,7 +112,7 @@ function v25Init(){
  function projects(){show('Projects & workspaces');category('INFORMATION COLLECTION');for(const [label,href] of [['8th CPC returns','./8cpc.html'],['Project centre','./8cpc.html?view=projects'],['Information projects','./information-projects.html']])action(label+'  ›',()=>location.assign(href));const raw=$('#rawDataTabButton');if(available(raw))action('Raw data  ›',()=>closeThen(()=>{raw.click();$('#rawDataPanel')?.scrollIntoView({block:'start'});}));category('ORGANISATIONS');action('All organisations  ›',()=>location.assign('../../'));}
  function accountMenu(){
   const login=$('#adgbPublicLogin'),publicBar=$('#adgbPublicBar'),userBar=$('#adgbUserBar');
-  if(available(login)&&available(publicBar)){login.click();return;}
+  if(available(login)&&available(publicBar)){close();login.click();return;}
   if(!available(userBar))return;
   show('Account');const name=$('#adgbUserName')?.textContent||'Account',role=$('#adgbUserRole')?.textContent||'';body.append(make('h3',name),make('p',role));
   for(const [id,label] of [['adgbDriveFolderLink','Current files'],['adgbAccessControl','Access control'],['adgbSecuritySettings','Security settings'],['adgbManageUsers','Manage users'],['adminButton','Manage report subjects'],['adgbLogout','Sign out']]){
@@ -122,8 +122,8 @@ function v25Init(){
  function more(){
   show('More tools');category('REPORTING');
   for(const [id,label] of tools){if(id==='matrix'||!allowed(id))continue;action(label+'  ›',()=>closeThen(()=>go(id)));}
-  category('PERSONAL WORKSPACE');action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Display density  ›',()=>closeThen(()=>$('[data-v22-settings]')?.click()));action('Quick guide  ›',help);
-  category('MANAGEMENT');action('Account & administration  ›',()=>closeThen(accountMenu));action('Print / reporting tools  ›',()=>closeThen(()=>{if(!go('matrix'))return;document.body.classList.add('v25-filters-open');filter.setAttribute('aria-expanded','true');filter.textContent='Filters ▴';$('#v25FilterArea')?.scrollIntoView({block:'center'});}));
+  category('PERSONAL WORKSPACE');for(const v of prefs.views)if(allowed('matrix'))action('Saved view: '+v.name+'  ›',()=>closeThen(()=>apply(v)));action('Report details  ›',details);action('Office progress  ›',performance);action('Reporting attention  ›',()=>attention());action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Display density  ›',()=>closeThen(()=>$('[data-v22-settings]')?.click()));action('Quick guide  ›',help);
+  category('MANAGEMENT');action('Account & administration  ›',accountMenu);action('Print / reporting tools  ›',()=>closeThen(()=>{if(!go('matrix'))return;document.body.classList.add('v25-filters-open');filter.setAttribute('aria-expanded','true');filter.textContent='Filters ▴';$('#v25FilterArea')?.scrollIntoView({block:'center'});}));
  }
  const account=make('button');account.type='button';account.id='v25Account';account.className='v25-mobile-only';account.setAttribute('aria-label','Account or sign in');account.append(icon('account'),make('span','Account'));account.addEventListener('click',accountMenu);header.append(account);
  const bottom=make('nav');bottom.className='v25-bottom-nav';bottom.setAttribute('aria-label','Mobile reporting navigation');
@@ -152,7 +152,7 @@ function init(){
  host.id='v24WorkspaceTools';host.append(label,quick,actions,notice);title.insertAdjacentElement('afterend',host);
  const toggle=$('#v24ToolsToggle');if(toggle){toggle.addEventListener('click',()=>{const open=document.body.classList.toggle('v24-tools-open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Tools ▴':'Tools ▾';});}
  dialog=make('dialog');dialog.className='v23-drawer';heading=make('h2','Workspace');heading.id='v23DialogTitle';dialog.setAttribute('aria-labelledby',heading.id);
- const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{clear(body);if(lastFocus?.isConnected)lastFocus.focus();});
+ const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{if(dialog.open)return;clear(body);if(lastFocus?.isConnected&&lastFocus.getClientRects().length)lastFocus.focus();});
  applyAppearance();renderQuick();
  $('#officeFilter')?.addEventListener('change',update);
  window.addEventListener('adgb-v22-data',e=>{verifiedSession=e.detail?.verified===true;if(!verifiedSession&&dialog.open)close();update();if(e.detail?.verified&&!opened){opened=true;if(prefs.home!=='matrix')go(prefs.home);}});
