@@ -90,3 +90,22 @@ body.v22-home.v22-home .v23-drawer-body{padding-bottom:calc(20px + env(safe-area
 body.v22-home.v22-home .v25-report-tools #v25FilterToggle:focus-visible{outline:2px solid #1765a5;outline-offset:2px}
 }
 @media print{.v25-mobile-only,.v25-bottom-nav,.v25-report-tools,#v25Account{display:none!important}}
+
+/* Final precedence over earlier layout variants and injected portal styles. */
+@media screen{
+ body.v22-home.v22-home>header .header-inner:has(#adgbLiveDate) #adgbClock{display:none!important}
+ body.v22-home.v22-home #v25Account[hidden]{display:none!important}
+ body.v22-home.v22-home .v25-bottom-nav button:disabled{opacity:.42;cursor:default}
+ body.v22-home.v22-home .v25-menu-action{white-space:normal}
+}
+@media screen and (max-width:760px){
+ body.v22-home.v22-home #v25Account svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ body.v22-home.v22-home.v25-ready .v25-report-tools[hidden]{display:none!important}
+ body.v22-home.v22-home .v25-report-card[open] .v25-report-summary{background:#f8fafc}
+ body.v22-home.v22-home .v25-report-card.overdue-subject-card .v25-card-meta{color:#a23e32}
+ body.v22-home.v22-home .v25-report-card.urgent-subject-card:not(.overdue-subject-card) .v25-card-meta{color:#8a5917}
+ body.v22-home.v22-home .v25-report-card.disabled-subject-card .v25-card-track>span{background:#64748b}
+ body.v22-home.v22-home .v25-bottom-nav{z-index:500!important}
+ body.v22-home.v22-home #matrixTitle{scroll-margin-top:12px}
+ body.v22-home.v22-home #matrixContent{scroll-margin-top:12px}
+}
