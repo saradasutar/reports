@@ -34,11 +34,13 @@ function settings(){
  const intro=make('p','Preferences are saved only in this browser. No report data, credentials or personal records are stored.');intro.className='v23-muted';body.append(intro);
  const checks=[];for(const [id,label] of tools){if(!allowed(id))continue;const input=make('input');input.type='checkbox';input.checked=prefs.favorites.includes(id);checks.push([id,input]);body.append(field(label,input));}
  const width=select([['220','Narrow'],['280','Standard'],['340','Wide'],['400','Extra wide']],String(prefs.width)),home=select([['matrix','Regular reports'],...['pending','actions'].filter(allowed).map(x=>[x,tools.find(t=>t[0]===x)[1]])],prefs.home),theme=select([['light','Light'],['dim','Dim workspace'],['system','Follow system']],prefs.theme);
- body.append(field('Report-name column',width),field('Opening page',home),field('Workspace theme',theme),btn('Save preferences',()=>{prefs={...prefs,favorites:checks.filter(x=>x[1].checked).map(x=>x[0]).slice(0,6),width:Number(width.value),home:home.value||'matrix',theme:theme.value};save();applyAppearance();renderQuick();close();}));
+ const dp=window.ADGBDisplayPreferences?.get(),density=select([['compact','Compact'],['comfortable','Comfortable']],dp?.density||'compact'),sidebar=select([['expanded','Expanded'],['collapsed','Collapsed']],dp?.sidebar||'expanded'),remember=make('input');remember.type='checkbox';remember.checked=dp?.remember===true;
+ body.append(field('Report-name column',width),field('Opening page',home),field('Workspace theme',theme));if(dp)body.append(field('Display density',density),field('Desktop sidebar',sidebar),field('Remember current type and status',remember));
+ body.append(btn('Save preferences',()=>{prefs={...prefs,favorites:checks.filter(x=>x[1].checked).map(x=>x[0]).slice(0,6),width:Number(width.value),home:home.value||'matrix',theme:theme.value};if(dp)window.ADGBDisplayPreferences.set({density:density.value,sidebar:sidebar.value,remember:remember.checked});save();applyAppearance();renderQuick();close();}));
  body.append(make('h3','Saved report views'));
  const name=make('input');name.placeholder='Name this filter combination';name.maxLength=48;body.append(field('View name',name),btn('Save current type and status',()=>{const label=name.value.trim();if(!label){name.focus();return;}prefs.views=[...prefs.views.filter(v=>v.name!==label),{name:label,...currentView()}].slice(-8);save();renderQuick();settings();}));
  for(const v of prefs.views){const r=make('div');r.className='v23-row';r.append(make('span',v.name+' · '+v.kind+' · '+v.status),btn('Open',()=>{close();apply(v);}),btn('Remove',()=>{prefs.views=prefs.views.filter(x=>x!==v);save();renderQuick();settings();}));body.append(r);}
- body.append(btn('Reset V23 preferences',()=>{if(!confirm('Reset local shortcuts and appearance?'))return;prefs=normalize(null);save();applyAppearance();renderQuick();settings();}));
+ body.append(btn('Reset V23 preferences',()=>{if(!confirm('Reset local shortcuts and appearance?'))return;prefs=normalize(null);window.ADGBDisplayPreferences?.set({density:'compact',sidebar:'expanded',remember:false});save();applyAppearance();renderQuick();settings();}));
 }
 function model(){
  if(!ready()||!allowed('matrix'))return null;
@@ -52,7 +54,10 @@ function model(){
 function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;}
 function deadlineItems(m){return m.items.filter(x=>!x.closed&&x.pending>0);}
 function update(){
- renderQuick();const m=model();clear(notice);
+ if(!host||!notice)return;
+ renderQuick();clear(notice);notice.hidden=true;
+ if(!document.body.classList.contains('v24-tools-open'))return;
+ const m=model();
  if(!m){notice.hidden=true;return;}
  notice.hidden=false;
  const pending=deadlineItems(m),overdue=pending.filter(x=>!x.review&&validDate(x.date)&&x.date<m.today).reduce((n,x)=>n+x.pending,0),today=pending.filter(x=>!x.review&&x.date===m.today).reduce((n,x)=>n+x.pending,0),review=pending.filter(x=>x.review).length;
@@ -122,7 +127,7 @@ function v25Init(){
  function more(){
   show('More tools');category('REPORTING');
   for(const [id,label] of tools){if(id==='matrix'||!allowed(id))continue;action(label+'  ›',()=>closeThen(()=>go(id)));}
-  category('PERSONAL WORKSPACE');for(const v of prefs.views)if(allowed('matrix'))action('Saved view: '+v.name+'  ›',()=>closeThen(()=>apply(v)));action('Report details  ›',details);action('Office progress  ›',performance);action('Reporting attention  ›',()=>attention());action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Display density  ›',()=>closeThen(()=>$('[data-v22-settings]')?.click()));action('Quick guide  ›',help);
+  category('PERSONAL WORKSPACE');for(const v of prefs.views)if(allowed('matrix'))action('Saved view: '+v.name+'  ›',()=>closeThen(()=>apply(v)));action('Report details  ›',details);action('Office progress  ›',performance);action('Reporting attention  ›',()=>attention());action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Quick guide  ›',help);
   category('MANAGEMENT');for(const [id,label] of [['subjects','Manage report subjects'],['control','Admin Control Centre'],['health','System health'],['print','Print pending status']]){if(allowed(id))action(label+'  ›',()=>closeThen(()=>go(id)));}action('Account & administration  ›',accountMenu);action('Print / reporting tools  ›',()=>closeThen(()=>{if(!go('matrix'))return;document.body.classList.add('v25-filters-open');filter.setAttribute('aria-expanded','true');filter.textContent='Filters ▴';$('#v25FilterArea')?.scrollIntoView({block:'center'});}));
  }
  const account=make('button');account.type='button';account.id='v25Account';account.className='v25-mobile-only';account.setAttribute('aria-label','Account or sign in');account.append(icon('account'),make('span','Account'));account.addEventListener('click',accountMenu);header.append(account);
@@ -152,9 +157,10 @@ function init(){
  host=make('section');host.className='v23-toolbar';quick=make('div');quick.className='v23-quick';notice=make('div');notice.className='v23-attention';notice.hidden=true;
  const label=make('div','MY WORKSPACE');label.className='v23-label';const actions=make('div');actions.className='v23-actions';actions.append(btn('Recent',recentList),btn('Preferences',settings),btn('Help',help));
  host.id='v24WorkspaceTools';host.append(label,quick,actions,notice);title.insertAdjacentElement('afterend',host);
- const toggle=$('#v24ToolsToggle');if(toggle){toggle.addEventListener('click',()=>{const open=document.body.classList.toggle('v24-tools-open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Tools ▴':'Tools ▾';});}
+ const toggle=$('#v24ToolsToggle');if(toggle){toggle.addEventListener('click',()=>{const open=document.body.classList.toggle('v24-tools-open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Tools ▴':'Tools ▾';if(open)update();});}
  dialog=make('dialog');dialog.className='v23-drawer';heading=make('h2','Workspace');heading.id='v23DialogTitle';dialog.setAttribute('aria-labelledby',heading.id);
  const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{if(dialog.open)return;clear(body);if(lastFocus?.isConnected&&lastFocus.getClientRects().length)lastFocus.focus();});
+ window.ADGBOpenWorkspacePreferences=settings;
  applyAppearance();renderQuick();
  $('#officeFilter')?.addEventListener('change',update);
  window.addEventListener('adgb-v22-data',e=>{verifiedSession=e.detail?.verified===true;if(!verifiedSession&&dialog.open)close();update();if(e.detail?.verified&&!opened){opened=true;if(prefs.home!=='matrix')go(prefs.home);}});
