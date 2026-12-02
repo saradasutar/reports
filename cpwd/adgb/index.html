@@ -5981,7 +5981,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 <link rel="stylesheet" href="portal-clean-v22.css?v=22.0.1">
 <link rel="stylesheet" href="portal-intelligent-v23.css?v=23.0.1">
 <link rel="stylesheet" href="portal-mobile-v24.css?v=24.0.0">
-<link rel="stylesheet" href="portal-focus-v25.css?v=25.0.0">
+<link rel="stylesheet" href="portal-focus-v25.css?v=25.0.1">
 </head>
 
 
@@ -7080,7 +7080,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 25.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 25.0.1</span></span>
 
   </footer>
 
@@ -14439,7 +14439,7 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
         if(nav==='print'){const btn=document.getElementById('printPendingButton');if(btn&&!btn.classList.contains('hidden')){btn.click();return;}showToast('Print pending status is available to authorised administrators.','info');return;}
 
-        (nav==='dashboard'?document.getElementById('top'):document.getElementById('matrixTitle'))?.scrollIntoView({behavior:'smooth',block:'start'});
+        (nav==='dashboard'?document.getElementById('top'):matchMedia('(max-width:760px)').matches&&document.body.classList.contains('v25-ready')?document.getElementById('v25FilterToggle'):document.getElementById('matrixTitle'))?.scrollIntoView({behavior:'smooth',block:'start'});
 
       }));
 
@@ -19128,7 +19128,7 @@ function renderAdminSubjects(){
 
 <script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=25.0.0"></script>
 <script src="portal-clean-v22.js?v=22.0.0"></script>
-<script src="portal-intelligent-v23.js?v=25.0.0"></script>
+<script src="portal-intelligent-v23.js?v=25.0.1"></script>
 </body>
 
 </html> 
