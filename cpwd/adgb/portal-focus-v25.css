@@ -109,3 +109,13 @@ body.v22-home.v22-home .v25-report-tools #v25FilterToggle:focus-visible{outline:
  body.v22-home.v22-home #matrixTitle{scroll-margin-top:12px}
  body.v22-home.v22-home #matrixContent{scroll-margin-top:12px}
 }
+
+@media screen and (max-width:760px){
+ body.v22-home.v22-home.v25-ready .adgb-kind-filter button[data-adgb-kind="HALF_YEARLY"],
+ body.v22-home.v22-home.v25-ready .adgb-kind-filter button[data-adgb-kind="ANNUAL"],
+ body.v22-home.v22-home.v25-ready .adgb-kind-filter button[data-adgb-kind="FORTNIGHTLY"],
+ body.v22-home.v22-home.v25-ready .adgb-kind-filter button[data-adgb-kind="ONE_TIME"]{display:none!important}
+ body.v22-home.v22-home .adgb-kind-filter .v25-extra-types{flex:0 0 auto!important;min-height:38px!important;max-width:112px!important;border:1px solid #dce4ec!important;border-radius:7px!important;background:#f5f7fa!important;color:#345269!important;font-size:12px!important;padding:5px 3px!important}
+ body.v22-home.v22-home .adgb-kind-filter .v25-extra-types.v25-type-selected{background:#1765a5!important;color:#fff!important}
+ body.v22-home.v22-home .adgb-kind-filter .v25-extra-types option{color:#18344c;background:#fff}
+}
