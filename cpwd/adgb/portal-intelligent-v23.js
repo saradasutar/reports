@@ -101,7 +101,8 @@ function init(){
  const title=$('.ux21-shortcuts');if(!title)return;
  host=make('section');host.className='v23-toolbar';quick=make('div');quick.className='v23-quick';notice=make('div');notice.className='v23-attention';notice.hidden=true;
  const label=make('div','MY WORKSPACE');label.className='v23-label';const actions=make('div');actions.className='v23-actions';actions.append(btn('Recent',recentList),btn('Preferences',settings),btn('Help',help));
- host.append(label,quick,actions,notice);title.insertAdjacentElement('afterend',host);
+ host.id='v24WorkspaceTools';host.append(label,quick,actions,notice);title.insertAdjacentElement('afterend',host);
+ const toggle=$('#v24ToolsToggle');if(toggle){toggle.addEventListener('click',()=>{const open=document.body.classList.toggle('v24-tools-open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Tools ▴':'Tools ▾';});}
  dialog=make('dialog');dialog.className='v23-drawer';heading=make('h2','Workspace');heading.id='v23DialogTitle';dialog.setAttribute('aria-labelledby',heading.id);
  const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{clear(body);if(lastFocus?.isConnected)lastFocus.focus();});
  applyAppearance();renderQuick();
