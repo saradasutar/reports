@@ -14,6 +14,7 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  await ctx.addInitScript(({role})=>{sessionStorage.setItem('adgbPortalSessionTokenV1512','synthetic-session');},{role});
  const scope=role==='ADMIN'&&kind!=='MAIN'?offices:offices.slice(0,1);
  const respond=p=>{requests.push(p);const ok=x=>({ok:true,...x});switch(p.action){
+ case 'sessionCheck':return p.sessionToken==='synthetic-session'?ok({user:{role,username:'synthetic-operator',displayName:'Synthetic operator',userId:'test-user',officeId:'A'},access:{mode:'LOGIN_REQUIRED'}}):{ok:false,message:'Invalid synthetic session'};
  case 'cpcBootstrap':return ok({user:{role,displayName:'Synthetic operator',userId:'test-user',officeId:'A'},offices,schemas:{},access:role==='ADMIN'?[]:[{parentOfficeId:'A',parentOffice:'Office A',subOffice:'HQ',accessRole:'ENTRY'}],submissions:[],users:[],workflowEnabled:false});
  case 'ipDirectoryBootstrap':return ok({parents:offices.map(o=>({id:o.id,name:o.name})),offices:offices.flatMap(o=>o.subOffices.map(officeName=>({parentOfficeId:o.id,officeName,status:'ACTIVE'}))),directoryVersion:'TEST'});
  case 'projectFormBootstrap':return ok({projects:[project],features});
@@ -28,7 +29,7 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  case 'projectAuditList':return ok({events:[],total:0,nextOffset:null});
  default:return {ok:false,message:'Unmocked test action: '+p.action};
  }};
- await ctx.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin===origin)return route.continue();if(url.hostname==='script.google.com'&&req.method()==='POST'){const payload=JSON.parse(new URLSearchParams(req.postData()||'').get('payload'));const result={...respond(payload),nonce:payload.nonce};return route.fulfill({status:200,contentType:'text/html',body:'<script>parent.postMessage('+JSON.stringify({source:'ADGB_PORTAL',data:result}).replace(/</g,'\\u003c')+', "*")</script>'});}return route.abort();});
+ await ctx.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin===origin)return route.continue();if(url.hostname==='script.google.com'&&req.method()==='GET'&&url.searchParams.get('action')==='portalAccess'){const callback=url.searchParams.get('callback');assert(/^[a-zA-Z_$][\w$]*$/.test(callback||''));return route.fulfill({status:200,contentType:'text/javascript',body:callback+'('+JSON.stringify({ok:true,access:{mode:'LOGIN_REQUIRED'}})+');'});}if(url.hostname==='script.google.com'&&req.method()==='POST'){const payload=JSON.parse(new URLSearchParams(req.postData()||'').get('payload'));const result={...respond(payload),nonce:payload.nonce};return route.fulfill({status:200,contentType:'text/html',body:'<script>parent.postMessage('+JSON.stringify({source:'ADGB_PORTAL',data:result}).replace(/</g,'\\u003c')+', "*")</script>'});}return route.abort();});
  return {ctx,page,errors,requests,records,revoke:()=>revoked=true};
 }
 (async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});try{
