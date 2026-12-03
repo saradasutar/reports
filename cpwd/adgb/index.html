@@ -5982,6 +5982,51 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 <link rel="stylesheet" href="portal-intelligent-v23.css?v=23.0.1">
 <link rel="stylesheet" href="portal-mobile-v24.css?v=24.0.0">
 <link rel="stylesheet" href="portal-focus-v25.css?v=25.1.0">
+<style id="adgb-report-density-v36">
+/* Reporting-first density: loaded after all five existing UX stylesheets. */
+@media screen{
+#adgbNoticeStrip[hidden],#adgbNoticeStrip .adgb-notice-lane[hidden]{display:none!important}
+body.v22-home #adgbNoticeStrip.adgb-two-lane-strip{height:46px!important;min-height:46px!important;margin:0 0 6px!important;padding-block:2px!important}
+body.v22-home #adgbNoticeStrip.adgb-single-active-lane{height:30px!important;min-height:30px!important}
+body.v22-home #adgbNoticeStrip.adgb-single-active-lane>.adgb-notice-window.adgb-notice-lanes{grid-template-rows:22px!important;height:22px!important;min-height:22px!important}
+#adgbNoticeStrip .adgb-notice-track.paused{animation-play-state:paused!important}
+#adgbNoticeStrip .adgb-notice-track.adgb-notice-static{animation:none!important;transform:none!important}
+body.v22-home.v22-home #v22DataMessage:not([hidden]),body.v22-home.v22-home #connectionNotice:not(.hidden){padding:5px 9px!important;min-height:0!important;margin:0 0 6px!important;font-size:12px!important;line-height:1.4!important}
+}
+@media screen and (min-width:761px){
+body.v22-home.v22-home>header .header-inner{min-height:0!important;padding-block:6px!important;gap:9px!important}
+body.v22-home.v22-home .brand-copy strong{font-size:clamp(17px,1.65vw,23px)!important;line-height:1.15!important}
+body.v22-home.v22-home .brand-copy small{font-size:11px!important;line-height:1.2!important}
+body.v22-home.v22-home .adgb-shell>.page{padding-top:8px!important;padding-bottom:14px!important}
+body.v22-home.v22-home .ux21-shortcuts{gap:6px!important;margin:0 0 6px!important;padding:0!important;min-height:0!important}
+body.v22-home.v22-home .v22-page-title{flex:1 1 150px!important;min-width:0}
+body.v22-home.v22-home .v22-page-title h1{font-size:22px!important;line-height:1.15!important;margin:0!important}
+body.v22-home.v22-home .v22-page-title p{display:none!important}
+body.v22-home.v22-home .ux21-shortcuts button{min-height:30px!important;padding:4px 9px!important;font-size:12px!important;line-height:1.2!important;white-space:nowrap}
+body.v22-home.v22-home .cycle-bar{gap:6px!important;min-height:0!important;padding:5px 9px!important;margin:0 0 6px!important;border-radius:8px!important}
+body.v22-home.v22-home .cycle-main{gap:6px!important;flex:0 1 auto!important;min-width:0}
+body.v22-home.v22-home #cycleName{max-width:none!important;min-height:0!important;padding:3px 7px!important;font-size:13px!important;line-height:1.25!important;border:0!important;background:transparent!important}
+body.v22-home.v22-home .cycle-label{font-size:11px!important;white-space:nowrap}
+body.v22-home.v22-home .cycle-side{gap:7px!important}
+body.v22-home.v22-home .cycle-side .system-line{font-size:11px!important}
+body.v22-home.v22-home .cycle-side .refresh-button{min-height:30px!important;padding:4px 9px!important;font-size:12px!important}
+body.v22-home.v22-home .portal-tabs{min-height:0!important;margin:0 0 6px!important;gap:4px!important}
+body.v22-home.v22-home .portal-tabs .portal-tab{min-height:28px!important;padding:4px 10px!important;font-size:12px!important;line-height:1.2!important}
+body.v22-home.v22-home .adgb-primary-column .stats-grid:not(.hidden){gap:7px!important;margin:0 0 7px!important}
+body.v22-home.v22-home .adgb-primary-column .stats-grid .stat-card{min-height:60px!important;padding:6px 10px!important;gap:2px!important;border-radius:8px!important}
+body.v22-home.v22-home .stats-grid .stat-label{font-size:11px!important;line-height:1.2!important;margin:0!important}
+body.v22-home.v22-home .stats-grid .stat-value{font-size:25px!important;line-height:1.05!important;margin:0!important}
+body.v22-home.v22-home .stats-grid .mini-progress{height:3px!important;margin:2px 0 0!important}
+body.v22-home.v22-home .matrix-section .matrix-top{min-height:0!important;padding:7px 10px!important;gap:6px!important}
+body.v22-home.v22-home .matrix-top h2{font-size:18px!important;margin:0!important;line-height:1.25!important}
+body.v22-home.v22-home .matrix-heading-copy p{font-size:11px!important;margin:2px 0 0!important}
+}
+@media screen and (min-width:1250px){body.v22-home.v22-home #cycleName{white-space:nowrap!important}}
+@media screen and (prefers-reduced-motion:reduce){
+#adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation:none!important;transform:none!important}
+#adgbNoticeStrip .adgb-notice-lane{overflow-x:auto!important}
+}
+</style>
 </head>
 
 
@@ -12611,11 +12656,35 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 
       }
 
-      strip.hidden=!lanes.some(x=>x.length);
+      const style=adgbNoticePreviewStyle_&&isRecognizedAsAdmin()?adgbNoticePreviewStyle_:feed;
+
+      const bg=String(style.backgroundColor||'#fff7cc').toLowerCase(),background=bg==='transparent'||/^#[0-9a-f]{6}$/.test(bg)?bg:'#fff7cc';
+      const laneModes=[String(adgbNoticePreviewLane1Mode_??feed.lane1Mode??'moving'),String(adgbNoticePreviewLane2Mode_??feed.lane2Mode??'moving')];
+
+      const colour=String(style.textColor||'#bd1726'),size=Number(style.fontSize||17),weight=Number(style.fontWeight||900);
+
+      strip.classList.toggle('no-background',background==='transparent');strip.style.backgroundColor=background==='transparent'?'transparent':background;
+
+      const safeColour=/^#[0-9a-fA-F]{6}$/.test(colour)&&adgbNoticeContrast_(colour,background)>=4.5?colour:(adgbNoticeContrast_('#ffffff',background)>=4.5?'#ffffff':'#111827');
+
+
+      const populated=lanes.map((messages,index)=>messages.length>0||noticeLinks[index].length>0);
+      strip.hidden=!populated.some(Boolean);
+      strip.classList.toggle('adgb-single-active-lane',populated.filter(Boolean).length===1);
+      [track1,track2].forEach((track,index)=>{
+        track.parentElement.hidden=!populated[index];
+        track.style.color=safeColour;
+        track.style.fontSize=Math.max(12,Math.min(24,size))+'px';
+        track.style.fontWeight=weight===700?'700':'900';
+        const isStatic=laneModes[index]==='static';
+        track.classList.toggle('adgb-notice-static',isStatic);
+        track.style.width=isStatic?'100%':'max-content';
+        track.style.whiteSpace=isStatic?'normal':'';
+      });
 
       if(strip.hidden){track1.replaceChildren();track2.replaceChildren();adgbNoticeLastRenderedKey_='';return;}
 
-      const nextKey=JSON.stringify({lanes,modes:laneModes});
+      const nextKey=JSON.stringify({lanes,noticeLinks,modes:laneModes,size,weight,width:Math.round(strip.clientWidth)});
 
       if(nextKey!==adgbNoticeLastRenderedKey_){
 
@@ -12642,10 +12711,10 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
           // window. A single duplicate is insufficient when the notice is shorter
           // than the window: the animation then exposes a long empty section.
           const baseNodes=Array.from(track.children);
-          const baseWidth=Math.max(1,track.scrollWidth);
+          const baseWidth=Math.max(1,Math.ceil(track.scrollWidth));
           const laneWidth=Math.max(1,track.parentElement?.clientWidth||window.innerWidth||1200);
           const isStatic=laneModes[index]==='static';
-          const copies=isStatic?1:Math.min(64,Math.max(2,Math.ceil(laneWidth/baseWidth)+2));
+          const copies=isStatic||!baseNodes.length?1:Math.min(128,Math.max(2,Math.ceil(laneWidth/baseWidth)+2));
           for(let copy=1;copy<copies;copy++)
             baseNodes.forEach(node=>track.appendChild(node.cloneNode(true)));
           track.dataset.adgbCycleWidth=String(baseWidth);
@@ -12655,17 +12724,6 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
         adgbNoticeLastRenderedKey_=nextKey;
 
       }
-
-      const style=adgbNoticePreviewStyle_&&isRecognizedAsAdmin()?adgbNoticePreviewStyle_:feed;
-
-      const bg=String(style.backgroundColor||'#fff7cc').toLowerCase(),background=bg==='transparent'||/^#[0-9a-f]{6}$/.test(bg)?bg:'#fff7cc';
-      const laneModes=[String(adgbNoticePreviewLane1Mode_??feed.lane1Mode??'moving'),String(adgbNoticePreviewLane2Mode_??feed.lane2Mode??'moving')];
-
-      const colour=String(style.textColor||'#bd1726'),size=Number(style.fontSize||17),weight=Number(style.fontWeight||900);
-
-      strip.classList.toggle('no-background',background==='transparent');strip.style.backgroundColor=background==='transparent'?'transparent':background;
-
-      const safeColour=/^#[0-9a-fA-F]{6}$/.test(colour)&&adgbNoticeContrast_(colour,background)>=4.5?colour:(adgbNoticeContrast_('#ffffff',background)>=4.5?'#ffffff':'#111827');
 
       [track1,track2].forEach((track,index)=>{
 
