@@ -53,7 +53,11 @@ if(home||cpc||catalog){
  dialog.querySelector('[data-ux21-close]').onclick=()=>dialog.close();dialog.querySelector('input').addEventListener('input',render);dialog.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&items.length){e.preventDefault();dialog.querySelector('.ux21-results button')?.click();}});
  dialog.addEventListener('close',()=>{if(lastTrigger?.isConnected&&isAvailable(lastTrigger))lastTrigger.focus();});
  for(const b of all('[data-ux21-launch]'))b.addEventListener('click',()=>open(b));
- document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!e.shiftKey&&!dialog.open){e.preventDefault();open();}});
+ // Handle Escape before the search field or other workspace shortcuts consume it.
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&dialog.open){e.preventDefault();e.stopImmediatePropagation();dialog.close();return;}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!e.shiftKey&&!dialog.open){e.preventDefault();open();}
+ },true);
 }
 if(home){const b=$('[data-ux21-wide]');if(b)b.addEventListener('click',()=>{const wide=body.classList.toggle('ux21-wide');b.setAttribute('aria-pressed',String(wide));b.textContent=wide?'Show sidebar':'Hide sidebar';});}
 if(cpc){
