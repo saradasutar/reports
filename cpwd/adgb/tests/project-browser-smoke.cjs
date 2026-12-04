@@ -118,6 +118,31 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  await p.locator('[data-tab="compile"]').click();await p.locator('#download').waitFor({state:'visible'});await p.waitForFunction(()=>!document.getElementById('download').disabled);
  t.revoke();await p.locator('#refresh').click();await p.locator('#workspace').waitFor({state:'hidden'});await p.waitForFunction(()=>document.getElementById('message').textContent.includes('revoked'));assert.equal(await p.locator('#recordTable').textContent(),'');assert.equal(await p.locator('#compileTable').textContent(),'');assert.deepEqual(t.errors,[]);assert(t.requests.every(r=>r.projectToken===token));await t.ctx.close();
  }
- const h=await fixture(browser,origin,'STAFF','ADMIN');await h.page.goto(origin+'/index.html');await h.page.locator('[data-ux21-launch]').waitFor({state:'visible'});await h.page.locator('[data-ux21-wide]').click();assert(await h.page.locator('body').evaluate(el=>el.classList.contains('ux21-wide')));assert(!(await h.page.locator('.adgb-sidebar').isVisible()));await h.page.locator('[data-ux21-launch]').click();await h.page.locator('#ux21-nav-search').fill('project centre');assert(await h.page.locator('.ux21-results button').count()>=1);await h.page.keyboard.press('Escape');await h.page.locator('[data-ux21-wide]').click();assert(!(await h.page.locator('body').evaluate(el=>el.classList.contains('ux21-wide'))));await h.ctx.close();
+ const h=await fixture(browser,origin,'STAFF','ADMIN');await h.page.goto(origin+'/index.html');await h.page.locator('[data-ux21-launch]').waitFor({state:'visible'});await h.page.locator('[data-ux21-wide]').click();assert(await h.page.locator('body').evaluate(el=>el.classList.contains('ux21-wide')));assert(!(await h.page.locator('.adgb-sidebar').isVisible()));await h.page.locator('[data-ux21-launch]').click();await h.page.locator('#ux21-nav-search').fill('project centre');assert(await h.page.locator('.ux21-results button').count()>=1);await h.page.keyboard.press('Escape');await h.page.locator('[data-ux21-wide]').click();assert(!(await h.page.locator('body').evaluate(el=>el.classList.contains('ux21-wide'))));
+ // V42 rendered notice checks: actual page renderer and computed styles, synthetic data only.
+ const noticeResult=await h.page.evaluate(()=>{
+  const previous={connected:state.connected,feature:adgbFeatureEffective_,feed:adgbNoticeFeed_,token:adgbNoticeFeedToken_,links:adgbImportantLinks_.links,paused:adgbNoticePaused_.slice()};
+  const strip=document.getElementById('adgbNoticeStrip'),a=document.getElementById('adgbNoticeTrack1'),b=document.getElementById('adgbNoticeTrack2');
+  try{
+   state.connected=true;adgbFeatureEffective_={notices:true};adgbNoticeFeedToken_=String(window.ADGB_AUTH?.token||'');adgbImportantLinks_.links=[];
+   adgbNoticePaused_=[false,false];
+   adgbNoticeFeed_={notices:[{lane:1,text:'Synthetic notice one'},{lane:2,text:'Synthetic notice two'}],lane1Mode:'moving',lane2Mode:'static',fontSize:19};
+   adgbNoticeRenderStrip_();
+   const two=!strip.hidden&&!a.parentElement.hidden&&!b.parentElement.hidden&&a.textContent.includes('Synthetic notice one')&&b.textContent.includes('Synthetic notice two');
+   const moving=getComputedStyle(a).animationName==='adgbNoticeContinuous'&&parseFloat(getComputedStyle(a).animationDuration)>0;
+   const stationary=getComputedStyle(b).animationName==='none';
+   const font=getComputedStyle(a).fontSize==='19px';
+   adgbNoticePaused_[0]=true;adgbNoticeRenderStrip_();const pause=getComputedStyle(a).animationPlayState==='paused';
+   adgbNoticeFeed_.notices=[];adgbImportantLinks_.links=[{id:'test-link',title:'Synthetic website',url:'https://example.invalid/',noticeLane:2}];adgbNoticeRenderStrip_();
+   const linkOnly=!strip.hidden&&a.parentElement.hidden&&!b.parentElement.hidden&&b.querySelector('a')?.textContent==='Synthetic website';
+   adgbFeatureEffective_={notices:false};adgbNoticeRenderStrip_();const denied=strip.hidden&&!a.textContent&&!b.textContent;
+   return {two,moving,stationary,font,pause,linkOnly,denied};
+  }finally{
+   state.connected=previous.connected;adgbFeatureEffective_=previous.feature;adgbNoticeFeed_=previous.feed;adgbNoticeFeedToken_=previous.token;adgbImportantLinks_.links=previous.links;adgbNoticePaused_=previous.paused;adgbNoticeLastRenderedKey_='';adgbNoticeRenderStrip_();
+  }
+ });
+ assert.deepEqual(noticeResult,{two:true,moving:true,stationary:true,font:true,pause:true,linkOnly:true,denied:true});
+ console.log('V42 rendered notice checks passed.');
+ await h.ctx.close();
  console.log('Browser smoke: desktop admin, mobile office, main/staff shared links, calculations, draft update, compilation, revoked-refresh isolation, V20 operations and V20.1 navigation passed.');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
