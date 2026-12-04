@@ -25,6 +25,28 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert(read().every(x=>x.office==='Office A'&&x.subject!=='Closed'));
  console.log('V38 pending statement classification and scope checks passed.');
 }
+// V39 archive helper checks: actual frontend helpers, synthetic records only.
+{
+ const source=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const start=source.indexOf('function adgbArchiveShiftMonth_('),end=source.indexOf('function adgbArchiveClearLink_(',start);
+ assert(start>=0&&end>start);
+ const vm=require('node:vm'),sandbox={};vm.createContext(sandbox);vm.runInContext(source.slice(start,end),sandbox);
+ assert.equal(sandbox.adgbArchiveShiftMonth_('2026-01',-1),'2025-12');
+ assert.equal(sandbox.adgbArchiveShiftMonth_('2026-12',1),'2027-01');
+ assert.equal(sandbox.adgbArchiveShiftMonth_('2000-01',-1),'');
+ assert.equal(sandbox.adgbArchiveShiftMonth_('2026-13',1),'');
+ const rows=[{subjectName:'Return B',officeName:'Office B',officeId:'B',reportKind:'ANNUAL',status:'REMOVED',submittedAt:'2026-10-01T10:00:00Z'},{subjectName:'Return A',officeName:'Office A',officeId:'A',reportKind:'MONTHLY',status:'SUBMITTED',submittedAt:'2026-11-01T10:00:00Z'}];
+ const get=f=>JSON.parse(JSON.stringify(sandbox.adgbArchiveFiltered_(rows,f)));
+ assert.equal(get({office:'A',kind:'MONTHLY',status:'SUBMITTED'}).length,1);
+ assert.equal(get({office:'B',kind:'MONTHLY'}).length,0);
+ assert.equal(get({q:'return b'}).length,1);
+ assert.equal(get({sort:'latest'})[0].officeId,'A');
+ assert.equal(get({sort:'office'})[0].officeId,'A');
+ assert.equal(sandbox.adgbArchiveCsvCell_('=1+1'),'"\'=1+1"');
+ assert.equal(sandbox.adgbArchiveCsvCell_('A"B'),'"A""B"');
+ assert.equal(rows[0].officeId,'B');
+ console.log('V39 archive helper checks passed.');
+}
 const project={projectId:'test-project',title:'Synthetic establishment return',description:'Browser test only',status:'ACTIVE',storageMode:'SHARED',schedule:{dueDate:'2027-01-15',instructions:'Test only',updatedAt:1},fields:[{key:'sanctioned',label:'Sanctioned',type:'number',group:'Strength',required:true},{key:'position',label:'In position',type:'number',group:'Strength',required:true,compare:{key:'sanctioned',op:'<='}},{key:'vacancy',label:'Vacancies',type:'number',group:'Strength',calc:{left:'sanctioned',op:'-',right:'position'}}]};
 const offices=[{id:'A',name:'Office A',subOffices:['HQ','D1']},{id:'B',name:'Office B',subOffices:['HQ']}];
 const initial=()=>[{recordId:'test-r1',parentOfficeId:'A',parentOffice:'Office A',subOffice:'HQ',status:'DRAFT',data:{sanctioned:'10',position:'8',vacancy:'2'},updatedAt:'2026-11-30T10:00:00Z'},{recordId:'test-r2',parentOfficeId:'A',parentOffice:'Office A',subOffice:'D1',status:'SUBMITTED',data:{sanctioned:'5',position:'4',vacancy:'1'},updatedAt:'2026-11-30T10:00:00Z'}];
