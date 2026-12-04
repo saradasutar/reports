@@ -42,7 +42,7 @@
 
   <link rel="dns-prefetch" href="//script.googleusercontent.com">
 
-  <link rel="preload" href="portal-v1767.js?v=22.0.0" as="script">
+  <link rel="preload" href="portal-v1767.js?v=17757" as="script">
 
   <link rel="preload" href="sticky-v1767.js?v=17757" as="script">
 
@@ -6104,6 +6104,19 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 }
 </style>
 <link rel="stylesheet" href="workspace-v26.css?v=41.0.0">
+<style id="adgb-quality-v42">
+/* Preserve configured notice appearance instead of older forced moving-lane defaults. */
+@media screen{
+body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track.adgb-notice-static{
+animation:none!important;transform:none!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;justify-content:center!important;
+}
+body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{font-size:var(--adgb-notice-font-size,14px)!important}
+body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track.paused{animation-play-state:paused!important}
+}
+@media screen and (prefers-reduced-motion:reduce){
+body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation:none!important;transform:none!important}
+}
+</style>
 </head>
 
 
@@ -12740,7 +12753,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
       [track1,track2].forEach((track,index)=>{
         track.parentElement.hidden=!populated[index];
         track.style.color=safeColour;
-        track.style.fontSize=Math.max(12,Math.min(24,size))+'px';
+        track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.setProperty('--adgb-notice-font-size',track.style.fontSize);
         track.style.fontWeight=weight===700?'700':'900';
         const isStatic=laneModes[index]==='static';
         track.classList.toggle('adgb-notice-static',isStatic);
@@ -12793,7 +12806,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
       [track1,track2].forEach((track,index)=>{
 
-        track.style.color=safeColour;track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.fontWeight=weight===700?'700':'900';
+        track.style.color=safeColour;track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.setProperty('--adgb-notice-font-size',track.style.fontSize);track.style.fontWeight=weight===700?'700':'900';
 
         const raw=index===0?(adgbNoticePreviewLane1Speed_??feed.lane1Speed??feed.scrollSpeed):(adgbNoticePreviewLane2Speed_??feed.lane2Speed??feed.scrollSpeed);
 
