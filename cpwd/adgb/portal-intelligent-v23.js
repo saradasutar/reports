@@ -21,7 +21,8 @@ function currentView(){return {kind:$('[data-adgb-kind].active')?.dataset.adgbKi
 function apply(v){if(!go('matrix'))return;$('#v22ClearFilters')?.click();$('[data-adgb-kind="'+v.kind+'"]')?.click();$('[data-status-filter="'+v.status+'"]')?.click();}
 function clear(n){n.replaceChildren();}
 let host,quick,notice,dialog,body,heading,lastFocus,recent=[],selectedDate='',month='',opened=false;
-function show(title){if(!dialog.open)lastFocus=document.activeElement;heading.textContent=title;clear(body);if(!dialog.open)dialog.showModal();}
+let pendingRefresh=null;
+function show(title){pendingRefresh=null;if(!dialog.open)lastFocus=document.activeElement;heading.textContent=title;clear(body);if(!dialog.open)dialog.showModal();}
 function close(){if(dialog.open)dialog.close();}
 function applyAppearance(){document.body.classList.toggle('v23-dim',prefs.theme==='dim'||prefs.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.body.style.setProperty('--v23-report-width',prefs.width+'px');}
 function renderQuick(){
@@ -49,13 +50,14 @@ function model(){
  for(const s of subjects){const d=adgbDeadlineForSubject(s),statuses=offices.map(o=>({name:o.name,id:o.id,submitted:!!reportStatusFor(s,o)?.submitted,physical:!!reportStatusFor(s,o)?.receivedPhysically}));
  const pending=statuses.filter(o=>!o.submitted),closed=s.submissionEnabled===false;
  items.push({id:String(s.id),name:String(s.name),kind:adgbKindOf(s),date:d.date||'',review:!!d.review,closed,statuses,pending:pending.length});
- }return {today,officeCount:offices.length,items};}catch{return null;}
+ }return {today,officeCount:offices.length,offices:offices.map(o=>({id:String(o.id),name:String(o.name)})),cycle:$('#cycleName')?.textContent||'Current reporting cycle',items};}catch{return null;}
 }
 function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;}
 function deadlineItems(m){return m.items.filter(x=>!x.closed&&x.pending>0);}
 function update(){
  if(!host||!notice)return;
  renderQuick();clear(notice);notice.hidden=true;
+ if(dialog?.open&&pendingRefresh)pendingRefresh();
  if(!document.body.classList.contains('v24-tools-open'))return;
  const m=model();
  if(!m){notice.hidden=true;return;}
@@ -63,7 +65,7 @@ function update(){
  const pending=deadlineItems(m),overdue=pending.filter(x=>!x.review&&validDate(x.date)&&x.date<m.today).reduce((n,x)=>n+x.pending,0),today=pending.filter(x=>!x.review&&x.date===m.today).reduce((n,x)=>n+x.pending,0),review=pending.filter(x=>x.review).length;
  notice.append(make('span','Current office selection'),btn(overdue+' overdue positions',()=>attention('overdue')),btn(today+' due today',()=>attention('today')));
  if(review)notice.append(btn(review+' dates to verify',()=>attention('review')));
- notice.append(btn('Calendar',calendar),btn('Report details',details),btn('Office progress',performance));
+ notice.append(btn('Calendar',calendar),btn('Report details',details),btn('Office progress',performance));if(allowed('pending'))notice.append(btn('Pending statement',pendingStatement));
 }
 function reportRow(x){const r=make('div');r.className='v23-row';const text=make('div');text.append(make('strong',x.name),make('small',x.kind.replaceAll('_',' ')+' · '+(x.review?'Verify deadline':x.date||'No configured deadline')+' · '+x.pending+' pending office(s)'+(x.closed?' · Closed':'')));r.append(text,btn('Details',()=>detail(x.id)));return r;}
 function attention(filter='all'){show('Reporting attention');const m=model();if(!m){body.append(make('p','Verified current-cycle data is not available.'));return;}
@@ -84,6 +86,38 @@ function calendar(){
  list.append(make('h3',selectedDate));const rows=dated.filter(x=>x.date===selectedDate);for(const x of rows)list.append(reportRow(x));if(!rows.length)list.append(make('p','No configured current-cycle deadline on this date.'));
  }draw();
 }
+
+/* V38: pending positions only, from the current verified authorised snapshot. */
+function pendingRows(m,officeId,kind,deadline){
+ const ranks={overdue:0,today:1,upcoming:2,review:3,undated:4},labels={overdue:'Overdue',today:'Due today',upcoming:'Upcoming',review:'Verify date',undated:'No deadline'};
+ const rows=[];
+ for(const x of m.items){
+  if(x.closed||(kind!=='ALL'&&x.kind!==kind))continue;
+  const key=x.review||(x.date&&!validDate(x.date))?'review':!x.date?'undated':x.date<m.today?'overdue':x.date===m.today?'today':'upcoming';
+  if(deadline!=='all'&&deadline!==key)continue;
+  for(const o of x.statuses)if(!o.submitted&&(!officeId||String(o.id)===officeId))rows.push({office:o.name,subject:x.name,kind:x.kind.replaceAll('_',' '),date:key==='review'?'Verify date':x.date||'Not set',key,status:labels[key]});
+ }
+ return rows.sort((a,b)=>ranks[a.key]-ranks[b.key]||a.date.localeCompare(b.date)||a.office.localeCompare(b.office)||a.subject.localeCompare(b.subject));
+}
+function pendingStatement(){
+ if(!allowed('matrix')||!allowed('pending'))return;
+ show('Pending report statement');
+ const scope=make('p'),of=select([['','All offices in current selection']],''),
+ kind=select(types.map(k=>[k,k==='ALL'?'All report types':k.replaceAll('_',' ')]),'ALL'),
+ deadline=select([['all','All open pending'],['overdue','Overdue'],['today','Due today'],['upcoming','Upcoming'],['review','Verify dates'],['undated','No deadline']],'all');
+ const controls=make('div');controls.className='v38-filters';controls.append(field('Office',of),field('Report type',kind),field('Deadline',deadline));
+ const summary=make('p'),list=make('div'),actions=make('div'),status=make('p');status.setAttribute('role','status');actions.className='v38-actions';
+ function snapshot(){const m=model();if(!m||!allowed('pending'))return null;if(of.value&&!m.offices.some(o=>o.id===of.value))return null;return {m,rows:pendingRows(m,of.value,kind.value,deadline.value),office:of.value?m.offices.find(o=>o.id===of.value).name:'All offices in current selection'};}
+ function exportAllowed(){return allowed('print')&&typeof isRecognizedAsAdmin==='function'&&isRecognizedAsAdmin();}
+ function textFor(d){return ['O/o ADG(B), CPWD Bengaluru','Pending report statement — '+d.m.cycle,'As of '+d.m.today+' (IST) · '+d.office,'Report type: '+kind.options[kind.selectedIndex].text+' · '+deadline.options[deadline.selectedIndex].text,d.rows.length+' open pending position(s)',...d.rows.map((x,i)=>(i+1)+'. '+x.office+' — '+x.subject+' ('+x.kind+') — '+x.status+'; deadline: '+x.date),'Kindly submit the pending reports through the Report Submission Portal. For dates marked for verification, please confirm the applicable deadline.'].join('\n');}
+ const copy=btn('Copy reminder',async()=>{const d=snapshot();if(!d||!exportAllowed()||!d.rows.length){draw();return;}const text=textFor(d);try{await navigator.clipboard.writeText(text);status.textContent='Reminder copied. Review before forwarding.';}catch{status.textContent='Clipboard unavailable. Select and copy the reminder below.';const area=make('textarea');area.readOnly=true;area.value=text;area.rows=8;area.setAttribute('aria-label','Reminder text');status.after(area);area.focus();area.select();}});
+ const print=btn('Print / Save PDF',()=>{const d=snapshot();if(!d||!exportAllowed()||!d.rows.length){draw();return;}const w=window.open('','_blank');if(!w){status.textContent='Allow pop-ups to open the printable statement.';return;}w.opener=null;const doc=w.document;doc.title='Pending report statement';const style=doc.createElement('style');style.textContent='@page{size:A4 portrait;margin:13mm}body{font:12px Arial,sans-serif;color:#111;margin:20px}h1,h2{text-align:center;margin:5px 0}p{margin:7px 0}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #777;text-align:left;padding:6px;overflow-wrap:anywhere}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}.sign{text-align:right;margin-top:36px;break-inside:avoid}@media print{body{margin:0}button{display:none}}';doc.head.append(style);function el(tag,t,parent=doc.body){const e=doc.createElement(tag);e.textContent=t;parent.append(e);return e;}el('h2','O/o Additional Director General (B), CPWD, Bengaluru');el('h1','Pending Report Statement');el('p',d.m.cycle+' · As of '+d.m.today+' (IST)');el('p',d.office+' · '+kind.options[kind.selectedIndex].text+' · '+deadline.options[deadline.selectedIndex].text+' · '+d.rows.length+' open pending positions');const table=el('table',''),thead=el('thead','',table),head=el('tr','',thead);for(const label of ['Sl.','Office','Report subject','Deadline','Status'])el('th',label,head);const tb=el('tbody','',table);d.rows.forEach((x,i)=>{const tr=el('tr','',tb);for(const v of [i+1,x.office,x.subject+' ('+x.kind+')',x.date,x.status])el('td',String(v),tr);});el('p','Closed returns excluded. Dates not configured or inconsistent are not classified as overdue.');el('p','Signature: __________________   Designation: __________________').className='sign';const b=el('button','Print / Save PDF');b.onclick=()=>w.print();w.focus();w.print();});
+ actions.append(copy,print);body.append(scope,controls,summary,actions,status,list);
+ function draw(){const m=model();clear(list);status.textContent='';body.querySelectorAll('textarea[aria-label="Reminder text"]').forEach(e=>e.remove());if(!m||!allowed('pending')){scope.textContent='Verified current-cycle data is unavailable. Refresh the portal before using this statement.';controls.hidden=true;summary.textContent='';copy.disabled=true;print.disabled=true;return;}controls.hidden=false;const previous=of.value;of.replaceChildren();for(const [id,name] of [['','All offices in current selection'],...m.offices.map(o=>[o.id,o.name])]){const opt=make('option',name);opt.value=id;of.append(opt);}of.value=m.offices.some(o=>o.id===previous)?previous:'';const d=snapshot();if(!d){summary.textContent='Select an authorised office.';copy.disabled=true;print.disabled=true;return;}scope.textContent=m.cycle+' · As of '+m.today+' (IST). Covers the current office selection; excludes closed and submitted returns.';summary.textContent=d.rows.length+' pending positions · '+d.rows.filter(x=>x.key==='overdue').length+' overdue · '+d.rows.filter(x=>x.key==='today').length+' due today';copy.hidden=print.hidden=!exportAllowed();copy.disabled=print.disabled=!d.rows.length;for(const x of d.rows){const row=make('div');row.className='v23-row v38-row';const desc=make('div');desc.append(make('strong',x.subject),make('small',x.office+' · '+x.kind));const tag=make('span',x.status+' · '+x.date);tag.className='v38-status';tag.dataset.priority=x.key;row.append(desc,tag);list.append(row);}if(!d.rows.length)list.append(make('p','No matching open pending positions.'));}
+ for(const control of [of,kind,deadline])control.onchange=draw;
+ pendingRefresh=draw;draw();
+}
+
 function details(){show('Report details');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}const q=make('input');q.type='search';q.placeholder='Find report subject';q.setAttribute('aria-label','Search report subjects');const results=make('div');body.append(q,results);function draw(){clear(results);const query=q.value.toLowerCase().trim();const rows=m.items.filter(x=>x.name.toLowerCase().includes(query));for(const x of rows.slice(0,100))results.append(reportRow(x));if(rows.length>100)results.append(make('p','Refine your search to see more results.'));if(!rows.length)results.append(make('p','No matching subjects.'));}q.oninput=draw;draw();}
 function detail(id){const m=model(),x=m?.items.find(x=>x.id===id);show('Report detail');if(!x){body.append(make('p','This report is not available in the current scope.'));return;}recent=[id,...recent.filter(x=>x!==id)].slice(0,8);body.append(make('h3',x.name),make('p',x.kind.replaceAll('_',' ')+' · '+(x.review?'Verify deadline':x.date||'No configured deadline')));for(const o of x.statuses){const r=make('div');r.className='v23-row';r.append(make('span',o.name),make('strong',o.submitted?(o.physical?'Physically received':'Submitted'):x.closed?'Closed':'Pending'));body.append(r);}body.append(btn('Find in matrix',()=>{if(!allowed('matrix'))return;close();go('matrix');$('[data-adgb-kind="ALL"]')?.click();$('[data-status-filter="all"]')?.click();const q=$('#subjectSearch');if(q){q.value=x.name;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();}}));}
 function performance(){
@@ -96,6 +130,7 @@ function performance(){
  const progress=make('progress');progress.max=100;progress.value=percent??0;progress.setAttribute('aria-label',x.name+' submission completion');
  r.append(top,progress,make('small',x.submitted+' submitted · '+x.pending+' open pending · '+x.closed+' closed'));body.append(r);}
  if(!offices.size)body.append(make('p','No offices in the current selection.'));
+ if(allowed('pending'))body.append(btn('Pending report statement',pendingStatement));
  if(allowed('analytics'))body.append(btn('Open full office analytics',()=>{close();go('analytics');}));
 }
 function help(){
@@ -127,7 +162,7 @@ function v25Init(){
  function more(){
   show('More tools');category('REPORTING');
   for(const [id,label] of tools){if(id==='matrix'||!allowed(id))continue;action(label+'  ›',()=>closeThen(()=>go(id)));}
-  category('PERSONAL WORKSPACE');for(const v of prefs.views)if(allowed('matrix'))action('Saved view: '+v.name+'  ›',()=>closeThen(()=>apply(v)));action('Report details  ›',details);action('Office progress  ›',performance);action('Reporting attention  ›',()=>attention());action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Quick guide  ›',help);
+  category('PERSONAL WORKSPACE');for(const v of prefs.views)if(allowed('matrix'))action('Saved view: '+v.name+'  ›',()=>closeThen(()=>apply(v)));action('Report details  ›',details);action('Office progress  ›',performance);action('Reporting attention  ›',()=>attention());if(allowed('pending'))action('Pending report statement  ›',pendingStatement);action('Find reports and sections  ›',()=>closeThen(()=>$('[data-ux21-launch]')?.click()));action('Recent reports  ›',recentList);action('Preferences & saved views  ›',settings);action('Quick guide  ›',help);
   category('MANAGEMENT');for(const [id,label] of [['subjects','Manage report subjects'],['control','Admin Control Centre'],['health','System health'],['print','Print pending status']]){if(allowed(id))action(label+'  ›',()=>closeThen(()=>go(id)));}action('Account & administration  ›',accountMenu);action('Print / reporting tools  ›',()=>closeThen(()=>{if(!go('matrix'))return;document.body.classList.add('v25-filters-open');filter.setAttribute('aria-expanded','true');filter.textContent='Filters ▴';$('#v25FilterArea')?.scrollIntoView({block:'center'});}));
  }
  const account=make('button');account.type='button';account.id='v25Account';account.className='v25-mobile-only';account.setAttribute('aria-label','Account or sign in');account.append(icon('account'),make('span','Account'));account.addEventListener('click',accountMenu);header.append(account);
@@ -161,6 +196,7 @@ function init(){
  dialog=make('dialog');dialog.className='v23-drawer';heading=make('h2','Workspace');heading.id='v23DialogTitle';dialog.setAttribute('aria-labelledby',heading.id);
  const head=make('div');head.className='v23-drawer-head';head.append(heading,btn('Close',close));body=make('div');body.className='v23-drawer-body';dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>{if(dialog.open)return;clear(body);if(lastFocus?.isConnected&&lastFocus.getClientRects().length)lastFocus.focus();});
  window.ADGBOpenWorkspacePreferences=settings;
+ for(const selector of ['.adgb-heading-tools','.v25-report-tools']){const mount=$(selector);if(!mount)continue;const b=btn('Pending statement',pendingStatement);b.classList.add('v38-launch');mount.append(b);const sync=()=>{b.hidden=!allowed('matrix')||!allowed('pending');};window.addEventListener('adgb-auth-changed',()=>queueMicrotask(sync));window.addEventListener('adgb-access-changed',()=>queueMicrotask(sync));window.addEventListener('adgb-v22-data',sync);sync();}
  applyAppearance();renderQuick();
  $('#officeFilter')?.addEventListener('change',update);
  window.addEventListener('adgb-v22-data',e=>{verifiedSession=e.detail?.verified===true;if(!verifiedSession&&dialog.open)close();update();if(e.detail?.verified&&!opened){opened=true;if(prefs.home!=='matrix')go(prefs.home);}});
