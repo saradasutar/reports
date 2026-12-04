@@ -5,7 +5,7 @@ const root=path.resolve(process.argv[2]||'../../_site'),prefix='/reports/';
 const required=['index.html','cpwd/index.html','c/index.html','cpwd/adgb/index.html','cpwd/adgb/8cpc.html','cpwd/adgb/8cpc-shared.html','cpwd/adgb/information-projects.html','cpwd/adgb/project-shared.html','cpwd/adgb/office-directory.html','cpwd/adgb/source-revision.txt'];
 for(const file of required)assert(fs.statSync(path.join(root,file)).size>0,'Missing staged file: '+file);
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.png':'image/png','.txt':'text/plain; charset=utf-8'};
-const pages=['8cpc.html','8cpc-shared.html','project-shared.html','information-projects.html','office-directory.html'];
+const pages=fs.readdirSync(path.join(root,'cpwd/adgb')).filter(name=>name.endsWith('.html'));
 for(const page of pages){
  const file='cpwd/adgb/'+page,html=fs.readFileSync(path.join(root,file),'utf8');
  for(const m of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)){
