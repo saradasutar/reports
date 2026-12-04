@@ -51,3 +51,60 @@ body.adgb-ux21.ux21-catalog .metrics .metric small{font-size:10px!important}
 body.adgb-ux21.ux21-catalog .metrics .metric span{display:none!important}
 }
 }
+
+
+/* V41 shared reporting presentation: screen only; no form, table or print schema changes. */
+@media screen{
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog)>header{background:#123451!important;border-bottom:2px solid #087e78!important;padding:7px clamp(10px,2vw,20px)!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog)>main{margin:8px auto!important;padding-inline:clamp(8px,1.5vw,18px)!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand h1{font-size:clamp(17px,1.65vw,23px)!important;line-height:1.15!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .brand p{margin:3px 0 0!important;line-height:1.25!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts{margin-bottom:6px!important;gap:5px!important}
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>a,body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>button{min-height:32px!important;padding:5px 9px!important;font-size:12px!important;border-radius:7px!important}
+body.adgb-ux21.ux21-cpc #app :is(.hero,.entry-hero,.workspace-hero){padding:9px 12px!important;margin-bottom:7px!important}
+body.adgb-ux21.ux21-cpc #app :is(.hero h2,.entry-hero h3,.workspace-hero h2){font-size:19px!important;line-height:1.25!important;color:#123451!important;margin:2px 0!important}
+body.adgb-ux21.ux21-cpc #app :is(.hero p,.entry-hero .sub,.workspace-hero-help){font-size:12px!important;color:#536b80!important;line-height:1.4!important;margin:3px 0!important}
+body.adgb-ux21.ux21-cpc #app .entry-hero .eyebrow{margin-bottom:3px!important;color:#1765a5!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card{padding:10px 12px!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card .toolbar{gap:8px!important;margin:5px 0!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card .control{gap:4px!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card select{min-height:38px!important;padding:6px 9px!important;border-radius:7px!important}
+body.adgb-ux21.ux21-cpc #app .entry-savebar{margin:6px 12px 9px!important;padding:7px 10px!important;gap:8px!important}
+body.adgb-ux21.ux21-cpc #app .entry-savebar .btn{min-height:34px!important;padding:5px 10px!important}
+body.adgb-ux21.ux21-cpc #app .annexure-navigation{padding:8px 10px!important;margin:6px 12px 9px!important;gap:8px!important}
+body.adgb-ux21.ux21-cpc #app .annexure-navigation nav a{padding:6px 9px!important;min-height:34px!important}
+body.adgb-ux21.ux21-cpc #app .panel:not(.entry-workspace){padding:12px!important;margin-bottom:9px!important}
+body.adgb-ux21.ux21-cpc #app .toolbar{gap:7px!important;margin-block:8px!important}
+body.adgb-ux21.ux21-cpc #app #projectsPanel .v198-context{padding:8px!important;margin:7px 0!important;gap:7px!important}
+body.adgb-ux21.ux21-cpc #app #projectsPanel .v198-nav{padding:5px 0!important;margin-bottom:7px!important}
+body.adgb-ux21.ux21-catalog .intro{padding:9px 12px!important;margin-bottom:7px!important}
+body.adgb-ux21.ux21-catalog .intro h2{font-size:20px!important}
+body.adgb-ux21.ux21-catalog .metrics{gap:7px!important;margin:8px 0!important}
+body.adgb-ux21.ux21-catalog .metric{padding:8px 10px!important;min-width:0}
+body.adgb-ux21.ux21-catalog .metric strong{font-size:22px!important;line-height:1.2!important;margin:3px 0!important}
+body.adgb-ux21.ux21-catalog .project{margin:8px 0!important}
+body.adgb-ux21.ux21-catalog .project-head,body.adgb-ux21.ux21-catalog .project-body{padding:9px 11px!important}
+body.adgb-ux21.ux21-catalog .project-head{gap:7px!important}
+body.adgb-ux21.ux21-catalog .project-title{gap:8px!important;min-width:0}
+body.adgb-ux21.ux21-catalog .project-icon{width:32px!important;height:32px!important;flex-shrink:0}
+body.adgb-ux21.ux21-catalog :is(.streams,.offices,.future){gap:7px!important}
+body.adgb-ux21.ux21-catalog .stream{padding:9px!important;border-radius:7px!important}
+body.adgb-ux21.ux21-catalog .future .stream{min-height:0!important}
+body.adgb-ux21.ux21-catalog .v19-tools{gap:7px!important}
+body.adgb-ux21.ux21-catalog .v41-examples{border:1px solid #dce4ec;border-radius:8px;padding:9px 11px;margin:8px 0;background:#fff}
+body.adgb-ux21.ux21-catalog .v41-examples summary{cursor:pointer;font-weight:650;color:#174c76;padding:4px 0}
+body.adgb-ux21.ux21-catalog .v41-examples .future{margin-top:9px}
+body.adgb-ux21.ux21-home .adgb-side-nav .adgb-nav-item{border-radius:7px!important}
+body.adgb-ux21.ux21-home .adgb-insights-panel .adgb-insights-toolbar{gap:7px!important}
+body.adgb-ux21.ux21-home .adgb-insights-panel .adgb-insights-heading h2{line-height:1.25}
+}
+@media screen and (max-width:760px){
+body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>a,body.adgb-ux21:is(.ux21-cpc,.ux21-catalog) .ux21-shortcuts>button{min-height:44px!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card .control{min-width:0!important;flex-basis:100%!important}
+body.adgb-ux21.ux21-cpc #app .office-selector-card select,body.adgb-ux21.ux21-cpc #app .entry-savebar .btn,body.adgb-ux21.ux21-cpc #app .annexure-navigation nav a{min-height:44px!important}
+body.adgb-ux21.ux21-cpc #app .entry-savebar{flex-wrap:wrap!important}
+body.adgb-ux21.ux21-cpc #app .annexure-navigation{max-width:calc(100% - 24px)!important;min-width:0!important}
+body.adgb-ux21.ux21-catalog .metrics .metric{padding:6px!important}
+body.adgb-ux21.ux21-catalog .metrics .metric strong{font-size:clamp(13px,4vw,20px)!important}
+body.adgb-ux21.ux21-catalog .project-head .back,body.adgb-ux21.ux21-catalog .v19-tools button{min-height:44px!important;display:inline-flex;align-items:center}
+}
