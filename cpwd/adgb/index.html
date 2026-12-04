@@ -8227,7 +8227,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
         const next=portalIndiaDateKey();
 
-        if(next!==portalDateKey){ portalDateKey=next; loadPortal(); }
+        if(next!==portalDateKey&&adgbV40BackgroundAllowed_()&&!adgbBootstrapTask_){ portalDateKey=next; loadPortal(); }
 
       },30000);
 
@@ -8256,7 +8256,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
     function autoRefreshIfDue(minGapMs){
 
       const now=Date.now();
-
+      if(!adgbV40BackgroundAllowed_()||adgbBootstrapTask_)return;
       if(now-lastAutoRefreshAt<minGapMs)return;
 
       lastAutoRefreshAt=now;
@@ -8287,9 +8287,9 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     function bindEvents(){
 
-      $('#retryButton')?.addEventListener('click',loadPortal);
+      $('#retryButton')?.addEventListener('click',()=>loadPortal(true));
 
-      $('#refreshButton')?.addEventListener('click',loadPortal);
+      $('#refreshButton')?.addEventListener('click',()=>loadPortal(true));
 
       $('#adminButton')?.addEventListener('click',openAdmin);
 
@@ -8927,19 +8927,25 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     // A force-fresh request arriving during a load is performed immediately after it.
 
-    let adgbBootstrapTask_=null,adgbBootstrapForceQueued_=false;
+    let adgbBootstrapTask_=null,adgbBootstrapForceQueued_=false,adgbBootstrapScope_='';
+    // V40: automatic reads pause when hidden or offline. Explicit user actions remain available.
+    function adgbV40BackgroundAllowed_(){return document.visibilityState==='visible'&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking');}
+    function adgbV40Scope_(){return String(window.ADGB_AUTH?.token||'');}
 
     function loadPortal(forceFresh=false){
-
+      forceFresh=forceFresh===true;
+      const scope=adgbV40Scope_();
       if(adgbBootstrapTask_){
 
-        if(forceFresh)adgbBootstrapForceQueued_=true;
+        if(forceFresh||scope!==adgbBootstrapScope_)adgbBootstrapForceQueued_=true;
 
         return adgbBootstrapTask_;
 
       }
 
-      const task=adgbLoadPortalInternal_(forceFresh);
+      adgbBootstrapScope_=scope;
+      lastAutoRefreshAt=Date.now();
+      const task=adgbLoadPortalInternal_(forceFresh,scope);
 
       adgbBootstrapTask_=task;
 
@@ -8963,7 +8969,8 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     }
 
-    async function adgbLoadPortalInternal_(forceFresh=false){
+    async function adgbLoadPortalInternal_(forceFresh=false,scope=adgbV40Scope_()){
+      const current=()=>scope===adgbV40Scope_();
 
       const perfStart=performance.now();let perfSuccess=false;
       const retainedBeforeLoad=state.connected===true;
@@ -9039,7 +9046,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
       try{
 
         for(let attempt=1;attempt<=maxAttempts;attempt++){
-
+          if(!current())return;
           try{
 
             // The one-time request started in <head> overlaps HTML parsing and startup.
@@ -9050,14 +9057,14 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
             const early=attempt===1&&!forceFresh?window.__adgbEarlyBootstrap:null;
 
-            const currentSession=window.ADGB_AUTH?.token||'';
+            const currentSession=scope;
 
             if(early&&early.sessionToken===currentSession){
 
               window.__adgbEarlyBootstrap=null;
 
               data=await early.promise;
-
+              if(!current())return;
             }
 
             if(!data){
@@ -9072,6 +9079,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
             }
 
+            if(!current())return;
             if(!data?.ok)throw new Error(data?.message||'Portal backend returned an error.');
 
             lastError=null;
@@ -9084,6 +9092,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
             data=null;
 
+            if(!current())return;
             if(attempt<maxAttempts)await new Promise(resolve=>setTimeout(resolve,attempt*800));
 
           }
@@ -9092,6 +9101,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
 
 
+        if(!current())return;
         if(data){
 
           perfSuccess=true;
@@ -9134,7 +9144,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 26.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 40.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -9193,6 +9203,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
         }
 
       }catch(error){
+        if(!current())return;
         console.error('ADGB report rendering failed',error);
         state.connected=retainedBeforeLoad;perfSuccess=false;
         adgbV22Data_({verified:false,retained:retainedBeforeLoad});
@@ -11766,7 +11777,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     // V17.7.81 moving notice board: server decides the audience and returns only active notices.
 
-    let adgbNoticeFeed_=null,adgbNoticeFeedToken_='',adgbNoticeLastFetch_=0,adgbNoticeBusy_=false,adgbNoticePaused_=[false,false];
+    let adgbNoticeFeed_=null,adgbNoticeFeedToken_='',adgbNoticeLastFetch_=0,adgbNoticeBusy_=false,adgbNoticePaused_=[false,false],adgbNoticeForceQueued_=false;
 
     let adgbNoticeAdminLaneFilter_='1';
     let adgbNoticeAdminRows_=[],adgbNoticeEditId_='',adgbNoticeAdminLoaded_=false,adgbNoticePreviewSpeed_=null,adgbNoticePreviewLane1Speed_=null,adgbNoticePreviewLane2Speed_=null,adgbNoticePreviewLane2Delay_=null,adgbNoticePreviewLane1Mode_=null,adgbNoticePreviewLane2Mode_=null,adgbNoticePreviewStyle_=null,adgbNoticeSavedSettings_=null,adgbNoticeDraftFormSnapshot_=null;
@@ -12813,31 +12824,23 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
     }
 
     async function adgbNoticeLoad_(force=false){
-
-      if(!state.connected||!endpointReady()||adgbNoticeBusy_)return;
-
-      const token=String(window.ADGB_AUTH?.token||'');
-
+      if(!state.connected||!endpointReady()||!adgbFeatureAllowedClient_('notices'))return;
+      if(!force&&!adgbV40BackgroundAllowed_())return;
+      const token=adgbV40Scope_();
+      if(adgbNoticeBusy_){if(force||adgbNoticeFeedToken_!==token)adgbNoticeForceQueued_=true;return;}
       if(!force&&adgbNoticeFeedToken_===token&&Date.now()-adgbNoticeLastFetch_<60000)return;
-
       adgbNoticeBusy_=true;adgbNoticeLastFetch_=Date.now();
-
-      // Drop older authorization context as soon as user changes.
-
       if(adgbNoticeFeedToken_!==token){adgbNoticeFeed_=null;adgbNoticeFeedToken_=token;adgbNoticeRenderStrip_();}
-
       try{
-
         const res=await jsonpRequest('noticeBoard',{sessionToken:token});
-
-        if(token!==String(window.ADGB_AUTH?.token||''))return;
-
+        if(token!==adgbV40Scope_())return;
         adgbNoticeFeed_=res?.ok&&Array.isArray(res.notices)?res:null;
-
-      }catch{adgbNoticeFeed_=null;}
-
-      finally{adgbNoticeBusy_=false;adgbNoticeRenderStrip_();}
-
+      }catch{if(token===adgbV40Scope_())adgbNoticeFeed_=null;}
+      finally{
+        adgbNoticeBusy_=false;adgbNoticeRenderStrip_();
+        const queued=adgbNoticeForceQueued_;adgbNoticeForceQueued_=false;
+        if(queued&&adgbV40BackgroundAllowed_())void adgbNoticeLoad_(true);
+      }
     }
 
     function adgbNoticeAdminShow_(){
@@ -13608,7 +13611,8 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
       });
 
-      setInterval(()=>{adgbNoticeLoad_();if(adgbNoticeAdminLoaded_&&isRecognizedAsAdmin())adgbNoticeRenderRows_();},60000);
+      setInterval(()=>{if(!adgbV40BackgroundAllowed_())return;adgbNoticeLoad_();const panel=document.getElementById('adgbNoticeAdmin');if(adgbNoticeAdminLoaded_&&isRecognizedAsAdmin()&&panel?.getClientRects().length)adgbNoticeRenderRows_();},60000);
+      document.addEventListener('visibilitychange',()=>{if(adgbV40BackgroundAllowed_())void adgbNoticeLoad_();});
 
     }
 
