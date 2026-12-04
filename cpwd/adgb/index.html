@@ -6064,6 +6064,28 @@ body.v22-home.v22-home .v25-card-meta{font-size:11px!important}
 body.v22-home.v22-home .v25-report-content .office-list button{min-height:44px!important}
 }
 </style>
+<style id="adgb-pending-v38">
+@media screen{
+body.v22-home .v38-launch[hidden],body.v22-home .v38-filters[hidden],body.v22-home .v38-actions button[hidden]{display:none!important}
+body.v22-home .v38-launch{min-height:32px;padding:5px 9px;font-size:12px;white-space:nowrap}
+body.v22-home .v38-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px}
+body.v22-home .v38-filters label{min-width:0;margin:0}
+body.v22-home .v38-filters select{width:100%;min-width:0}
+body.v22-home .v38-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+body.v22-home .v38-row{align-items:flex-start;gap:10px}
+body.v22-home .v38-row>div{min-width:0;overflow-wrap:anywhere;flex:1}
+body.v22-home .v38-status{font-size:11px;font-weight:650;max-width:45%;text-align:right;overflow-wrap:anywhere;color:#41576e}
+body.v22-home .v38-status[data-priority=overdue]{color:#a72236}
+body.v22-home .v38-status[data-priority=today]{color:#865600}
+}
+@media screen and (max-width:760px){
+body.v22-home .v25-report-tools .v38-launch{min-height:44px;font-size:12px}
+body.v22-home .v38-filters{grid-template-columns:1fr}
+body.v22-home .v38-row{flex-wrap:wrap}
+body.v22-home .v38-status{max-width:100%;text-align:left}
+}
+@media print{.v38-launch{display:none!important}}
+</style>
 </head>
 
 
@@ -19224,7 +19246,7 @@ function renderAdminSubjects(){
 
 <script src="adgb-8cpc-consolidated.js?v=1.5.1"></script>\n<script src="portal-ux-v201.js?v=36.1.1"></script>
 <script src="portal-clean-v22.js?v=26.0.0"></script>
-<script src="portal-intelligent-v23.js?v=26.0.0"></script>
+<script src="portal-intelligent-v23.js?v=38.0.0"></script>
 </body>
 
 </html> 
