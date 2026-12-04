@@ -6086,6 +6086,23 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 }
 @media print{.v38-launch{display:none!important}}
 </style>
+<style id="adgb-archive-v39">
+@media screen{
+#adgbArchivePanel .adgb-insights-toolbar{gap:7px!important;align-items:flex-end!important;padding:9px!important}
+#adgbArchivePanel .v39-month{display:flex;align-items:flex-end;gap:4px}
+#adgbArchivePanel .v39-month button{min-width:30px;padding:5px 7px}
+#adgbArchivePanel .v39-summary{margin:6px 10px;font-weight:650;font-size:13px}
+#adgbArchivePanel .v39-summary:empty{display:none}
+#adgbArchivePanel .adgb-register-table th{white-space:normal}
+#adgbArchivePanel [hidden]{display:none!important}
+}
+@media screen and (max-width:760px){
+#adgbArchivePanel .adgb-insights-toolbar label{flex:1 1 130px;min-width:0}
+#adgbArchivePanel .v39-month{flex:1 1 100%}
+#adgbArchivePanel .v39-month button{min-height:44px}
+#adgbArchivePanel .adgb-insights-toolbar select,#adgbArchivePanel .adgb-insights-toolbar input{min-height:40px}
+}
+</style>
 </head>
 
 
@@ -6905,7 +6922,7 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
       <div class="adgb-insights-toolbar">
 
-        <label>Submission cycle <input id="adgbArchiveMonth" type="month" aria-label="Submission cycle month"></label>
+        <div class="v39-month"><button type="button" id="adgbArchivePrev" aria-label="Previous month">‹</button><label>Submission cycle <input id="adgbArchiveMonth" type="month" aria-label="Submission cycle month"></label><button type="button" id="adgbArchiveNext" aria-label="Next month">›</button></div>
 
         <label>Search <input id="adgbArchiveSearch" type="search" placeholder="Subject or office"></label>
 
@@ -6913,11 +6930,11 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
         <label>Status <select id="adgbArchiveStatus"><option value="all">All recorded</option><option value="SUBMITTED">Submitted</option><option value="REMOVED">Removed</option></select></label>
 
-        <button type="button" id="adgbArchiveLoad">Load archive</button>
+        <label>Report type <select id="adgbArchiveKind"><option value="">All report types</option></select></label><label>Sort <select id="adgbArchiveSort"><option value="subject">Report subject</option><option value="office">Office</option><option value="latest">Latest submission</option></select></label><button type="button" id="adgbArchiveLoad">Load archive</button><button type="button" id="adgbArchiveCsv" disabled>Export CSV</button>
 
       </div>
 
-      <p id="adgbArchiveMessage" class="adgb-insights-count" aria-live="polite">Select a past month and load the archive. Administrator access is required.</p>
+      <p id="adgbArchiveSummary" class="v39-summary" aria-live="polite"></p><p id="adgbArchiveMessage" class="adgb-insights-count" aria-live="polite">Select a past month and load the archive. Administrator access is required.</p>
 
       <p class="adgb-insights-count"><a id="adgbArchiveReadyLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open authorised archived PDF (link expires shortly)</a></p>
 
@@ -9644,8 +9661,8 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     }
 
-    function adgbArchiveMessage(text){const node=document.getElementById('adgbArchiveMessage');if(node)node.textContent=text;}
 
+    function adgbArchiveMessage(text){const node=document.getElementById('adgbArchiveMessage');if(node)node.textContent=text;}
     function adgbArchiveCredential(){
 
       syncAdminCodeFromSession();
@@ -9656,146 +9673,124 @@ body.v22-home .v38-status{max-width:100%;text-align:left}
 
     }
 
+
+    // V39: archive remains administrator-only, read-only and fetched on demand.
+    let adgbArchiveEpoch_=0,adgbArchiveBusy_=false,adgbArchivePdfBusy_=false;
+    const adgbArchiveEl_=id=>document.getElementById(id);
+    function adgbArchiveAllowed_(){return !!adgbArchiveCredential()&&adgbFeatureAllowedClient_('archive');}
+    function adgbArchiveScope_(){return String(window.ADGB_AUTH?.token||'');}
+    function adgbArchiveShiftMonth_(ym,delta){
+      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(ym))return '';
+      const [y,m]=ym.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));
+      const key=d.toISOString().slice(0,7);return /^20\d{2}-/.test(key)?key:'';
+    }
+    function adgbArchiveFiltered_(records,{q='',office='',kind='',status='all',sort='subject'}={}){
+      const rows=records.filter(x=>(!q||(x.subjectName+' '+x.officeName+' '+x.reportKind).toLowerCase().includes(q))&&(!office||office===x.officeId)&&(!kind||kind===x.reportKind)&&(status==='all'||status===x.status));
+      return rows.sort((a,b)=>sort==='office'?a.officeName.localeCompare(b.officeName)||a.subjectName.localeCompare(b.subjectName):sort==='latest'?String(b.submittedAt||'').localeCompare(String(a.submittedAt||''))||a.subjectName.localeCompare(b.subjectName):a.subjectName.localeCompare(b.subjectName)||a.officeName.localeCompare(b.officeName));
+    }
+    function adgbArchiveCsvCell_(v){let t=String(v??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+    function adgbArchiveClearLink_(){const link=adgbArchiveEl_('adgbArchiveReadyLink');if(link){link.hidden=true;link.removeAttribute('href');}}
+    function adgbArchiveControls_(){
+      const input=adgbArchiveEl_('adgbArchiveMonth'),loaded=!!adgbArchiveLoadedCycle&&adgbArchiveAllowed_()&&!adgbArchiveBusy_;
+      const prev=adgbArchiveEl_('adgbArchivePrev'),next=adgbArchiveEl_('adgbArchiveNext');
+      if(prev)prev.disabled=!adgbArchiveShiftMonth_(input.value,-1)||adgbArchiveBusy_;
+      const later=adgbArchiveShiftMonth_(input.value,1);
+      if(next)next.disabled=!later||later>=adgbCurrentCycleKeyIST()||adgbArchiveBusy_;
+      adgbArchiveEl_('adgbArchiveLoad').disabled=adgbArchiveBusy_;
+      for(const id of ['adgbArchiveSearch','adgbArchiveOffice','adgbArchiveKind','adgbArchiveStatus','adgbArchiveSort'])adgbArchiveEl_(id).disabled=!loaded;
+      const csv=adgbArchiveEl_('adgbArchiveCsv');csv.hidden=!adgbFeatureAllowedClient_('reportsPrint');csv.disabled=!loaded||!adgbArchiveRecords.length;
+    }
+    function adgbArchiveReset_(message='Select Load archive to retrieve this month.'){
+      adgbArchiveEpoch_++;adgbArchiveBusy_=false;adgbArchivePdfBusy_=false;adgbArchiveRecords=[];adgbArchiveLoadedCycle='';adgbArchiveClearLink_();
+      const rows=adgbArchiveEl_('adgbArchiveRows');if(rows)rows.innerHTML='<tr><td colspan="6">No archive loaded</td></tr>';
+      const summary=adgbArchiveEl_('adgbArchiveSummary');if(summary)summary.textContent='';
+      adgbArchiveMessage(message);adgbArchiveControls_();
+    }
+    function adgbArchiveOptions_(id,items,label){
+      const el=adgbArchiveEl_(id),previous=el.value;el.replaceChildren();
+      const blank=document.createElement('option');blank.value='';blank.textContent=label;el.append(blank);
+      for(const [value,name] of items){const o=document.createElement('option');o.value=value;o.textContent=name;el.append(o);}
+      el.value=items.some(([v])=>v===previous)?previous:'';
+    }
     function adgbOpenArchive(){
-
-      if(!adgbArchiveCredential()){
-
-        showToast('Sign in as Head Office Administrator to open historical archive.','error');
-
-        document.getElementById('adminButton')?.click();
-
-        return;
-
-      }
-
-      ['adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel'].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=true});
-
-      adgbInsightsView='';
-
-      document.getElementById('adgbArchivePanel').hidden=false;
-
-      document.getElementById('adgbArchivePanel').scrollIntoView({block:'start',behavior:'smooth'});
-
-      adgbArchiveMessage('Select an earlier submission cycle and click Load archive.');
-
+      if(!adgbArchiveAllowed_()){showToast('Administrator archive access is required.','error');return;}
+      ['adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel'].forEach(id=>{const el=adgbArchiveEl_(id);if(el)el.hidden=true;});
+      adgbInsightsView='';const panel=adgbArchiveEl_('adgbArchivePanel');panel.hidden=false;
+      const input=adgbArchiveEl_('adgbArchiveMonth');input.max=adgbArchiveShiftMonth_(adgbCurrentCycleKeyIST(),-1);
+      if(!input.value||input.value>input.max)input.value=input.max;
+      adgbArchiveReset_('Select a completed historical month and click Load archive.');
+      panel.scrollIntoView({block:'start',behavior:'smooth'});
     }
-
+    function adgbArchiveSelected_(){
+      return adgbArchiveFiltered_(adgbArchiveRecords,{q:adgbArchiveEl_('adgbArchiveSearch').value.trim().toLowerCase(),office:adgbArchiveEl_('adgbArchiveOffice').value,kind:adgbArchiveEl_('adgbArchiveKind').value,status:adgbArchiveEl_('adgbArchiveStatus').value,sort:adgbArchiveEl_('adgbArchiveSort').value});
+    }
     function adgbRenderArchive(){
-
-      const q=String(document.getElementById('adgbArchiveSearch')?.value||'').trim().toLowerCase();
-
-      const office=String(document.getElementById('adgbArchiveOffice')?.value||'');
-
-      const status=String(document.getElementById('adgbArchiveStatus')?.value||'all');
-
-      const rows=adgbArchiveRecords.filter(x=>(!q||(x.subjectName+' '+x.officeName+' '+x.reportKind).toLowerCase().includes(q))&&(!office||office===x.officeId)&&(status==='all'||status===x.status));
-
-      document.getElementById('adgbArchiveRows').innerHTML=rows.map(x=>
-
-        '<tr><td>'+escapeHtml(x.subjectName)+'</td><td>'+escapeHtml(x.reportKind.replaceAll('_',' '))+'</td><td>'+escapeHtml(x.officeName)+'</td><td><span class="'+(x.status==='SUBMITTED'?'adgb-status-good':'adgb-status-wait')+'">'+(x.status==='SUBMITTED'?(x.receivedPhysically?'Physically received':'Submitted'):'Removed')+'</span></td><td>'+escapeHtml(adgbFormatTimeIST(x.submittedAt))+'</td><td>'+(x.hasPdf?'<button type="button" class="adgb-archive-view" data-archive-view="'+escapeAttr(x.submissionId)+'">View PDF</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="6">No matching submissions in this cycle.</td></tr>';
-
-      adgbArchiveMessage(adgbArchiveLoadedCycle+': '+rows.length+' displayed of '+adgbArchiveRecords.length+' recorded office/report combinations. Only the final logged event per office/report is shown; earlier replacement events are not listed here.');
-
+      if(!adgbArchiveLoadedCycle||adgbArchiveBusy_)return;
+      if(!adgbArchiveAllowed_()){adgbArchiveReset_('Archive access is unavailable.');return;}
+      adgbArchiveClearLink_();
+      const rows=adgbArchiveSelected_();
+      adgbArchiveEl_('adgbArchiveRows').innerHTML=rows.map(x=>
+        '<tr><td>'+escapeHtml(x.subjectName)+'</td><td>'+escapeHtml(x.reportKind.replaceAll('_',' '))+'</td><td>'+escapeHtml(x.officeName)+'</td><td><span class="'+(x.status==='SUBMITTED'?'adgb-status-good':'adgb-status-wait')+'">'+(x.status==='SUBMITTED'?(x.receivedPhysically?'Physically received':'Submitted'):x.status==='REMOVED'?'Removed':'Unknown')+'</span></td><td>'+escapeHtml(adgbFormatTimeIST(x.submittedAt))+'</td><td>'+(x.hasPdf?'<button type="button" class="adgb-archive-view" data-archive-view="'+escapeAttr(x.submissionId)+'">View PDF</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="6">No matching recorded submissions.</td></tr>';
+      const submitted=rows.filter(x=>x.status==='SUBMITTED'),physical=submitted.filter(x=>x.receivedPhysically).length,removed=rows.filter(x=>x.status==='REMOVED').length;
+      adgbArchiveEl_('adgbArchiveSummary').textContent=rows.length+' recorded · '+submitted.length+' submitted (including '+physical+' physical) · '+removed+' removed · '+rows.filter(x=>x.hasPdf).length+' PDF available';
+      adgbArchiveMessage(adgbArchiveLoadedCycle+': '+rows.length+' of '+adgbArchiveRecords.length+' recorded positions. Latest logged event only; unrecorded positions are not counted as pending.');
+      adgbArchiveControls_();adgbArchiveEl_('adgbArchiveCsv').disabled=!rows.length;
     }
-
     async function adgbLoadArchive(){
-
-      const cycle=String(document.getElementById('adgbArchiveMonth')?.value||'');
-
-      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(cycle)||cycle>=adgbCurrentCycleKeyIST()){
-
-        adgbArchiveMessage('Select a valid historical month before the current reporting cycle.');return;
-
-      }
-
-      const credential=adgbArchiveCredential();
-
-      if(!credential){adgbArchiveMessage('Administrator login required.');return;}
-
-      const button=document.getElementById('adgbArchiveLoad');
-
-      if(button)button.disabled=true;
-
-      const ready=document.getElementById('adgbArchiveReadyLink');if(ready){ready.hidden=true;ready.removeAttribute('href');}
-
-      adgbArchiveMessage('Reading historical submission records…');
-
+      if(adgbArchiveBusy_)return;
+      const cycle=String(adgbArchiveEl_('adgbArchiveMonth').value||'');
+      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(cycle)||cycle>=adgbCurrentCycleKeyIST()){adgbArchiveReset_('Select a valid historical month before the current reporting cycle.');return;}
+      if(!adgbArchiveAllowed_()){adgbArchiveReset_('Administrator archive access is required.');return;}
+      const credential=adgbArchiveCredential(),token=adgbArchiveScope_();
+      adgbArchiveReset_('Reading historical submission records…');const epoch=adgbArchiveEpoch_;adgbArchiveBusy_=true;adgbArchiveControls_();
+      const current=()=>epoch===adgbArchiveEpoch_&&token===adgbArchiveScope_()&&credential===adgbArchiveCredential()&&adgbArchiveAllowed_()&&!adgbArchiveEl_('adgbArchivePanel').hidden&&adgbArchiveEl_('adgbArchiveMonth').value===cycle;
       try{
-
         const res=await postToBackend({action:'adminArchiveList',securityCode:credential,cycleKey:cycle});
-
+        if(!current())return;
         if(!res?.ok||!Array.isArray(res.records))throw Error('Archive response is unavailable or unsupported.');
-
+        adgbArchiveRecords=res.records.filter(x=>x&&typeof x==='object').map(x=>({...x,subjectName:String(x.subjectName||''),officeName:String(x.officeName||''),officeId:String(x.officeId||''),reportKind:String(x.reportKind||''),status:String(x.status||''),submissionId:String(x.submissionId||'')}));
         adgbArchiveLoadedCycle=cycle;
-
-        adgbArchiveRecords=res.records;
-
-        adgbRenderArchive();
-
-      }catch(e){adgbArchiveRecords=[];adgbArchiveLoadedCycle='';document.getElementById('adgbArchiveRows').innerHTML='<tr><td colspan="6">Historical records could not be loaded.</td></tr>';adgbArchiveMessage('Archive unavailable: '+(e.message||'Please deploy compatible backend V17.7.77.'));}
-
-      finally{if(button)button.disabled=false;}
-
+        const offices=new Map(adgbArchiveRecords.filter(x=>x.officeId).map(x=>[x.officeId,x.officeName||x.officeId]));
+        adgbArchiveOptions_('adgbArchiveOffice',[...offices].sort((a,b)=>a[1].localeCompare(b[1])),'All recorded offices');
+        adgbArchiveOptions_('adgbArchiveKind',[...new Set(adgbArchiveRecords.map(x=>x.reportKind).filter(Boolean))].sort().map(k=>[k,k.replaceAll('_',' ')]),'All report types');
+        adgbArchiveBusy_=false;adgbRenderArchive();
+      }catch(e){if(current())adgbArchiveReset_('Archive unavailable: '+(e.message||'Check the deployed backend.'));}
+      finally{if(epoch===adgbArchiveEpoch_){adgbArchiveBusy_=false;adgbArchiveControls_();}}
     }
-
     async function adgbViewArchivedPdf(submissionId){
-
-      const credential=adgbArchiveCredential();if(!credential)return;
-
+      if(adgbArchivePdfBusy_||!adgbArchiveAllowed_()||!adgbArchiveLoadedCycle||!adgbArchiveSelected_().some(x=>x.submissionId===submissionId&&x.hasPdf))return;
+      const credential=adgbArchiveCredential(),token=adgbArchiveScope_(),epoch=adgbArchiveEpoch_,cycle=adgbArchiveLoadedCycle;
       const button=[...document.querySelectorAll('[data-archive-view]')].find(b=>b.dataset.archiveView===submissionId);
-
-      if(button)button.disabled=true;
-
+      adgbArchiveClearLink_();adgbArchivePdfBusy_=true;if(button)button.disabled=true;
+      const current=()=>epoch===adgbArchiveEpoch_&&cycle===adgbArchiveLoadedCycle&&token===adgbArchiveScope_()&&credential===adgbArchiveCredential()&&adgbArchiveAllowed_()&&!adgbArchiveEl_('adgbArchivePanel').hidden&&adgbArchiveSelected_().some(x=>x.submissionId===submissionId&&x.hasPdf);
       try{
-
-        const res=await postToBackend({action:'adminArchiveView',securityCode:credential,cycleKey:adgbArchiveLoadedCycle,submissionId});
-
+        const res=await postToBackend({action:'adminArchiveView',securityCode:credential,cycleKey:cycle,submissionId});
+        if(!current())return;
         if(!res?.viewUrl||!/^https:\/\/script\.google\.com\//.test(res.viewUrl))throw Error('Secure archive viewer URL is unavailable.');
-
-        const link=document.getElementById('adgbArchiveReadyLink');if(!link)throw Error('Archive link control missing.');
-
-        link.href=res.viewUrl;link.hidden=false;link.focus();
-
-        showToast('PDF ready. Select the Open authorised archived PDF link.','success');
-
-      }catch(e){showToast(e.message||'Archived PDF could not be opened.','error')}
-
-      finally{if(button)button.disabled=false;}
-
+        const link=adgbArchiveEl_('adgbArchiveReadyLink');link.href=res.viewUrl;link.hidden=false;link.focus();
+        showToast('PDF ready. Select the authorised archived PDF link.','success');
+      }catch(e){if(current())showToast(e.message||'Archived PDF could not be opened.','error');}
+      finally{if(epoch===adgbArchiveEpoch_){adgbArchivePdfBusy_=false;if(button)button.disabled=false;}}
     }
-
+    function adgbArchiveExport_(){
+      if(!adgbArchiveAllowed_()||!adgbFeatureAllowedClient_('reportsPrint')||!adgbArchiveLoadedCycle||adgbArchiveBusy_)return;
+      const rows=adgbArchiveSelected_();if(!rows.length)return;
+      const content='\ufeff'+[['Cycle','Report subject','Type','Office','Latest recorded status','Submitted at (IST)','PDF available'],...rows.map(x=>[adgbArchiveLoadedCycle,x.subjectName,x.reportKind,x.officeName,x.status==='SUBMITTED'&&x.receivedPhysically?'PHYSICALLY RECEIVED':x.status,adgbFormatTimeIST(x.submittedAt),x.hasPdf?'Yes':'No'])].map(row=>row.map(adgbArchiveCsvCell_).join(',')).join('\r\n');
+      const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='ADGB_Recorded_Submissions_'+adgbArchiveLoadedCycle+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
     function adgbInitArchive(){
-
-      const input=document.getElementById('adgbArchiveMonth');
-
-      if(input){const key=adgbCurrentCycleKeyIST();const date=new Date(key+'-01T12:00:00');date.setMonth(date.getMonth()-1);const previous=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');input.max=previous;input.value=previous}
-
-      const office=document.getElementById('adgbArchiveOffice');
-
-      if(office)office.innerHTML='<option value="">All offices</option>'+FALLBACK_OFFICES.map(o=>'<option value="'+escapeAttr(o.id)+'">'+escapeHtml(o.name)+'</option>').join('');
-
-      input?.addEventListener('change',()=>{
-
-        adgbArchiveRecords=[];adgbArchiveLoadedCycle='';
-
-        const ready=document.getElementById('adgbArchiveReadyLink');
-
-        if(ready){ready.hidden=true;ready.removeAttribute('href');}
-
-        const rows=document.getElementById('adgbArchiveRows');
-
-        if(rows)rows.innerHTML='<tr><td colspan="6">Select Load archive to view this cycle.</td></tr>';
-
-        adgbArchiveMessage('Month changed. Load the selected historical cycle.');
-
-      });
-
-      document.getElementById('adgbArchiveLoad')?.addEventListener('click',adgbLoadArchive);
-
-      ['adgbArchiveSearch','adgbArchiveOffice','adgbArchiveStatus'].forEach(id=>document.getElementById(id)?.addEventListener(id==='adgbArchiveSearch'?'input':'change',adgbRenderArchive));
-
-      document.getElementById('adgbArchiveRows')?.addEventListener('click',event=>{const button=event.target.closest('[data-archive-view]');if(button)adgbViewArchivedPdf(button.dataset.archiveView)});
-
+      const input=adgbArchiveEl_('adgbArchiveMonth');if(!input)return;
+      input.max=adgbArchiveShiftMonth_(adgbCurrentCycleKeyIST(),-1);input.min='2000-01';input.value=input.max;
+      input.addEventListener('change',()=>adgbArchiveReset_('Month changed. Load the selected historical cycle.'));
+      for(const [id,delta] of [['adgbArchivePrev',-1],['adgbArchiveNext',1]])adgbArchiveEl_(id).addEventListener('click',()=>{const key=adgbArchiveShiftMonth_(input.value,delta);if(key&&key<=input.max&&key>=input.min){input.value=key;adgbArchiveReset_('Month changed. Load the selected historical cycle.');}});
+      adgbArchiveEl_('adgbArchiveLoad').addEventListener('click',adgbLoadArchive);
+      adgbArchiveEl_('adgbArchiveCsv').addEventListener('click',adgbArchiveExport_);
+      for(const id of ['adgbArchiveSearch','adgbArchiveOffice','adgbArchiveKind','adgbArchiveStatus','adgbArchiveSort'])adgbArchiveEl_(id).addEventListener(id==='adgbArchiveSearch'?'input':'change',adgbRenderArchive);
+      adgbArchiveEl_('adgbArchiveRows').addEventListener('click',e=>{const b=e.target.closest('[data-archive-view]');if(b)adgbViewArchivedPdf(b.dataset.archiveView);});
+      adgbArchiveEl_('adgbArchivePanel').querySelector('[data-adgb-close-insights]')?.addEventListener('click',()=>adgbArchiveReset_());
+      window.addEventListener('adgb-auth-changed',()=>{adgbArchiveEl_('adgbArchivePanel').hidden=true;adgbArchiveReset_('Sign in and load the archive again.');});
+      window.addEventListener('adgb-access-changed',()=>{if(!adgbArchiveAllowed_()){adgbArchiveEl_('adgbArchivePanel').hidden=true;adgbArchiveReset_('Archive access changed.');}});
+      adgbArchiveControls_();
     }
 
     // V17.7.64 — current-cycle register and office analytics.
