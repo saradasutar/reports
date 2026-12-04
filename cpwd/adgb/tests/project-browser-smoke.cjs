@@ -47,6 +47,26 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert.equal(rows[0].officeId,'B');
  console.log('V39 archive helper checks passed.');
 }
+// V40 background refresh checks: actual helpers in a synthetic browser context.
+{
+ const source=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const start=source.indexOf('function adgbV40BackgroundAllowed_('),end=source.indexOf('function loadPortal(',start);
+ const autoStart=source.indexOf('function autoRefreshIfDue('),autoEnd=source.indexOf('function initialiseAutomaticSelfHeal(',autoStart);
+ assert(start>=0&&end>start&&autoStart>=0&&autoEnd>autoStart);
+ const vm=require('node:vm'),sandbox={document:{visibilityState:'visible',documentElement:{classList:{contains:()=>false}}},navigator:{onLine:true},window:{ADGB_AUTH:{token:'synthetic-a'}},lastAutoRefreshAt:0,adgbBootstrapTask_:null,calls:0,Date:{now:()=>100000}};
+ sandbox.loadPortal=()=>sandbox.calls++;
+ vm.createContext(sandbox);vm.runInContext(source.slice(start,end)+'\n'+source.slice(autoStart,autoEnd),sandbox);
+ assert.equal(sandbox.adgbV40Scope_(),'synthetic-a');
+ assert.equal(sandbox.adgbV40BackgroundAllowed_(),true);
+ sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.lastAutoRefreshAt=0;sandbox.document.visibilityState='hidden';sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.document.visibilityState='visible';sandbox.navigator.onLine=false;sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.navigator.onLine=true;sandbox.document.documentElement.classList.contains=()=>true;sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.document.documentElement.classList.contains=()=>false;sandbox.adgbBootstrapTask_={};sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
+ sandbox.adgbBootstrapTask_=null;sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,2);
+ console.log('V40 background refresh checks passed.');
+}
 const project={projectId:'test-project',title:'Synthetic establishment return',description:'Browser test only',status:'ACTIVE',storageMode:'SHARED',schedule:{dueDate:'2027-01-15',instructions:'Test only',updatedAt:1},fields:[{key:'sanctioned',label:'Sanctioned',type:'number',group:'Strength',required:true},{key:'position',label:'In position',type:'number',group:'Strength',required:true,compare:{key:'sanctioned',op:'<='}},{key:'vacancy',label:'Vacancies',type:'number',group:'Strength',calc:{left:'sanctioned',op:'-',right:'position'}}]};
 const offices=[{id:'A',name:'Office A',subOffices:['HQ','D1']},{id:'B',name:'Office B',subOffices:['HQ']}];
 const initial=()=>[{recordId:'test-r1',parentOfficeId:'A',parentOffice:'Office A',subOffice:'HQ',status:'DRAFT',data:{sanctioned:'10',position:'8',vacancy:'2'},updatedAt:'2026-11-30T10:00:00Z'},{recordId:'test-r2',parentOfficeId:'A',parentOffice:'Office A',subOffice:'D1',status:'SUBMITTED',data:{sanctioned:'5',position:'4',vacancy:'1'},updatedAt:'2026-11-30T10:00:00Z'}];
