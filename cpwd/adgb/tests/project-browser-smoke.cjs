@@ -3,6 +3,28 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
 const {chromium}=require('playwright');
 const base=path.resolve(__dirname,'..'),type={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}res.setHeader('Content-Type',type[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);});
+// V38 pending statement classification: exercise the actual presentation helper.
+{
+ const source=fs.readFileSync(path.join(base,'portal-intelligent-v23.js'),'utf8');
+ const dateFn=source.slice(source.indexOf('function validDate('),source.indexOf('function deadlineItems('));
+ const rowsFn=source.slice(source.indexOf('function pendingRows('),source.indexOf('function pendingStatement('));
+ assert(dateFn.includes('function validDate(')&&rowsFn.includes('function pendingRows('));
+ const vm=require('node:vm'), sandbox={};vm.createContext(sandbox);vm.runInContext(dateFn+'\n'+rowsFn,sandbox);
+ const offices=[{id:'A',name:'Office A',submitted:false},{id:'B',name:'Office B',submitted:true}];
+ const item=(name,date,opts={})=>({name,date,kind:'MONTHLY',review:false,closed:false,statuses:offices,...opts});
+ const m={today:'2026-12-04',items:[item('Late','2026-12-01'),item('Today','2026-12-04'),item('Future','2026-12-05'),item('Invalid','2026-02-30'),item('Uncertain','2026-12-01',{review:true}),item('Undated',''),item('Closed','2026-12-01',{closed:true}),item('Other type','2026-12-06',{kind:'ANNUAL'})]};
+ const read=(o='',k='ALL',d='all')=>JSON.parse(JSON.stringify(sandbox.pendingRows(m,o,k,d)));
+ assert.equal(read().length,7);
+ assert.deepEqual(read().map(x=>x.key),['overdue','today','upcoming','upcoming','review','review','undated']);
+ assert.equal(read('B').length,0);
+ assert.equal(read('A','MONTHLY').length,6);
+ assert.equal(read('A','ANNUAL').length,1);
+ assert.equal(read('A','ALL','overdue').length,1);
+ assert.equal(read('A','ALL','review').length,2);
+ assert.equal(read('A','ALL','undated').length,1);
+ assert(read().every(x=>x.office==='Office A'&&x.subject!=='Closed'));
+ console.log('V38 pending statement classification and scope checks passed.');
+}
 const project={projectId:'test-project',title:'Synthetic establishment return',description:'Browser test only',status:'ACTIVE',storageMode:'SHARED',schedule:{dueDate:'2027-01-15',instructions:'Test only',updatedAt:1},fields:[{key:'sanctioned',label:'Sanctioned',type:'number',group:'Strength',required:true},{key:'position',label:'In position',type:'number',group:'Strength',required:true,compare:{key:'sanctioned',op:'<='}},{key:'vacancy',label:'Vacancies',type:'number',group:'Strength',calc:{left:'sanctioned',op:'-',right:'position'}}]};
 const offices=[{id:'A',name:'Office A',subOffices:['HQ','D1']},{id:'B',name:'Office B',subOffices:['HQ']}];
 const initial=()=>[{recordId:'test-r1',parentOfficeId:'A',parentOffice:'Office A',subOffice:'HQ',status:'DRAFT',data:{sanctioned:'10',position:'8',vacancy:'2'},updatedAt:'2026-11-30T10:00:00Z'},{recordId:'test-r2',parentOfficeId:'A',parentOffice:'Office A',subOffice:'D1',status:'SUBMITTED',data:{sanctioned:'5',position:'4',vacancy:'1'},updatedAt:'2026-11-30T10:00:00Z'}];
