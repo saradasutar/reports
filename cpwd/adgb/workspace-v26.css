@@ -108,3 +108,21 @@ body.adgb-ux21.ux21-catalog .metrics .metric{padding:6px!important}
 body.adgb-ux21.ux21-catalog .metrics .metric strong{font-size:clamp(13px,4vw,20px)!important}
 body.adgb-ux21.ux21-catalog .project-head .back,body.adgb-ux21.ux21-catalog .v19-tools button{min-height:44px!important;display:inline-flex;align-items:center}
 }
+
+
+/* V51: compact daily reporting controls; retain comfortable mode and print output. */
+@media screen{
+ body.v22-home .v38-launch[hidden]{display:none!important}
+ body.v22-home:not(.v22-comfortable) .v22-page-title p{display:none!important}
+ body.v22-home:not(.v22-comfortable) .v22-page-title h1{margin-bottom:0!important}
+ body.v22-home:not(.v22-comfortable) .matrix-section .matrix-tools{gap:6px!important;padding:7px 10px!important}
+ body.v22-home:not(.v22-comfortable) .adgb-heading-tools{gap:4px!important}
+}
+@media screen and (min-width:761px){
+ body.v22-home:not(.v22-comfortable) .stats-grid .stat-card{min-height:62px!important;padding:7px 10px!important;gap:2px!important}
+}
+@media screen and (max-width:760px){
+ body.v22-home.v25-ready:has(.v25-report-tools:not([hidden]) .v38-launch:not([hidden])) .adgb-heading-tools .v38-launch{display:none!important}
+ body.v22-home.v25-ready .v25-report-tools .v38-launch{min-height:44px!important}
+ body.v22-home:not(.v22-comfortable) .v25-report-tools{padding-top:4px!important;padding-bottom:2px!important}
+}
