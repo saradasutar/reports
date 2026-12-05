@@ -51,6 +51,15 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert.equal(sandbox.pendingCsvCell('a,"b"'),'"a,""b"""');
  assert.equal(sandbox.pendingCsvCell('Normal report'),'"Normal report"');
  console.log('V48 CSV export checks passed.');
+ const progress=JSON.parse(JSON.stringify(sandbox.officeProgressRows({...m,offices:[...offices,{id:'C',name:'Office C'}]})));
+ assert.deepEqual(progress.map(x=>x.id),['A','B','C']);
+ assert.deepEqual([progress[0].submitted,progress[0].pending,progress[0].closed,progress[0].overdue,progress[0].dueToday,progress[0].verify,progress[0].percent],[0,7,1,1,1,2,0]);
+ assert.equal(progress[1].submitted,8);
+ assert.equal(progress[1].percent,100);
+ assert.equal(progress[2].percent,null);
+ assert.equal(sandbox.officeProgressRows({...m,offices:[offices[0]]}).length,1);
+ console.log('V49 verified office progress checks passed.');
+
 
 
  console.log('V38 pending statement classification and scope checks passed.');
