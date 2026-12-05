@@ -362,6 +362,13 @@ assert.match(admin,/parts\.join\(''\)\+\(canSubmit\?/,'Signed-in main-office sub
 const workflowWindow={};
 new Function('window',fs.readFileSync('cpc-workflow-ui.js','utf8'))(workflowWindow);
 const workflowUI=workflowWindow.CPCWorkflowUI;
+const v53WorkflowSource=fs.readFileSync('cpc-workflow-ui.js','utf8');
+assert(v53WorkflowSource.includes('if(b.disabled||unitInFlight||unitComplete)return;'));
+assert(v53WorkflowSource.includes('if(b.disabled||parentInFlight||parentComplete)return;'));
+assert(v53WorkflowSource.includes('b.disabled=locked||unitComplete'));
+assert(v53WorkflowSource.includes('Verify the current submission status before retrying.'));
+assert(v53WorkflowSource.includes('Refresh and verify the submission status before retrying.'));
+
 const readyOffice={id:'CEB',status:'PENDING',total:2,submitted:2,locked:false,orphans:[],units:[{name:'HQ',status:'SUBMITTED',eventId:'event-1'},{name:'D1',status:'SUBMITTED',eventId:'event-2'}]};
 assert(workflowUI.parentReady(readyOffice),'Every unit with a valid submission event enables formal submission after review.');
 assert(!workflowUI.parentReady({...readyOffice,submitted:1}),'Pending reporting units block submission.');
