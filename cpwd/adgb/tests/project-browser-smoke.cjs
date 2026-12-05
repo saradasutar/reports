@@ -23,6 +23,12 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert.equal(read('A','ALL','review').length,2);
  assert.equal(read('A','ALL','undated').length,1);
  assert(read().every(x=>x.office==='Office A'&&x.subject!=='Closed'));
+ const reminder=sandbox.pendingReminderText({m:{cycle:'November 2026',today:m.today},office:'All offices',rows:[...read('A','ALL','overdue'),{...read('A','ALL','today')[0],officeId:'B',office:'Office B'},...read('A','ALL','review')]},'All types','All pending');
+ assert.match(reminder,/4 open pending position\(s\) across 2 office\(s\)/);
+ assert.equal(reminder.split('Office A (3 pending)').length,2);
+ assert.equal(reminder.split('Office B (1 pending)').length,2);
+ assert(reminder.includes('Verify date')&&!reminder.includes('Closed'));
+ console.log('V46 grouped reminder checks passed.');
  console.log('V38 pending statement classification and scope checks passed.');
 }
 // V39 archive helper checks: actual frontend helpers, synthetic records only.
