@@ -42,6 +42,16 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert(texts.includes('Signature: __________________')&&texts.includes('Designation: __________________')&&texts.includes('Office: __________________'));
  assert(printed.head.children[0].textContent.includes('size:A4 portrait'));
  console.log('V47 A4 statement structure checks passed.');
+ const csv=sandbox.pendingCsvText(sample,'All types','All pending');
+ assert(csv.startsWith('\uFEFF"Sl.","Office","Report subject"'));
+ assert.equal(csv.trimEnd().split('\r\n').length,3);
+ assert(csv.includes('"1","Office A","Late"')&&csv.includes('"2","Office B","Today"'));
+ assert.equal(sandbox.pendingCsvCell('=1+1'),'"\'=1+1"');
+ assert.equal(sandbox.pendingCsvCell('  @SUM(A1)'),'"\'  @SUM(A1)"');
+ assert.equal(sandbox.pendingCsvCell('a,"b"'),'"a,""b"""');
+ assert.equal(sandbox.pendingCsvCell('Normal report'),'"Normal report"');
+ console.log('V48 CSV export checks passed.');
+
 
  console.log('V38 pending statement classification and scope checks passed.');
 }
