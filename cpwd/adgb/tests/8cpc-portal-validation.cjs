@@ -27,6 +27,18 @@ assert.match(app, /function renderRecord[\s\S]*class="groups"[\s\S]*class="compi
 assert.match(app, /No saved records for this annexure\. No values have been inferred or filled\./, 'Empty annexures must not create phantom records.');
 assert.match(app, /Mandatory-field completeness/, 'The quality panel must measure mandatory-field completeness.');
 assert.match(app, /Potential duplicate rows/, 'The quality panel must flag potential duplicates.');
+{
+ const vm=require('node:vm'),box={};vm.createContext(box);
+ const start=app.indexOf('function qualitySummary('),end=app.indexOf('function renderQuality(',start);
+ assert(start>=0&&end>start);
+ vm.runInContext(app.slice(start,end),box);
+ const fields=[{key:'amount',type:'number',required:true},{key:'category',type:'select',options:['A','B']}];
+ const a={parentOffice:'Office A',subOffice:'Unit 1',amount:0,category:'A'};
+ const q=box.qualitySummary([{annexure:'L',fields,records:[a,{...a},{...a,parentOffice:'Office B'},{...a,subOffice:'Unit 2'},{amount:0,category:'A'},{parentOffice:'Office A',amount:'',category:'X'},{parentOffice:'Office A',amount:-1,category:'B'}]},{annexure:'N',fields,records:[]},{annexure:'O',fields,records:[a]}]);
+ assert.equal(q.records,8);assert.equal(q.duplicates,1);assert.equal(q.unattributed,1);assert.equal(q.emptyAnnexures,1);assert.equal(q.units,4);assert.equal(q.requiredMissing,1);assert.equal(q.numericInvalid,1);assert.equal(q.selectInvalid,1);assert.equal(q.completeness,88);
+ console.log('V50 compilation quality checks passed.');
+}
+
 assert.match(app, /function exportCsv/, 'Detailed CSV export must be present.');
 assert.match(app, /function exportFieldGuide/, 'Official field-guide export must be present.');
 assert.match(app, /function printReport/, 'Complete PDF print action must be present.');
