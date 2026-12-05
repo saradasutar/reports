@@ -59,6 +59,12 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert.equal(progress[2].percent,null);
  assert.equal(sandbox.officeProgressRows({...m,offices:[offices[0]]}).length,1);
  console.log('V49 verified office progress checks passed.');
+ assert.equal(sandbox.activeReportFilters({status:'all',kind:'ALL'},'',''),0);
+ assert.equal(sandbox.activeReportFilters({status:'pending',kind:'ANNUAL'},'A','Progress'),4);
+ assert.equal(sandbox.activeReportFilters({status:'all',kind:'QUARTERLY'},'','  '),1);
+ assert.equal(sandbox.activeReportFilters({status:'all',kind:'ALL'},'B','Monthly'),2);
+ console.log('V52 active mobile filter counts passed.');
+
 
 
 
