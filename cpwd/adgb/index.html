@@ -8291,7 +8291,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       document.addEventListener('visibilitychange',()=>{
 
-        if(document.visibilityState==='visible')autoRefreshIfDue(30000);
+        if(document.visibilityState==='visible')autoRefreshIfDue(90000);
 
       });
 
@@ -8943,7 +8943,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     let adgbBootstrapTask_=null,adgbBootstrapForceQueued_=false,adgbBootstrapScope_='';
     // V40: automatic reads pause when hidden or offline. Explicit user actions remain available.
-    function adgbV40BackgroundAllowed_(){return document.visibilityState==='visible'&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking');}
+    /* V54: defer automatic refresh during report upload, history or administration. Explicit refresh is unchanged. */
+    function adgbV40BackgroundAllowed_(){return document.visibilityState==='visible'&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking')&&!document.querySelector('#uploadBackdrop:not(.hidden),#historyBackdrop:not(.hidden),#adminBackdrop:not(.hidden)');}
     function adgbV40Scope_(){return String(window.ADGB_AUTH?.token||'');}
 
     function loadPortal(forceFresh=false){
