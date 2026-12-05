@@ -182,6 +182,24 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeResult,{two:true,moving:true,stationary:true,font:true,pause:true,linkOnly:true,denied:true});
  console.log('V42 rendered notice checks passed.');
+ // V51: isolated responsive control and spacing checks; no real data.
+ const compact=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  await compact.setContent('<body class="v22-home v25-ready"><div class="adgb-heading-tools"><button class="v38-launch">Desktop pending</button></div><div class="v25-report-tools"><button class="v38-launch">Mobile pending</button></div><div class="v22-page-title"><h1>Regular reports</h1><p>Intro</p></div><div class="stats-grid"><div class="stat-card">Count</div></div></body>');
+  await compact.addStyleTag({content:fs.readFileSync(path.join(base,'workspace-v26.css'),'utf8')});
+  const desktop=compact.locator('.adgb-heading-tools .v38-launch'),mobile=compact.locator('.v25-report-tools .v38-launch');
+  assert(!(await desktop.isVisible()));assert(await mobile.isVisible());
+  await mobile.evaluate(el=>el.hidden=true);assert(await desktop.isVisible());assert(!(await mobile.isVisible()));
+  await mobile.evaluate(el=>el.hidden=false);
+  await compact.setViewportSize({width:1440,height:900});
+  assert(await desktop.isVisible());assert(!(await compact.locator('.v22-page-title p').isVisible()));
+  assert.equal(await compact.locator('.stat-card').evaluate(el=>getComputedStyle(el).minHeight),'62px');
+  await compact.locator('body').evaluate(el=>el.classList.add('v22-comfortable'));
+  assert(await compact.locator('.v22-page-title p').isVisible());
+  assert.notEqual(await compact.locator('.stat-card').evaluate(el=>getComputedStyle(el).minHeight),'62px');
+ }finally{await compact.close();}
+ console.log('V51 compact responsive controls passed.');
+
  await h.ctx.close();
  console.log('Browser smoke: desktop admin, mobile office, main/staff shared links, calculations, draft update, compilation, revoked-refresh isolation, V20 operations and V20.1 navigation passed.');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
