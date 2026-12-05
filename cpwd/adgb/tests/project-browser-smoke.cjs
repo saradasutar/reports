@@ -29,6 +29,20 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert.equal(reminder.split('Office B (1 pending)').length,2);
  assert(reminder.includes('Verify date')&&!reminder.includes('Closed'));
  console.log('V46 grouped reminder checks passed.');
+ const printed={head:{children:[],append(x){this.children.push(x);}},body:{children:[],append(x){this.children.push(x);}},documentElement:{},createElement(tag){return {tag,children:[],style:{},append(x){this.children.push(x);}};}};
+ const sample={m:{cycle:'November 2026',today:m.today},office:'All offices',rows:[...read('A','ALL','overdue'),{...read('A','ALL','today')[0],officeId:'B',office:'Office B'}]};
+ const control=sandbox.pendingPrintDocument(printed,sample,'All types','All pending');
+ const flatten=n=>[n,...(n.children||[]).flatMap(flatten)];
+ const nodes=flatten(printed.body),texts=nodes.map(n=>n.textContent||'');
+ assert.equal(printed.title,'Pending Report Statement');
+ assert.equal(printed.documentElement.lang,'en');
+ assert.equal(control.textContent,'Print / Save PDF');
+ assert.equal(nodes.filter(n=>n.className==='office-heading').length,2);
+ assert(texts.includes('Office A — 1 pending')&&texts.includes('Office B — 1 pending'));
+ assert(texts.includes('Signature: __________________')&&texts.includes('Designation: __________________')&&texts.includes('Office: __________________'));
+ assert(printed.head.children[0].textContent.includes('size:A4 portrait'));
+ console.log('V47 A4 statement structure checks passed.');
+
  console.log('V38 pending statement classification and scope checks passed.');
 }
 // V39 archive helper checks: actual frontend helpers, synthetic records only.
