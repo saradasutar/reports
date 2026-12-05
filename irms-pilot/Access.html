@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>IRMS — Assigned return</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f9;color:#163450;font:16px system-ui,sans-serif}header{padding:18px 24px;background:#142f50;color:white}h1{font-size:23px;margin:0}main{max-width:850px;margin:auto;padding:20px}section{background:white;border:1px solid #d4dfeb;border-radius:12px;padding:22px;margin:14px 0}h2{margin:0 0 8px}label{display:block;font-weight:650;margin:16px 0 6px}input,select,button{font:inherit}input,select{display:block;width:100%;padding:12px;border:1px solid #acbcd0;border-radius:7px}input:disabled{background:#f0f3f6;color:#334b60}button{background:#245a9c;color:white;border:0;border-radius:7px;padding:12px 18px;margin:16px 8px 0 0;cursor:pointer}button:disabled{opacity:.5}.muted{font-size:14px;color:#536b81}#status{min-height:25px;color:#185c43}#status.error{color:#9b2226}:focus-visible{outline:3px solid #d39421;outline-offset:2px}table{width:100%;border-collapse:collapse}th,td{padding:8px;border:1px solid #d4dfeb;text-align:left}td input,td select{min-width:110px}h3{margin-top:20px}@media print{button,#status,header{display:none}section{border:0}body{background:white}}
+</style></head><body><header><h1>IRMS • Assigned report</h1></header><main data-link="<?= linkId ?>"><p id="status" role="status" aria-live="polite">Checking authorised access…</p><section id="panel" hidden></section></main><script>
+'use strict';
+const id=document.querySelector('main').dataset.link,panel=document.getElementById('panel'),status=document.getElementById('status');
+let record=null,busy=false,inputs={};
+function node(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
+function say(text,error=false){status.textContent=text;status.className=error?'error':'';}
+function call(name,...args){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>fail(new Error(e.message||String(e))))[name](...args));}
+function button(text,fn){const b=node('button',text);b.type='button';b.onclick=async()=>{if(busy)return;busy=true;for(const x of panel.querySelectorAll('button'))x.disabled=true;try{await fn();}catch(e){say(e.message,true);}finally{busy=false;for(const x of panel.querySelectorAll('button'))x.disabled=false;}};return b;}
+
+
+function studioGridHeaders(head,columns,editable,label){
+ const doc=head.ownerDocument,make=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+ const top=make('tr'),bottom=make('tr'),grouped=columns.some(c=>c.group);
+ for(let i=0;i<columns.length;){
+  const c=columns[i];
+  if(grouped&&c.group){let j=i+1;while(j<columns.length&&columns[j].group===c.group)j++;const h=make('th',c.group);h.colSpan=j-i;h.scope='colgroup';top.append(h);for(let k=i;k<j;k++){const th=make('th',label(columns[k]));th.scope='col';bottom.append(th);}i=j;}
+  else{const h=make('th',label(c));h.scope='col';if(grouped)h.rowSpan=2;top.append(h);i++;}
+ }
+ if(editable){const h=make('th','Action');if(grouped)h.rowSpan=2;top.append(h);}head.append(top);if(grouped)head.append(bottom);
+}
+
+function studioEntry(parent,defs,initial,editable){
+ const doc=parent.ownerDocument,make=(tag,t)=>{const e=doc.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
+ function label(f){return (f.serial?'('+f.serial+') ':'')+f.label+(f.required?' *':'');}
+ function value(f,values){const a=values[f.formula.left],b=values[f.formula.right];if(!Number.isFinite(a)||!Number.isFinite(b))return null;const op=f.formula.op,v=op==='add'?a+b:op==='subtract'?a-b:op==='multiply'?a*b:b===0?null:op==='percent'?a/b*100:a/b;return Number.isFinite(v)?v:null;}
+ function controls(host,fs,data,inTable){
+  const items=[];let lastSection=null;
+  fs.forEach(f=>{
+   if(!inTable&&f.section&&f.section!==lastSection)host.append(make('h3',f.section));lastSection=f.section||null;
+   const wrap=make(inTable?'td':'div');host.append(wrap);
+   if(f.type==='grid'){
+    wrap.append(make('h3',label(f)));const scroll=make('div');scroll.style.overflowX='auto';const table=make('table'),thead=make('thead'),tr=make('tr');studioGridHeaders(thead,f.columns,editable,label);table.append(thead);const tbody=make('tbody');table.append(tbody);scroll.append(table);wrap.append(scroll);
+    const rows=[],addButton=make('button','Add row');addButton.type='button';
+    const update=()=>{addButton.disabled=rows.length>=f.maxRows;};
+    function addRow(data){if(rows.length>=f.maxRows)return;const tr=make('tr');tbody.append(tr);const row=controls(tr,f.columns,data||{},true);const item={tr,row};rows.push(item);if(editable){const td=make('td'),remove=make('button','Remove');remove.type='button';remove.onclick=()=>{tr.remove();rows.splice(rows.indexOf(item),1);update();};td.append(remove);tr.append(td);}update();}
+    (Array.isArray(data[f.key])?data[f.key]:[]).forEach(addRow);if(editable){addButton.onclick=()=>addRow({});wrap.append(addButton);}items.push({f,read:()=>rows.map(r=>r.row.read())});return;
+   }
+   const i=make(f.type==='select'?'select':'input');i.setAttribute('aria-label',label(f));
+   if(f.type==='select'){const blank=make('option','Select…');blank.value='';i.append(blank);(f.options||[]).forEach(v=>{const o=make('option',v);o.value=v;i.append(o);});}
+   else{i.type=f.type==='date'?'date':['number','formula'].includes(f.type)?'number':'text';if(['number','formula'].includes(f.type)){i.step='any';if(f.min!==undefined)i.min=f.min;if(f.max!==undefined)i.max=f.max;}else if(f.type==='text')i.maxLength=2000;}
+   i.value=data[f.key]??'';i.disabled=!editable||f.type==='formula';if(f.type==='formula')i.title='Calculated automatically by the server';
+   if(!inTable){const l=make('label',label(f));i.id='field-'+Math.random().toString(36).slice(2);l.htmlFor=i.id;wrap.append(l);}
+   wrap.append(i);items.push({f,i,read:()=>i.value===''?null:['number','formula'].includes(f.type)?Number(i.value):i.value});
+  });
+  function read(){const vals={};for(const item of items){const f=item.f;if(f.type==='formula'){vals[f.key]=value(f,vals);item.i.value=vals[f.key]??'';}else vals[f.key]=item.read();}return vals;}
+  host.addEventListener('input',()=>read());host.addEventListener('change',()=>read());read();return {read};
+ }
+ return controls(parent,defs,initial||{},false);
+}
+
+function studioPrint(parent,defs,read,title,subtitle,prefs={layout:'A4 portrait',font:10,margin:12,signature:true}){
+ const doc=parent.ownerDocument,bar=doc.createElement('div');bar.className='studio-no-print';const label=doc.createElement('label');label.textContent='Print layout';const layout=doc.createElement('select');[['A4 portrait','A4 portrait'],['A4 landscape','A4 landscape'],['A3 landscape','A3 landscape']].forEach(([v,t])=>{const o=doc.createElement('option');o.value=v;o.textContent=t;layout.append(o);});layout.value=prefs.layout||'A4 portrait';const b=doc.createElement('button');b.type='button';b.textContent='Print report';bar.append(label,layout,b);parent.append(bar);
+ b.onclick=()=>{
+  const values=read(),root=doc.createElement('article');root.id='studio-print-sheet';
+  const add=(host,tag,text)=>{const n=doc.createElement(tag);n.textContent=text;host.append(n);return n;};
+  add(root,'h1',title);add(root,'p',subtitle);let section=null;
+  const label=f=>(f.serial?'('+f.serial+') ':'')+f.label;
+  for(const f of defs){
+   if(f.section&&f.section!==section)add(root,'h2',f.section);section=f.section||null;
+   if(f.type==='grid'){add(root,'h3',label(f));const t=doc.createElement('table'),head=doc.createElement('thead'),tr=doc.createElement('tr');studioGridHeaders(head,f.columns,false,label);t.append(head);const body=doc.createElement('tbody');const rows=Array.isArray(values[f.key])?values[f.key]:[];for(const row of rows.length?rows:[{}]){const line=doc.createElement('tr');f.columns.forEach(col=>add(line,'td',String(row[col.key]??'')));body.append(line);}t.append(body);root.append(t);}
+   else {const row=doc.createElement('div');row.className='studio-print-row';add(row,'strong',label(f));add(row,'span',String(values[f.key]??''));root.append(row);}
+  }
+  if(prefs.signature!==false){add(root,'p','Signature: __________________________');add(root,'p','Designation: ________________________');}
+  const style=doc.createElement('style');style.textContent='@page{size:'+layout.value+';margin:'+([8,10,12,15,20].includes(prefs.margin)?prefs.margin:12)+'mm}#studio-print-sheet{display:none}@media print{body.studio-printing>*:not(#studio-print-sheet){display:none!important}body.studio-printing #studio-print-sheet{display:block!important;color:#000;background:#fff;font:'+([9,10,11,12].includes(prefs.font)?prefs.font:10)+'pt Arial,sans-serif;width:100%;margin:0}#studio-print-sheet h1{font-size:17pt}#studio-print-sheet h2{font-size:13pt;break-after:avoid}#studio-print-sheet h3{font-size:11pt;break-after:avoid}#studio-print-sheet table{width:100%;border-collapse:collapse;table-layout:auto}#studio-print-sheet th,#studio-print-sheet td{border:1px solid #333;padding:5px;overflow-wrap:anywhere}#studio-print-sheet thead{display:table-header-group}#studio-print-sheet tr{break-inside:avoid}.studio-print-row{display:grid;grid-template-columns:45% 55%;border-bottom:1px solid #aaa;padding:5px;break-inside:avoid}}';
+  const cleanup=()=>{root.remove();style.remove();doc.body.classList.remove('studio-printing');};doc.head.append(style);doc.body.append(root);doc.body.classList.add('studio-printing');try{window.print();}finally{cleanup();}
+ };
+}
+
+function studioDisplay(v){if(Array.isArray(v))return v.length+' row(s) — open individual return';return v;}
+
+let form;
+function render(){panel.replaceChildren();panel.hidden=false;inputs={};panel.append(node('h2',record.report),node('p',record.office+' • '+record.period+' • '+record.status));const expiry=node('p','Access valid until '+new Date(record.expires).toLocaleString()+' · Permission: '+record.permission);expiry.className='muted';panel.append(expiry);const editable=record.permission!=='view'&&record.status!=='submitted';
+const sourceInfo=node('div'),formHost=node('div');panel.append(sourceInfo,formHost);let refs={...(record.sources||{})};
+const showSources=(warnings=[])=>{sourceInfo.replaceChildren();const lines=record.fields.filter(f=>refs[f.key]).map(f=>{const r=refs[f.key];return f.label+': '+(r.kind==='bank'?'Data Bank revision '+r.version+' (effective '+r.effective+')':'Previous submitted period '+r.period);});if(lines.length){const p=node('p','Imported sources (subject to validation on save): '+lines.join(' · '));p.className='muted';sourceInfo.append(p);}warnings.forEach(w=>sourceInfo.append(node('p',w)));};
+const draw=values=>{formHost.replaceChildren();form=studioEntry(formHost,record.fields,values,editable);studioPrint(formHost,record.fields,form.read,record.report,record.office+' · '+record.period+' · '+record.status,record.printSettings);};
+draw(record.values);showSources();
+if(editable){
+ if(record.fields.some(f=>f.prefill))panel.append(button('Fill blank fields from configured sources',async()=>{const imported=await call('irmsLinkPrefill',id),values=form.read();let count=0;for(const [k,v] of Object.entries(imported.values)){if(values[k]===null||values[k]===undefined||values[k]===''){values[k]=v;refs[k]=imported.sources[k];count++;}}record.sources=refs;draw(values);showSources(imported.warnings);say(count+' blank field(s) filled; review before saving.');}));
+ panel.append(button('Save draft',()=>save(false)));if(record.permission==='submit')panel.append(button('Submit and lock',()=>{if(confirm('Submit this return? Further editing will be locked.'))return save(true);}));
+}
+panel.append(button('Refresh',async()=>{if(editable&&!confirm('Reload from server? Unsaved changes will be discarded.'))return;await load();}));}
+async function load(){try{record=await call('irmsLinkLoad',id);render();say('Access verified.');}catch(e){panel.hidden=true;panel.replaceChildren();record=null;say(e.message,true);}}
+async function save(submit){const values=form.read();try{const r=await call('irmsLinkSave',id,{values,sources:record.sources||{},rev:record.rev,submit});record={...record,values:r.values,sources:r.sources||{},rev:r.rev,status:r.status};render();say(submit?'Return submitted.':'Draft saved.');}catch(e){say(e.message,true);}}
+load();
+</script></body></html>
