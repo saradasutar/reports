@@ -143,7 +143,22 @@ function pendingCsvText(d,typeLabel,deadlineLabel){
  for(const g of pendingOfficeGroups(d.rows))for(const x of g.rows)records.push([++serial,g.name,x.subject,x.kind,x.date,x.status,d.m.cycle,d.m.today,typeLabel,deadlineLabel]);
  return '\uFEFF'+records.map(row=>row.map(pendingCsvCell).join(',')).join('\r\n')+'\r\n';
 }
-function pendingStatement(){
+/* V49: derive office progress from the same verified reporting snapshot. */
+function officeProgressRows(m){
+ const offices=new Map(m.offices.map(o=>[String(o.id),{id:String(o.id),name:o.name,submitted:0,pending:0,closed:0,overdue:0,dueToday:0,verify:0}]));
+ for(const item of m.items)for(const o of item.statuses){
+  const x=offices.get(String(o.id));if(!x)continue;
+  if(o.submitted){x.submitted++;continue;}
+  if(item.closed){x.closed++;continue;}
+  x.pending++;
+  if(item.review||(item.date&&!validDate(item.date)))x.verify++;
+  else if(item.date&&item.date<m.today)x.overdue++;
+  else if(item.date===m.today)x.dueToday++;
+ }
+ return [...offices.values()].map(x=>({...x,percent:x.submitted+x.pending?Math.round(100*x.submitted/(x.submitted+x.pending)):null})).sort((a,b)=>b.overdue-a.overdue||b.dueToday-a.dueToday||b.pending-a.pending||a.name.localeCompare(b.name));
+}
+function pendingStatement(initialOffice){
+ const requestedOffice=typeof initialOffice==='string'?initialOffice:'';let firstDraw=true;
  if(!allowed('matrix')||!allowed('pending'))return;
  show('Pending report statement');
  const scope=make('p'),of=select([['','All offices in current selection']],''),
@@ -158,7 +173,7 @@ function pendingStatement(){
  const print=btn('Print / Save PDF',()=>{const d=snapshot();if(!d||!exportAllowed()||!d.rows.length){draw();return;}const w=window.open('','_blank');if(!w){status.textContent='Print preview was blocked. Allow pop-ups for this website, then use Print / Save PDF again.';return;}try{w.opener=null;const button=pendingPrintDocument(w.document,d,kind.options[kind.selectedIndex].text,deadline.options[deadline.selectedIndex].text);button.onclick=()=>w.print();status.textContent='Print preview opened. Use its Print / Save PDF button if the print dialog does not appear.';w.focus();try{w.print();}catch{}}catch{w.close();status.textContent='Print preview could not be prepared. Please retry.';}});
  const csv=btn('Excel / CSV',()=>{const d=snapshot();if(!d||!exportAllowed()||!d.rows.length){draw();return;}let url;try{const blob=new Blob([pendingCsvText(d,kind.options[kind.selectedIndex].text,deadline.options[deadline.selectedIndex].text)],{type:'text/csv;charset=utf-8'});url=URL.createObjectURL(blob);const link=make('a');link.href=url;link.download='ADGB-Pending-Reports-'+d.m.today+'.csv';document.body.append(link);try{link.click();}finally{link.remove();}status.textContent='CSV prepared for download. Open it in Excel; the file contains the current filtered pending positions.';}catch{status.textContent='CSV export could not be prepared. Please retry.';}finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),30000);}});
  actions.append(copy,print,csv);body.append(scope,controls,summary,actions,status,list);
- function draw(){const m=model();clear(list);status.textContent='';body.querySelectorAll('textarea[aria-label="Reminder text"]').forEach(e=>e.remove());if(!m||!allowed('pending')){scope.textContent='Verified current-cycle data is unavailable. Refresh the portal before using this statement.';controls.hidden=true;summary.textContent='';copy.disabled=true;print.disabled=true;csv.disabled=true;return;}controls.hidden=false;const previous=of.value;of.replaceChildren();for(const [id,name] of [['','All offices in current selection'],...m.offices.map(o=>[o.id,o.name])]){const opt=make('option',name);opt.value=id;of.append(opt);}of.value=m.offices.some(o=>o.id===previous)?previous:'';const d=snapshot();if(!d){summary.textContent='Select an authorised office.';copy.disabled=true;print.disabled=true;csv.disabled=true;return;}scope.textContent=m.cycle+' · As of '+m.today+' (IST). Covers the current office selection; excludes closed and submitted returns.';summary.textContent=d.rows.length+' pending positions across '+pendingOfficeGroups(d.rows).length+' office(s) · '+d.rows.filter(x=>x.key==='overdue').length+' overdue · '+d.rows.filter(x=>x.key==='today').length+' due today';copy.hidden=print.hidden=csv.hidden=!exportAllowed();copy.disabled=print.disabled=csv.disabled=!d.rows.length;for(const x of d.rows){const row=make('div');row.className='v23-row v38-row';const desc=make('div');desc.append(make('strong',x.subject),make('small',x.office+' · '+x.kind));const tag=make('span',x.status+' · '+x.date);tag.className='v38-status';tag.dataset.priority=x.key;row.append(desc,tag);list.append(row);}if(!d.rows.length)list.append(make('p','No matching open pending positions.'));}
+ function draw(){const m=model();clear(list);status.textContent='';body.querySelectorAll('textarea[aria-label="Reminder text"]').forEach(e=>e.remove());if(!m||!allowed('pending')){scope.textContent='Verified current-cycle data is unavailable. Refresh the portal before using this statement.';controls.hidden=true;summary.textContent='';copy.disabled=true;print.disabled=true;csv.disabled=true;return;}controls.hidden=false;const previous=firstDraw&&requestedOffice?requestedOffice:of.value;firstDraw=false;of.replaceChildren();for(const [id,name] of [['','All offices in current selection'],...m.offices.map(o=>[o.id,o.name])]){const opt=make('option',name);opt.value=id;of.append(opt);}of.value=m.offices.some(o=>o.id===previous)?previous:'';const d=snapshot();if(!d){summary.textContent='Select an authorised office.';copy.disabled=true;print.disabled=true;csv.disabled=true;return;}scope.textContent=m.cycle+' · As of '+m.today+' (IST). Covers the current office selection; excludes closed and submitted returns.';summary.textContent=d.rows.length+' pending positions across '+pendingOfficeGroups(d.rows).length+' office(s) · '+d.rows.filter(x=>x.key==='overdue').length+' overdue · '+d.rows.filter(x=>x.key==='today').length+' due today';copy.hidden=print.hidden=csv.hidden=!exportAllowed();copy.disabled=print.disabled=csv.disabled=!d.rows.length;for(const x of d.rows){const row=make('div');row.className='v23-row v38-row';const desc=make('div');desc.append(make('strong',x.subject),make('small',x.office+' · '+x.kind));const tag=make('span',x.status+' · '+x.date);tag.className='v38-status';tag.dataset.priority=x.key;row.append(desc,tag);list.append(row);}if(!d.rows.length)list.append(make('p','No matching open pending positions.'));}
  for(const control of [of,kind,deadline])control.onchange=draw;
  pendingRefresh=draw;draw();
 }
@@ -166,17 +181,25 @@ function pendingStatement(){
 function details(){show('Report details');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}const q=make('input');q.type='search';q.placeholder='Find report subject';q.setAttribute('aria-label','Search report subjects');const results=make('div');body.append(q,results);function draw(){clear(results);const query=q.value.toLowerCase().trim();const rows=m.items.filter(x=>x.name.toLowerCase().includes(query));for(const x of rows.slice(0,100))results.append(reportRow(x));if(rows.length>100)results.append(make('p','Refine your search to see more results.'));if(!rows.length)results.append(make('p','No matching subjects.'));}q.oninput=draw;draw();}
 function detail(id){const m=model(),x=m?.items.find(x=>x.id===id);show('Report detail');if(!x){body.append(make('p','This report is not available in the current scope.'));return;}recent=[id,...recent.filter(x=>x!==id)].slice(0,8);body.append(make('h3',x.name),make('p',x.kind.replaceAll('_',' ')+' · '+(x.review?'Verify deadline':x.date||'No configured deadline')));for(const o of x.statuses){const r=make('div');r.className='v23-row';r.append(make('span',o.name),make('strong',o.submitted?(o.physical?'Physically received':'Submitted'):x.closed?'Closed':'Pending'));body.append(r);}body.append(btn('Find in matrix',()=>{if(!allowed('matrix'))return;close();go('matrix');$('[data-adgb-kind="ALL"]')?.click();$('[data-status-filter="all"]')?.click();const q=$('#subjectSearch');if(q){q.value=x.name;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();}}));}
 function performance(){
- show('Current-cycle office progress');const m=model();if(!m){body.append(make('p','Verified data is not available.'));return;}
- body.append(make('p','Current office selection. Counts cover the loaded report subjects; closed, unsubmitted positions are displayed separately.'));
- const offices=new Map();for(const item of m.items)for(const o of item.statuses){const x=offices.get(o.id)||{name:o.name,submitted:0,pending:0,closed:0};if(o.submitted)x.submitted++;else if(item.closed)x.closed++;else x.pending++;offices.set(o.id,x);}
- for(const x of offices.values()){
- const total=x.submitted+x.pending,percent=total?Math.round(x.submitted/total*100):null,r=make('div');r.className='v23-performance';
- const top=make('div');top.className='v23-row';top.append(make('strong',x.name),make('strong',percent===null?'—':percent+'%'));
- const progress=make('progress');progress.max=100;progress.value=percent??0;progress.setAttribute('aria-label',x.name+' submission completion');
- r.append(top,progress,make('small',x.submitted+' submitted · '+x.pending+' open pending · '+x.closed+' closed'));body.append(r);}
- if(!offices.size)body.append(make('p','No offices in the current selection.'));
- if(allowed('pending'))body.append(btn('Pending report statement',pendingStatement));
- if(allowed('analytics'))body.append(btn('Open full office analytics',()=>{close();go('analytics');}));
+ show('Current-cycle office progress');const intro=make('p'),overview=make('p'),list=make('div');body.append(intro,overview,list);
+ const pending=btn('Pending report statement',()=>pendingStatement());const analytics=btn('Open full office analytics',()=>{close();go('analytics');});body.append(pending,analytics);
+ function draw(){
+ const m=model();clear(list);overview.textContent='';pending.hidden=true;analytics.hidden=true;
+ if(!m){intro.textContent='Verified current-cycle data is unavailable. Refresh the portal to verify office progress.';return;}
+ intro.textContent=m.cycle+' · As of '+m.today+' (IST). Current office selection; closed unsubmitted positions are excluded from completion percentages.';
+ const rows=officeProgressRows(m),sum=k=>rows.reduce((n,x)=>n+x[k],0),submitted=sum('submitted'),open=sum('pending'),total=submitted+open;
+ overview.textContent=(total?Math.round(100*submitted/total)+'% complete':'No open or submitted positions')+' · '+submitted+' submitted · '+open+' pending · '+sum('overdue')+' overdue · '+sum('dueToday')+' due today · '+sum('closed')+' closed';
+ for(const x of rows){
+  const r=make('div');r.className='v23-performance';const top=make('div');top.className='v23-row';top.append(make('strong',x.name),make('strong',x.percent===null?'—':x.percent+'%'));r.append(top);
+  if(x.percent!==null){const progress=make('progress');progress.max=100;progress.value=x.percent;progress.setAttribute('aria-label',x.name+' submission completion');r.append(progress);}
+  r.append(make('small',x.submitted+' submitted · '+x.pending+' pending · '+x.overdue+' overdue · '+x.dueToday+' due today · '+x.verify+' dates to verify · '+x.closed+' closed'));
+  if(x.pending&&allowed('pending'))r.append(btn('View pending reports',()=>pendingStatement(x.id)));
+  list.append(r);
+ }
+ if(!rows.length)list.append(make('p','No offices in the current selection.'));
+ pending.hidden=!allowed('pending')||!open;analytics.hidden=!allowed('analytics');
+ }
+ pendingRefresh=draw;draw();
 }
 function help(){
  show('Quick guide');for(const [t,d] of [['Regular reports','Select the report category, office and status. The matrix remains the main working area.'],['My workspace','Use Preferences to choose shortcuts, save report type and status combinations, and change display density in Appearance.'],['Calendar','Shows configured deadlines for the current reporting cycle only. Verify unset or inconsistent dates before acting.'],['Report details','Read current office statuses and find the report in the existing matrix. Upload, edit and print use the original authorised controls.'],['8th CPC and projects','Open the separate workspaces from the sidebar.'],['Connection','If current figures cannot be verified, use Refresh or Retry connection. Do not treat unavailable data as zero.']]){body.append(make('h3',t),make('p',d));}
