@@ -98,7 +98,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  const start=source.indexOf('function adgbV40BackgroundAllowed_('),end=source.indexOf('function loadPortal(',start);
  const autoStart=source.indexOf('function autoRefreshIfDue('),autoEnd=source.indexOf('function initialiseAutomaticSelfHeal(',autoStart);
  assert(start>=0&&end>start&&autoStart>=0&&autoEnd>autoStart);
- const vm=require('node:vm'),sandbox={document:{visibilityState:'visible',documentElement:{classList:{contains:()=>false}}},navigator:{onLine:true},window:{ADGB_AUTH:{token:'synthetic-a'}},lastAutoRefreshAt:0,adgbBootstrapTask_:null,calls:0,Date:{now:()=>100000}};
+ const vm=require('node:vm'),sandbox={document:{visibilityState:'visible',querySelector:()=>null,documentElement:{classList:{contains:()=>false}}},navigator:{onLine:true},window:{ADGB_AUTH:{token:'synthetic-a'}},lastAutoRefreshAt:0,adgbBootstrapTask_:null,calls:0,Date:{now:()=>100000}};
  sandbox.loadPortal=()=>sandbox.calls++;
  vm.createContext(sandbox);vm.runInContext(source.slice(start,end)+'\n'+source.slice(autoStart,autoEnd),sandbox);
  assert.equal(sandbox.adgbV40Scope_(),'synthetic-a');
@@ -110,6 +110,11 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  sandbox.navigator.onLine=true;sandbox.document.documentElement.classList.contains=()=>true;sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
  sandbox.document.documentElement.classList.contains=()=>false;sandbox.adgbBootstrapTask_={};sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,1);
  sandbox.adgbBootstrapTask_=null;sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,2);
+
+ sandbox.lastAutoRefreshAt=0;sandbox.document.querySelector=()=>({});sandbox.autoRefreshIfDue(30000);assert.equal(sandbox.calls,2);
+ sandbox.document.querySelector=()=>null;sandbox.autoRefreshIfDue(90000);assert.equal(sandbox.calls,3);
+ assert(source.includes("autoRefreshIfDue(90000)"));
+ console.log('V54 refresh deferral checks passed.');
  console.log('V40 background refresh checks passed.');
 }
 const project={projectId:'test-project',title:'Synthetic establishment return',description:'Browser test only',status:'ACTIVE',storageMode:'SHARED',schedule:{dueDate:'2027-01-15',instructions:'Test only',updatedAt:1},fields:[{key:'sanctioned',label:'Sanctioned',type:'number',group:'Strength',required:true},{key:'position',label:'In position',type:'number',group:'Strength',required:true,compare:{key:'sanctioned',op:'<='}},{key:'vacancy',label:'Vacancies',type:'number',group:'Strength',calc:{left:'sanctioned',op:'-',right:'position'}}]};
