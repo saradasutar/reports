@@ -237,6 +237,25 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
   await widthPage.selectOption('#adgbSubjectWidth','32');assert.equal(await width(),'32%');
  }finally{await widthPage.close();}
  console.log('V61 subject width preference checks passed.');
+ const toolbarPage=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const css=html.match(/<style id="adgb-v62-toolbar-layout">([\s\S]*?)<\/style>/)?.[1];assert(css);
+  assert.equal((html.match(/id="v22ClearFilters"/g)||[]).length,1);
+  const start=html.indexOf('id="v25FilterArea"'),end=html.indexOf('id="resultCount"',start);
+  assert(html.slice(start,end).includes('id="v22ClearFilters"'));
+  await toolbarPage.setContent('<body class="v22-home"><div class="adgb-shell"><section class="matrix-section"><div id="v25FilterArea"><div class="filter-buttons">Status</div><div class="adgb-kind-filter">Type</div><div class="tool-fields"><label class="tool-field"><input id="subjectSearch"></label><button id="v22ClearFilters">Clear filters</button></div></div></section></div></body>');
+  await toolbarPage.addStyleTag({content:css});
+  const grid=toolbarPage.locator('#v25FilterArea');
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).display),'grid');
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+  await toolbarPage.setViewportSize({width:900,height:800});
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
+  await toolbarPage.setViewportSize({width:390,height:844});
+  assert.equal(await toolbarPage.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'40px');
+ }finally{await toolbarPage.close();}
+ console.log('V62 responsive toolbar checks passed.');
+
 
 
 
