@@ -612,6 +612,21 @@ const ops20=fs.readFileSync('reporting-operations-v20.js','utf8'),opsWindow20={A
 assert.deepEqual(v20.parseGrid('a,b\r\n"one, two","line1\nline2"\r\n'),[['a','b'],['one, two','line1\nline2']]);
 assert.deepEqual(v20.parseGrid('a\tb\n0\t5'),[['a','b'],['0','5']]);
 assert.throws(()=>v20.parseGrid('a,b\n"unclosed'));
+ // V79: safe deadline classification and filtering, independent of submission status.
+ const cal79={today:'2026-12-07',items:[
+ {title:'Future',dueDate:'2026-12-08'},{title:'Today',dueDate:'2026-12-07'},
+ {title:'Past',dueDate:'2026-12-01'},{title:'Other month',dueDate:'2027-01-01'},
+ {title:'Missing',dueDate:null},{title:'Invalid',dueDate:'2026-02-30'},null]};
+ assert.deepEqual(v20.calendarRows(cal79,'2026-12').map(x=>x.title),['Past','Today','Future']);
+ assert.deepEqual(v20.calendarRows(cal79,'','Not set').map(x=>x.title),['Missing']);
+ assert.deepEqual(v20.calendarRows(cal79,'','Verify date').map(x=>x.title),['Invalid']);
+ assert.deepEqual(v20.calendarRows(cal79,'2026-12','Today').map(x=>x.title),['Today']);
+ assert.equal(v20.calendarRows(cal79,'2026-11').length,0);
+ assert.equal(v20.calendarRows(cal79).length,6);
+ assert.equal(v20.calendarDateStatus('2026-12-07','bad'),'Verify date');
+ assert.equal(v20.calendarDateStatus('2024-02-29','2024-02-29'),'Today');
+ assert.equal(v20.calendarDateStatus('2025-02-29','2025-03-01'),'Verify date');
+ assert.equal(v20.calendarDateStatus(undefined,'2026-12-07'),'Not set');
 const f20=[{key:'a',label:'Count',type:'number'},{key:'b',label:'Note',type:'text'}];
 assert.equal(v20.parseImport('a,b\n0,hello',f20)[0].a,'0');
 assert.throws(()=>v20.parseImport('a,a\n1,2',f20));assert.throws(()=>v20.parseImport('a,b\n-1,hello',f20));assert.throws(()=>v20.parseImport('other\n1',f20));assert.throws(()=>v20.parseImport('a,b\n1',f20));
