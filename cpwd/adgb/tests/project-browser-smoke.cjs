@@ -256,6 +256,33 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  }finally{await toolbarPage.close();}
  console.log('V62 responsive toolbar checks passed.');
 
+ const responsivePage=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const css62=html.match(/<style id="adgb-v62-toolbar-layout">([\s\S]*?)<\/style>/)?.[1];
+  const css63=html.match(/<style id="adgb-v63-responsive">([\s\S]*?)<\/style>/)?.[1];assert(css62&&css63);
+  await responsivePage.setContent('<body class="v22-home"><div class="adgb-shell"><div class="adgb-dashboard-grid" style="display:grid;grid-template-columns:1fr 225px"><section class="matrix-section" style="width:700px"><div id="v25FilterArea"><div class="filter-buttons"><button class="filter-button">All</button></div><div class="adgb-kind-filter"><button>Monthly</button></div><div class="tool-fields"><label class="tool-field"><input id="subjectSearch"></label><button id="v22ClearFilters">Clear filters</button></div></div></section><aside class="adgb-right-panel"></aside></div></div></body>');
+  await responsivePage.addStyleTag({content:css62+'\n'+css63});
+  const toolbar=responsivePage.locator('#v25FilterArea');
+  const columns=()=>toolbar.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(await columns(),1,'narrow matrix uses stacked filters even on wide desktop');
+  await responsivePage.locator('.matrix-section').evaluate(el=>el.style.width='920px');
+  assert.equal(await columns(),2,'wide matrix uses two columns');
+  await responsivePage.setViewportSize({width:1280,height:800});
+  const dashboard=responsivePage.locator('.adgb-dashboard-grid');
+  assert.equal(await dashboard.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'laptop prioritises matrix');
+  await responsivePage.locator('.adgb-shell').evaluate(el=>el.classList.add('matrix-expanded'));
+  assert.equal(await dashboard.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2,'V63 does not override existing expanded-mode rules');
+  await responsivePage.setViewportSize({width:390,height:844});
+  await responsivePage.locator('.matrix-section').evaluate(el=>el.style.width='360px');
+  assert.equal(await responsivePage.locator('#subjectSearch').evaluate(el=>getComputedStyle(el).fontSize),'16px');
+  assert.equal(await responsivePage.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'44px');
+  await responsivePage.emulateMedia({media:'print'});
+  assert.notEqual(await responsivePage.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'44px');
+ }finally{await responsivePage.close();}
+ console.log('V63 container-width, laptop layout, mobile touch and print isolation checks passed.');
+
+
 
 
 
