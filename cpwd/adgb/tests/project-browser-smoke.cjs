@@ -210,6 +210,18 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
   assert.notEqual(await compact.locator('.stat-card').evaluate(el=>getComputedStyle(el).minHeight),'62px');
  }finally{await compact.close();}
  console.log('V51 compact responsive controls passed.');
+ const v60=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const css=html.match(/<style id="adgb-matrix-refinement-v60">([\s\S]*?)<\/style>/)?.[1];assert(css);
+  await v60.setContent('<body class="v22-home"><div class="adgb-shell"><aside class="adgb-sidebar"><nav class="adgb-side-nav"><a class="v22-workspace-label">ADG Bengaluru<small>Organisation directory</small></a><div class="v22-bottom-links"><a>Help</a></div></nav></aside><main class="adgb-primary-column"><div id="matrixContent"><div class="table-wrap" style="width:1000px"><table class="adgb-matrix-public" style="border-collapse:collapse"><thead><tr><th>Subject</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead><tbody><tr class="time-bound-subject-row"><th><span class="subject-title-main">Report subject</span><span class="time-bound-chip review-date">Verify date</span></th><td class="pending-cell" style="box-shadow:inset 4px 0 0 purple!important"><button class="upload-button">Upload</button></td><td></td><td></td><td></td><td></td></tr></tbody></table></div></div></main></div></body>');
+  await v60.addStyleTag({content:css});
+  const metrics=await v60.evaluate(()=>{const table=document.querySelector('table'),th=table.querySelector('th'),cell=table.querySelector('.pending-cell'),button=cell.querySelector('button');return {ratio:th.getBoundingClientRect().width/table.getBoundingClientRect().width,button:getComputedStyle(button).color,bg:getComputedStyle(cell).backgroundColor,weight:getComputedStyle(document.querySelector('.subject-title-main')).fontWeight};});
+  assert(metrics.ratio>=0.39&&metrics.ratio<=0.41);assert.equal(metrics.button,'rgb(39, 87, 123)');assert.equal(metrics.bg,'rgb(255, 255, 255)');assert.equal(metrics.weight,'600');
+  await v60.emulateMedia({media:'print'});assert.notEqual(await v60.locator('.upload-button').evaluate(el=>getComputedStyle(el).color),'rgb(39, 87, 123)');
+ }finally{await v60.close();}
+ console.log('V60 matrix visual refinement checks passed.');
+
 
  await h.ctx.close();
  console.log('Browser smoke: desktop admin, mobile office, main/staff shared links, calculations, draft update, compilation, revoked-refresh isolation, V20 operations and V20.1 navigation passed.');
