@@ -221,6 +221,23 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
   await v60.emulateMedia({media:'print'});assert.notEqual(await v60.locator('.upload-button').evaluate(el=>getComputedStyle(el).color),'rgb(39, 87, 123)');
  }finally{await v60.close();}
  console.log('V60 matrix visual refinement checks passed.');
+ const widthPage=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const script=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes("adgb.subjectWidth.v61"));assert(script);
+  await widthPage.route('https://width-test.invalid/',route=>route.fulfill({contentType:'text/html',body:'<html><body><select id="adgbSubjectWidth"><option value="32">Compact</option><option value="40">Balanced</option><option value="48">Wide</option></select></body></html>'}));
+  await widthPage.goto('https://width-test.invalid/');
+  await widthPage.addScriptTag({content:script});
+  const width=()=>widthPage.evaluate(()=>document.documentElement.style.getPropertyValue('--adgb-subject-width'));
+  assert.equal(await width(),'40%');
+  await widthPage.selectOption('#adgbSubjectWidth','48');assert.equal(await width(),'48%');
+  await widthPage.reload();await widthPage.addScriptTag({content:script});assert.equal(await width(),'48%');
+  await widthPage.evaluate(()=>localStorage.setItem('adgb.subjectWidth.v61','invalid'));
+  await widthPage.reload();await widthPage.addScriptTag({content:script});assert.equal(await width(),'40%');
+  await widthPage.selectOption('#adgbSubjectWidth','32');assert.equal(await width(),'32%');
+ }finally{await widthPage.close();}
+ console.log('V61 subject width preference checks passed.');
+
 
 
  await h.ctx.close();
