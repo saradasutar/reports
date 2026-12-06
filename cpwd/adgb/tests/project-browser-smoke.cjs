@@ -218,6 +218,32 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert.deepEqual(noticeLayout,{moving:true,largeText:true,stationary:true,staticPauseHidden:true,decorativeCopies:true,single:true});
  console.log('V66 notice sizing, movement, static controls and accessible copies checks passed.');
 
+ // V67: exercise actual office filtering and pending aggregation without live writes.
+ const optimisation=await h.page.evaluate(()=>{
+  const saved={offices:state.offices,officeFilter:state.officeFilter,connected:state.connected,feature:adgbFeatureEffective_,feed:adgbNoticeFeed_,token:adgbNoticeFeedToken_,links:adgbImportantLinks_.links,register:adgbRegisterData};
+  const select=document.getElementById('officeFilter');
+  try{
+   state.offices=[{id:'test-a',name:'Test Office A'},{id:'test-b',name:'Test Office B'}];state.officeFilter='test-a';
+   populateOfficeFilter();const first=select.options[1];populateOfficeFilter();
+   const stable=first===select.options[1]&&select.value==='test-a';
+   state.offices=[{id:'test-b',name:'Renamed Office B'}];populateOfficeFilter();
+   const changed=select.options.length===2&&select.options[1].text==='Renamed Office B'&&select.value===''&&state.officeFilter==='';
+   state.connected=true;adgbFeatureEffective_={notices:true};adgbNoticeFeedToken_=String(window.ADGB_AUTH?.token||'');adgbImportantLinks_.links=[];
+   let calls=0;
+   adgbRegisterData=()=>{calls++;return [{officeId:'test-b',submitted:false,dueDate:'2000-01-01'},{officeId:'test-b',submitted:true,dueDate:'2000-01-01'},{officeId:'test-b',submitted:false,dueDate:''},{officeId:'other',submitted:false,dueDate:'2000-01-01'}];};
+   adgbNoticeFeed_={notices:[{lane:2,text:'Test'}],pendingOfficeIds:[],lane1Mode:'static',lane2Mode:'static'};
+   adgbNoticeRenderStrip_();const emptySkipped=calls===0;
+   adgbNoticeFeed_.pendingOfficeIds=['test-b','missing'];adgbNoticeRenderStrip_();
+   const counts=calls===1&&document.getElementById('adgbNoticeTrack1').textContent.includes('Renamed Office B: 2 pending reports (1 overdue).');
+   return {stable,changed,emptySkipped,counts};
+  }finally{
+   state.offices=saved.offices;state.officeFilter=saved.officeFilter;state.connected=saved.connected;adgbFeatureEffective_=saved.feature;adgbNoticeFeed_=saved.feed;adgbNoticeFeedToken_=saved.token;adgbImportantLinks_.links=saved.links;adgbRegisterData=saved.register;populateOfficeFilter();adgbNoticeLastRenderedKey_='';adgbNoticeRenderStrip_();
+  }
+ });
+ assert.deepEqual(optimisation,{stable:true,changed:true,emptySkipped:true,counts:true});
+ console.log('V67 unchanged office controls and single-pass notice aggregation checks passed.');
+
+
  // V51: isolated responsive control and spacing checks; no real data.
  const compact=await browser.newPage({viewport:{width:390,height:844}});
  try{
