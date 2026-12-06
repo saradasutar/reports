@@ -68,7 +68,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('script[src="portal-intelligent-v23.js?v=69.0.0"]').count(),1,'Incorrect print module revision');
  const moduleText=fs.readFileSync(path.join(root,'cpwd/adgb/portal-intelligent-v23.js'),'utf8');
  assert(moduleText.includes('counter(page)')&&moduleText.includes('report-office'),'Packaged print module lacks V69 layout');
- assert.match(await page.locator('#footerBuild').textContent(),/Portal file build: 75\.0\.0/);
+ assert.match(await page.locator('#footerBuild').textContent(),/Portal file build: 77\.0\.0/);
  console.log('V75 staged release identity, settings links, status styling and print asset checks passed.');
 
  assert.deepEqual(localFailures,[],'Staged dashboard local assets failed to load');
