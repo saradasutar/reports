@@ -193,6 +193,31 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeResult,{two:true,moving:true,stationary:true,font:true,pause:true,linkOnly:true,denied:true});
  console.log('V42 rendered notice checks passed.');
+
+ // V66: use the real renderer to verify notice sizing and pause controls.
+ const noticeLayout=await h.page.evaluate(()=>{
+  const prev={connected:state.connected,feature:adgbFeatureEffective_,feed:adgbNoticeFeed_,token:adgbNoticeFeedToken_,links:adgbImportantLinks_.links,paused:adgbNoticePaused_.slice()};
+  const strip=document.getElementById('adgbNoticeStrip'),a=document.getElementById('adgbNoticeTrack1'),b=document.getElementById('adgbNoticeTrack2');
+  try{
+   state.connected=true;adgbFeatureEffective_={notices:true};adgbNoticeFeedToken_=String(window.ADGB_AUTH?.token||'');adgbImportantLinks_.links=[];adgbNoticePaused_=[false,false];
+   adgbNoticeFeed_={notices:[{lane:1,text:'Large moving notice'},{lane:2,text:'A stationary notice with enough words to wrap when available space becomes limited.'}],lane1Mode:'moving',lane2Mode:'static',fontSize:24};
+   adgbNoticeRenderStrip_();
+   const moving=getComputedStyle(a).animationName==='adgbNoticeContinuous';
+   const largeText=a.parentElement.getBoundingClientRect().height>=a.getBoundingClientRect().height;
+   const stationary=getComputedStyle(b).animationName==='none';
+   const staticPauseHidden=getComputedStyle(document.getElementById('adgbNoticePause2')).display==='none';
+   const clones=[...a.querySelectorAll('[data-adgb-notice-copy]')];
+   const decorativeCopies=clones.length>0&&clones.every(el=>el.getAttribute('aria-hidden')==='true');
+   adgbNoticeFeed_.notices=[{lane:2,text:'Second lane only'}];adgbNoticeRenderStrip_();
+   const single=!strip.hidden&&a.parentElement.hidden&&!b.parentElement.hidden;
+   return {moving,largeText,stationary,staticPauseHidden,decorativeCopies,single};
+  }finally{
+   state.connected=prev.connected;adgbFeatureEffective_=prev.feature;adgbNoticeFeed_=prev.feed;adgbNoticeFeedToken_=prev.token;adgbImportantLinks_.links=prev.links;adgbNoticePaused_=prev.paused;adgbNoticeLastRenderedKey_='';adgbNoticeRenderStrip_();
+  }
+ });
+ assert.deepEqual(noticeLayout,{moving:true,largeText:true,stationary:true,staticPauseHidden:true,decorativeCopies:true,single:true});
+ console.log('V66 notice sizing, movement, static controls and accessible copies checks passed.');
+
  // V51: isolated responsive control and spacing checks; no real data.
  const compact=await browser.newPage({viewport:{width:390,height:844}});
  try{
