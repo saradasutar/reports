@@ -8463,6 +8463,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         if(document.visibilityState==='visible')autoRefreshIfDue(90000);
 
       });
+      // V67: recover promptly after reconnect, without a burst of duplicate requests.
+      window.addEventListener('online',()=>autoRefreshIfDue(15000));
 
     }
 
@@ -12887,22 +12889,22 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       });
 
-      if(Array.isArray(feed.pendingOfficeIds)){
-
-        const rows=adgbRegisterData();
-
-        for(const officeId of feed.pendingOfficeIds){
-
-          const office=state.offices.find(x=>String(x.id)===String(officeId));if(!office)continue;
-
-          const waiting=rows.filter(x=>String(x.officeId)===String(officeId)&&!x.submitted);
-
-          const overdue=waiting.filter(x=>x.dueDate&&x.dueDate<adgbTodayIST()).length;
-
-          lanes[0].push(office.name+': '+waiting.length+' pending report'+(waiting.length===1?'':'s')+(overdue?' ('+overdue+' overdue)':'')+'.');
-
+      if(Array.isArray(feed.pendingOfficeIds)&&feed.pendingOfficeIds.length){
+        const today=adgbTodayIST(), counts=new Map(), selected=new Set(feed.pendingOfficeIds.map(String));
+        for(const row of adgbRegisterData()){
+          const id=String(row.officeId);
+          if(row.submitted||!selected.has(id))continue;
+          const count=counts.get(id)||{waiting:0,overdue:0};
+          count.waiting++;
+          if(row.dueDate&&row.dueDate<today)count.overdue++;
+          counts.set(id,count);
         }
-
+        const offices=new Map(state.offices.map(o=>[String(o.id),o]));
+        for(const officeId of feed.pendingOfficeIds){
+          const id=String(officeId),office=offices.get(id);if(!office)continue;
+          const {waiting,overdue}=counts.get(id)||{waiting:0,overdue:0};
+          lanes[0].push(office.name+': '+waiting+' pending report'+(waiting===1?'':'s')+(overdue?' ('+overdue+' overdue)':'')+'.');
+        }
       }
 
       const style=adgbNoticePreviewStyle_&&isRecognizedAsAdmin()?adgbNoticePreviewStyle_:feed;
@@ -15254,13 +15256,16 @@ function adgbAlignPreviewLayout(){
 
       const current=state.officeFilter;
 
-      select.innerHTML='<option value="">All offices</option>'+
-
-        state.offices.map(o=>'<option value="'+escapeAttr(o.id)+'">'+escapeHtml(o.name)+'</option>').join('');
-
+      // V67: preserve the office select and its focus when the directory is unchanged.
+      const expected=[['','All offices'],...state.offices.map(o=>[String(o.id),String(o.name)])];
+      const unchanged=select.options.length===expected.length&&expected.every(([value,label],i)=>select.options[i].value===value&&select.options[i].text===label);
+      if(!unchanged){
+        const fragment=document.createDocumentFragment();
+        expected.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;fragment.appendChild(option);});
+        select.replaceChildren(fragment);
+      }
       if(state.offices.some(o=>o.id===current))select.value=current;
-
-      else state.officeFilter='';
+      else{state.officeFilter='';select.value='';}
 
     }
 
