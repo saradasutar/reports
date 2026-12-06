@@ -6236,6 +6236,33 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  body.v22-home.v22-home .v25-report-summary .v25-report-name{overflow-wrap:anywhere!important;min-width:0}
 }
 </style>
+<style id="adgb-v65-status-palette">
+/* Consistent status colours in normal, expanded and mobile report views. Screen only. */
+@media screen{
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.pending-cell,
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row):nth-child(even)>td.pending-cell{background:#fff1f2!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.submitted-cell{background:#edf9f1!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.received-cell{background:#edf5ff!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.closed-cell{background:#f1f3f5!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.pending-cell .upload-button:not(.closed),
+ body.v22-home.v22-home #matrixContent .office-list .pending-office button:not(.closed){background:#ffe4e6!important;color:#9f2335!important;border:1px solid #e8a7af!important;box-shadow:none!important;font-weight:600!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody tr:not(.disabled-subject-row)>td.pending-cell .upload-button:not(.closed):hover,
+ body.v22-home.v22-home #matrixContent .office-list .pending-office button:not(.closed):hover{background:#fecdd3!important;color:#881a2b!important;border-color:#d88b98!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody td.submitted-cell .upload-button.submitted,
+ body.v22-home.v22-home #matrixContent .office-list .submitted-office button.submitted{background:#177245!important;color:#fff!important;border:1px solid #177245!important;box-shadow:none!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody td.received-cell .upload-button.received-physically,
+ body.v22-home.v22-home #matrixContent .office-list .received-office button.received-physically{background:#185b96!important;color:#fff!important;border:1px solid #185b96!important;box-shadow:none!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody td.closed-cell .upload-button.closed,
+ body.v22-home.v22-home #matrixContent .office-list .closed-office button.closed{background:#dfe3e8!important;color:#4b5563!important;border:1px solid #cbd1d8!important;box-shadow:none!important;opacity:1!important}
+ body.v22-home.v22-home #matrixContent .office-list>div.pending-office{background:#fff1f2!important;border-bottom-color:#f1cdd2!important}
+ body.v22-home.v22-home #matrixContent .office-list>div.submitted-office{background:#edf9f1!important;border-bottom-color:#cce8d5!important}
+ body.v22-home.v22-home #matrixContent .office-list>div.received-office{background:#edf5ff!important;border-bottom-color:#cedff1!important}
+ body.v22-home.v22-home #matrixContent .office-list>div.closed-office{background:#f1f3f5!important}
+ body.v22-home.v22-home .matrix-section .legend .legend-await{background:#b52d40!important}
+ body.v22-home.v22-home .matrix-section .legend .legend-done{background:#177245!important}
+ body.v22-home.v22-home .matrix-section .legend .legend-received{background:#185b96!important}
+}
+</style>
 </head>
 
 
