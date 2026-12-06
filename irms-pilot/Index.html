@@ -1,0 +1,326 @@
+<!doctype html><html lang="en"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IRMS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#17324d;font:16px system-ui,sans-serif}header{background:#142f50;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}h1{font-size:23px;margin:0}header small{color:#d5e4f6}main{max-width:1250px;margin:auto;padding:20px}nav,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}button,input,select{font:inherit}button{background:#245a9c;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.55}button[aria-selected=true]{background:#142f50}label{display:block;font-weight:600;margin:12px 0 5px}input,select{width:100%;padding:10px;border:1px solid #aab9cc;border-radius:6px;background:white;color:#17324d}section{background:white;border:1px solid #d5dfeb;border-radius:12px;padding:20px;margin-bottom:16px}h2,h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tile{border:1px solid #d5dfeb;border-radius:8px;padding:12px;overflow-wrap:anywhere}.num{font-size:30px;font-weight:750}.sub{color:#516982;font-size:14px}#status{min-height:24px;color:#194f82}#status.error{color:#a32727}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #dce5ee;padding:10px;vertical-align:top}th{background:#eaf1f8}.scroll{overflow:auto}a{color:inherit}:focus-visible{outline:3px solid #c68b16;outline-offset:2px}@media(max-width:600px){main{padding:12px}section{padding:12px}header{padding:16px}}@media print{nav,.actions,header,#status,#workspacePicker{display:none}body{background:white}section{border:0}}
+</style></head><body><header><div><h1>IRMS • Reporting Control Centre</h1><small>Isolated pilot — separate from existing ADG(B) production</small></div><div><span id="identity"></span> · <a href="https://saradasutar.github.io/reports/">Reports home</a></div></header>
+<main><div id="status" role="status" aria-live="polite">Loading authorised records…</div><div id="workspacePicker"><label for="workspace">Workspace</label><select id="workspace"></select></div><nav id="nav" aria-label="Management modules"></nav><div id="content"></div></main>
+<script>
+'use strict';
+let model=null,workspace='',page='Overview',busy=false;
+const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const add=(parent,...children)=>{children.forEach(c=>parent.append(c));return parent;};
+const status=(t,error=false)=>{$('status').textContent=t;$('status').className=error?'error':'';};
+function call(name,...args){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>fail(new Error(e.message||String(e))))[name](...args));}
+function btn(t,fn){const b=el('button',t);b.type='button';b.onclick=async()=>{if(busy)return;try{busy=true;b.disabled=true;await fn();}catch(e){status(e.message,true);}finally{busy=false;b.disabled=false;}};return b;}
+function block(title){const s=el('section');s.append(el('h2',title));$('content').append(s);return s;}
+function field(s,label,type='text',value=''){const id='f'+Math.random().toString(36).slice(2),l=el('label',label),f=el('input');l.htmlFor=id;f.id=id;f.type=type;f.value=value;add(s,l,f);return f;}
+function select(s,label,items){const id='f'+Math.random().toString(36).slice(2),l=el('label',label),f=el('select');l.htmlFor=id;f.id=id;items.forEach(x=>{const o=el('option',x.name);o.value=x.id;f.append(o);});add(s,l,f);return f;}
+function action(s,t,fn){s.append(add(el('div',undefined,'actions'),btn(t,fn)));}
+const current=k=>model[k].filter(x=>x.workspace===workspace), name=(k,id)=>model[k].find(x=>x.id===id)?.name||'—';
+const opts=xs=>xs.map(x=>({id:x.id,name:x.name}));
+const enums=xs=>xs.map(x=>({id:x,name:x}));
+function table(s,heads,rows){const t=el('table'),tr=el('tr');heads.forEach(h=>tr.append(el('th',h)));t.append(add(el('thead'),tr));const body=el('tbody');rows.forEach(row=>{const r=el('tr');row.forEach(v=>r.append(add(el('td'),v instanceof Node?v:el('span',v??'—'))));body.append(r);});t.append(body);s.append(add(el('div',undefined,'scroll'),t));}
+async function refresh(){model=await call('irmsLoad');$('identity').textContent=model.email;if(!model.workspaces.some(w=>w.id===workspace))workspace=model.workspaces[0]?.id||'';const w=$('workspace');w.replaceChildren();model.workspaces.forEach(x=>{const o=el('option',x.name);o.value=x.id;w.append(o);});w.value=workspace;render();}
+async function mutate(op,p){await call('irmsMutate',op,p);await refresh();status('Saved successfully.');}
+
+
+function studioGridHeaders(head,columns,editable,label){
+ const doc=head.ownerDocument,make=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+ const top=make('tr'),bottom=make('tr'),grouped=columns.some(c=>c.group);
+ for(let i=0;i<columns.length;){
+  const c=columns[i];
+  if(grouped&&c.group){let j=i+1;while(j<columns.length&&columns[j].group===c.group)j++;const h=make('th',c.group);h.colSpan=j-i;h.scope='colgroup';top.append(h);for(let k=i;k<j;k++){const th=make('th',label(columns[k]));th.scope='col';bottom.append(th);}i=j;}
+  else{const h=make('th',label(c));h.scope='col';if(grouped)h.rowSpan=2;top.append(h);i++;}
+ }
+ if(editable){const h=make('th','Action');if(grouped)h.rowSpan=2;top.append(h);}head.append(top);if(grouped)head.append(bottom);
+}
+
+function studioEntry(parent,defs,initial,editable){
+ const doc=parent.ownerDocument,make=(tag,t)=>{const e=doc.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
+ function label(f){return (f.serial?'('+f.serial+') ':'')+f.label+(f.required?' *':'');}
+ function value(f,values){const a=values[f.formula.left],b=values[f.formula.right];if(!Number.isFinite(a)||!Number.isFinite(b))return null;const op=f.formula.op,v=op==='add'?a+b:op==='subtract'?a-b:op==='multiply'?a*b:b===0?null:op==='percent'?a/b*100:a/b;return Number.isFinite(v)?v:null;}
+ function controls(host,fs,data,inTable){
+  const items=[];let lastSection=null;
+  fs.forEach(f=>{
+   if(!inTable&&f.section&&f.section!==lastSection)host.append(make('h3',f.section));lastSection=f.section||null;
+   const wrap=make(inTable?'td':'div');host.append(wrap);
+   if(f.type==='grid'){
+    wrap.append(make('h3',label(f)));const scroll=make('div');scroll.style.overflowX='auto';const table=make('table'),thead=make('thead'),tr=make('tr');studioGridHeaders(thead,f.columns,editable,label);table.append(thead);const tbody=make('tbody');table.append(tbody);scroll.append(table);wrap.append(scroll);
+    const rows=[],addButton=make('button','Add row');addButton.type='button';
+    const update=()=>{addButton.disabled=rows.length>=f.maxRows;};
+    function addRow(data){if(rows.length>=f.maxRows)return;const tr=make('tr');tbody.append(tr);const row=controls(tr,f.columns,data||{},true);const item={tr,row};rows.push(item);if(editable){const td=make('td'),remove=make('button','Remove');remove.type='button';remove.onclick=()=>{tr.remove();rows.splice(rows.indexOf(item),1);update();};td.append(remove);tr.append(td);}update();}
+    (Array.isArray(data[f.key])?data[f.key]:[]).forEach(addRow);if(editable){addButton.onclick=()=>addRow({});wrap.append(addButton);}items.push({f,read:()=>rows.map(r=>r.row.read())});return;
+   }
+   const i=make(f.type==='select'?'select':'input');i.setAttribute('aria-label',label(f));
+   if(f.type==='select'){const blank=make('option','Select…');blank.value='';i.append(blank);(f.options||[]).forEach(v=>{const o=make('option',v);o.value=v;i.append(o);});}
+   else{i.type=f.type==='date'?'date':['number','formula'].includes(f.type)?'number':'text';if(['number','formula'].includes(f.type)){i.step='any';if(f.min!==undefined)i.min=f.min;if(f.max!==undefined)i.max=f.max;}else if(f.type==='text')i.maxLength=2000;}
+   i.value=data[f.key]??'';i.disabled=!editable||f.type==='formula';if(f.type==='formula')i.title='Calculated automatically by the server';
+   if(!inTable){const l=make('label',label(f));i.id='field-'+Math.random().toString(36).slice(2);l.htmlFor=i.id;wrap.append(l);}
+   wrap.append(i);items.push({f,i,read:()=>i.value===''?null:['number','formula'].includes(f.type)?Number(i.value):i.value});
+  });
+  function read(){const vals={};for(const item of items){const f=item.f;if(f.type==='formula'){vals[f.key]=value(f,vals);item.i.value=vals[f.key]??'';}else vals[f.key]=item.read();}return vals;}
+  host.addEventListener('input',()=>read());host.addEventListener('change',()=>read());read();return {read};
+ }
+ return controls(parent,defs,initial||{},false);
+}
+
+function studioPrint(parent,defs,read,title,subtitle,prefs={layout:'A4 portrait',font:10,margin:12,signature:true}){
+ const doc=parent.ownerDocument,bar=doc.createElement('div');bar.className='studio-no-print';const label=doc.createElement('label');label.textContent='Print layout';const layout=doc.createElement('select');[['A4 portrait','A4 portrait'],['A4 landscape','A4 landscape'],['A3 landscape','A3 landscape']].forEach(([v,t])=>{const o=doc.createElement('option');o.value=v;o.textContent=t;layout.append(o);});layout.value=prefs.layout||'A4 portrait';const b=doc.createElement('button');b.type='button';b.textContent='Print report';bar.append(label,layout,b);parent.append(bar);
+ b.onclick=()=>{
+  const values=read(),root=doc.createElement('article');root.id='studio-print-sheet';
+  const add=(host,tag,text)=>{const n=doc.createElement(tag);n.textContent=text;host.append(n);return n;};
+  add(root,'h1',title);add(root,'p',subtitle);let section=null;
+  const label=f=>(f.serial?'('+f.serial+') ':'')+f.label;
+  for(const f of defs){
+   if(f.section&&f.section!==section)add(root,'h2',f.section);section=f.section||null;
+   if(f.type==='grid'){add(root,'h3',label(f));const t=doc.createElement('table'),head=doc.createElement('thead'),tr=doc.createElement('tr');studioGridHeaders(head,f.columns,false,label);t.append(head);const body=doc.createElement('tbody');const rows=Array.isArray(values[f.key])?values[f.key]:[];for(const row of rows.length?rows:[{}]){const line=doc.createElement('tr');f.columns.forEach(col=>add(line,'td',String(row[col.key]??'')));body.append(line);}t.append(body);root.append(t);}
+   else {const row=doc.createElement('div');row.className='studio-print-row';add(row,'strong',label(f));add(row,'span',String(values[f.key]??''));root.append(row);}
+  }
+  if(prefs.signature!==false){add(root,'p','Signature: __________________________');add(root,'p','Designation: ________________________');}
+  const style=doc.createElement('style');style.textContent='@page{size:'+layout.value+';margin:'+([8,10,12,15,20].includes(prefs.margin)?prefs.margin:12)+'mm}#studio-print-sheet{display:none}@media print{body.studio-printing>*:not(#studio-print-sheet){display:none!important}body.studio-printing #studio-print-sheet{display:block!important;color:#000;background:#fff;font:'+([9,10,11,12].includes(prefs.font)?prefs.font:10)+'pt Arial,sans-serif;width:100%;margin:0}#studio-print-sheet h1{font-size:17pt}#studio-print-sheet h2{font-size:13pt;break-after:avoid}#studio-print-sheet h3{font-size:11pt;break-after:avoid}#studio-print-sheet table{width:100%;border-collapse:collapse;table-layout:auto}#studio-print-sheet th,#studio-print-sheet td{border:1px solid #333;padding:5px;overflow-wrap:anywhere}#studio-print-sheet thead{display:table-header-group}#studio-print-sheet tr{break-inside:avoid}.studio-print-row{display:grid;grid-template-columns:45% 55%;border-bottom:1px solid #aaa;padding:5px;break-inside:avoid}}';
+  const cleanup=()=>{root.remove();style.remove();doc.body.classList.remove('studio-printing');};doc.head.append(style);doc.body.append(root);doc.body.classList.add('studio-printing');try{window.print();}finally{cleanup();}
+ };
+}
+
+function studioDisplay(v){if(Array.isArray(v))return v.length+' row(s) — open individual return';return v;}
+
+function render(){const c=$('content');c.replaceChildren();const modules=['Overview','Workspaces','Offices','Report library','Central Data Bank','Replication Centre','Blueprint Manager','Access Links','Assignments','Reporting calendar','My returns','Compilation','Print & export','Users','Audit',...(model.master?['System health']:[])];$('nav').replaceChildren();modules.forEach(x=>{const b=btn(x,()=>{page=x;render();});b.setAttribute('aria-selected',String(page===x));$('nav').append(b);});
+if(page==='Overview'){const s=block('Workspace overview'),g=el('div',undefined,'grid');[['Workspaces',model.workspaces.length],['Offices',current('offices').length],['Templates',current('templates').length],['Assignments',current('assignments').length],['Submitted returns',current('returns').filter(r=>r.status==='submitted').length]].forEach(([k,v])=>g.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));s.append(g);return;}
+if(page==='Workspaces'){const s=block('Organisations');table(s,['Name'],model.workspaces.map(w=>[w.name]));if(model.master){const n=field(s,'New organisation name');action(s,'Create workspace',()=>mutate('workspace',{name:n.value}));}return;}
+if(page==='System health'){
+ const s=block('Backup, Recovery & System Health');
+ if(!model.master){s.append(el('p','Master administrator access required.'));return;}
+ s.append(el('p','Owner-only operations. Backups are private configuration and data snapshots. Recovery creates an isolated verified spreadsheet and never replaces the active database.','sub'));
+ const diagnostics=el('div');s.append(diagnostics);
+ action(s,'Run integrity and health scan',async()=>{
+  const r=await call('irmsHealthReport');diagnostics.replaceChildren(el('h3','Health: '+r.status.toUpperCase()),el('p','Checked '+new Date(r.checked).toLocaleString()+' · Scan time '+r.elapsedMs+' ms'));
+  const cards=el('div',undefined,'grid');[['Records scanned',Object.values(r.counts).reduce((a,b)=>a+b,0)],['Integrity errors',r.issueCount],['Warnings',r.warningCount]].forEach(([k,v])=>cards.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));diagnostics.append(cards);
+  table(diagnostics,['Storage table','Record count'],Object.entries(r.counts));if(r.issues.length)table(diagnostics,['Integrity issues (first 100)'],r.issues.map(x=>[x]));if(r.warnings.length)table(diagnostics,['Warnings (first 100)'],r.warnings.map(x=>[x]));status('Health scan completed.');
+ });
+ const b=block('Private backup management'),out=el('div');let preview=null;
+ b.append(el('p','Manual backups and optional daily backups around 02:00 IST. Google Apps Script controls the exact execution time. No automatic deletion of backups.','sub'));
+ async function populate(){
+  const r=await call('irmsBackupList');out.replaceChildren();preview=null;
+  out.append(el('h3','Daily backup: '+(r.enabled?'Enabled':'Disabled')),el('p','Installed scheduler triggers: '+r.triggerCount+' · '+r.total+' backup files'));
+  if(r.last)out.append(el('p','Last attempt: '+r.last.status+' · '+new Date(r.last.at).toLocaleString()+(r.last.message?' · '+r.last.message:'')));
+  else out.append(el('p','No backup attempt recorded.'));
+  const rows=r.items.map(x=>[x.name,new Date(x.created).toLocaleString(),(x.size/1024).toFixed(1)+' KB',btn('Verify / preview recovery',async()=>{
+    preview=null;recovery.replaceChildren();const v=await call('irmsPreviewRecovery',x.id);preview={id:x.id,fingerprint:v.fingerprint};recovery.append(el('h3','Verified backup — '+new Date(v.created).toLocaleString()));table(recovery,['Storage table','Records to recover'],Object.entries(v.counts));
+    recovery.append(el('p','This action creates a private recovery spreadsheet. Your live database will not be switched or overwritten.','sub'));
+    action(recovery,'Create isolated recovery copy',async()=>{if(!preview||preview.id!==x.id)throw Error('Preview again');if(!confirm('Create a private verified recovery copy? This does not restore into the live system.'))return;const z=await call('irmsRecoverCopy',preview.id,preview.fingerprint);recovery.replaceChildren(el('h3','Verified recovery copy created'),el('p',z.name));const link=el('a','Open private recovery spreadsheet');link.href=z.url;link.target='_blank';link.rel='noopener noreferrer';recovery.append(link);status('Recovery copy verified. Active database unchanged.');});
+   })]);
+  table(out,['Backup name','Created','Size','Recovery'],rows);
+ }
+ action(b,'Create backup now',async()=>{const r=await call('irmsCreateBackup');status('Backup verified: '+r.records+' records.');await populate();});
+ b.append(add(el('div',undefined,'actions'),btn('Enable daily backup',async()=>{if(!confirm('Enable daily private backups around 02:00 IST?'))return;await call('irmsSetBackupSchedule',true);await populate();status('Daily backup schedule enabled.');}),btn('Disable daily backup',async()=>{if(!confirm('Disable daily backups? Existing files will remain.'))return;await call('irmsSetBackupSchedule',false);await populate();status('Daily backup schedule disabled.');})));
+ action(b,'Refresh backup history',populate);b.append(out);const recovery=el('div');b.append(recovery);return;
+}
+if(!workspace){block('Select or create a workspace');return;}
+const admin=model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===workspace&&r.role==='orgAdmin');
+if(page==='Offices'){const s=block('Office hierarchy');table(s,['Office','Parent office'],current('offices').map(o=>[o.name,o.parent?name('offices',o.parent):'Top level']));if(admin){const n=field(s,'Office name'),parent=select(s,'Parent office',[{id:'',name:'Top level'},...opts(current('offices'))]);action(s,'Add office',()=>mutate('office',{workspace,name:n.value,parent:parent.value}));}}
+if(page==='Report library'){
+ const s=block('Advanced Report Studio');table(s,['Report','Version','Fields'],current('templates').map(t=>[t.name,t.version,t.fields.map(f=>f.label).join(', ')]));
+ if(admin){
+ const version=select(s,'Create a new report or publish a new version',[{id:'',name:'New template'},...current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))]),n=field(s,'Report name'),rows=el('div');s.append(rows);
+ const editor=(host,nested=false)=>{
+  const inputs=[];
+  function addField(initial){
+   const r=el('div',undefined,'tile'),key=field(r,'Unique field identifier (e.g. sanctioned)'),label=field(r,'Official column heading'),serial=field(r,'Official column number (optional)'),section=field(r,'Section / heading (optional)'),group=nested?field(r,'Merged column group heading (optional)'):null,type=select(r,'Field type',enums(['number','text','date','select','formula',...(nested?[]:['grid'])])),required=select(r,'Required',enums(['yes','no'])),settings=el('div');r.append(settings);
+   key.value=initial?.key||'';label.value=initial?.label||'';serial.value=initial?.serial||'';section.value=initial?.section||'';if(group)group.value=initial?.group||'';type.value=initial?.type||'number';required.value=initial?.required===false?'no':'yes';
+   let readSettings=()=>({});
+   function configure(v){settings.replaceChildren();readSettings=()=>({});
+    if(type.value==='number'){const rule=select(settings,'Across periods',enums(['sum','latest','none'])),min=field(settings,'Minimum (optional)','number'),max=field(settings,'Maximum (optional)','number');min.step=max.step='any';rule.value=v?.periodRule||'sum';min.value=v?.min??'';max.value=v?.max??'';readSettings=()=>({periodRule:rule.value,min:min.value===''?null:Number(min.value),max:max.value===''?null:Number(max.value)});}
+    if(type.value==='select'){const options=field(settings,'Dropdown options separated by |','text',(v?.options||[]).join(' | '));readSettings=()=>({options:options.value.split('|').map(x=>x.trim()).filter(Boolean)});}
+    if(type.value==='formula'){const op=select(settings,'Calculation',enums(['add','subtract','multiply','divide','percent'])),left=field(settings,'First preceding numeric field identifier'),right=field(settings,'Second preceding numeric field identifier');op.value=v?.formula?.op||'subtract';left.value=v?.formula?.left||'';right.value=v?.formula?.right||'';settings.append(el('p','Formula fields must refer to earlier numeric fields. Percent = first / second × 100.','sub'));readSettings=()=>({formula:{op:op.value,left:left.value.trim(),right:right.value.trim()}});}
+    if(type.value==='grid'){const limit=field(settings,'Maximum rows (1–50)','number',String(v?.maxRows||20)),cols=el('div');settings.append(el('h3','Editable grid columns'),cols);const sub=editor(cols,true);(v?.columns||[null]).forEach(sub.addField);action(settings,'Add grid column',()=>sub.addField());readSettings=()=>({columns:sub.read(),maxRows:Number(limit.value)});}
+    if(!nested&&['number','text','date','select'].includes(type.value)){
+     const base=readSettings,source=select(settings,'Default data source',[{id:'manual',name:'Manual entry'},{id:'bank',name:'Central Data Bank'},{id:'previous',name:'Previous submitted period'}]),bankKey=field(settings,'Data Bank key (only for Central Data Bank)');
+     source.value=v?.prefill||'manual';bankKey.value=v?.bankKey||'';const update=()=>{bankKey.disabled=source.value!=='bank';};source.onchange=update;update();
+     readSettings=()=>({...base(),prefill:source.value,bankKey:bankKey.value.trim()});
+    }
+   }
+   type.onchange=()=>configure(null);configure(initial);
+   const item={r,read:()=>({key:key.value.trim(),label:label.value,serial:serial.value.trim(),section:section.value.trim(),group:group?.value.trim()||'',type:type.value,required:required.value==='yes',periodRule:'none',...readSettings()})};
+   inputs.push(item);r.append(btn('Remove field',()=>{r.remove();inputs.splice(inputs.indexOf(item),1);}),btn('Move up',()=>{const i=inputs.indexOf(item);if(i>0){host.insertBefore(r,inputs[i-1].r);[inputs[i-1],inputs[i]]=[inputs[i],inputs[i-1]];}}));host.append(r);
+  }
+  return {addField,read:()=>inputs.map(x=>x.read())};
+ };
+ let e=editor(rows);e.addField();
+ version.onchange=()=>{const t=model.templates.find(t=>t.id===version.value);rows.replaceChildren();e=editor(rows);n.value=t?.name||'';(t?.fields||[null]).forEach(e.addField);};
+ action(s,'Add field or grid',()=>e.addField());
+ const preview=el('div');s.append(preview);action(s,'Preview report',async()=>{const fields=await call('irmsPreviewSchema',workspace,e.read());preview.replaceChildren(el('h3','Form preview'));const sample=studioEntry(preview,fields,{},true);studioPrint(preview,fields,sample.read,n.value||'Report preview','Sample preview — not a submitted return');});
+ action(s,'Publish template / version',()=>mutate(version.value?'version':'template',{workspace,source:version.value,name:n.value,fields:e.read()}));s.append(el('p','Published versions are immutable. Existing assignments retain their selected version.','sub'));
+ const d=block('Replicate an authorised template');const src=select(d,'Source template',model.templates.map(t=>({id:t.id,name:name('workspaces',t.workspace)+' — '+t.name}))),dest=field(d,'New report name');action(d,'Create independent copy',()=>mutate('replicate',{workspace,source:src.value,name:dest.value}));
+ }
+}
+if(page==='Central Data Bank'){
+ const s=block('Central Data Bank');
+ const within=(child,parent)=>{const seen=new Set();while(child&&!seen.has(child)){if(child===parent)return true;seen.add(child);child=model.offices.find(o=>o.id===child)?.parent||'';}return false;};
+ const eligible=current('offices').filter(o=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===workspace&&(r.role==='orgAdmin'||r.role==='officeAdmin'&&within(o.id,r.office))));
+ s.append(el('p','Maintain reusable office-specific figures and particulars. Each update creates a dated revision. Existing submitted reports remain unchanged. Map report fields to the data key in Report Studio.','sub'));
+ if(!eligible.length){s.append(el('p','No offices available to manage.'));return;}
+ const office=select(s,'Office',opts(eligible)),body=el('div'),key=field(s,'Data key (e.g. sanctioned_strength)'),label=field(s,'Description'),type=select(s,'Data type',enums(['number','text','date'])),effective=field(s,'Effective from','date'),val=field(s,'Value');
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));effective.value=parts.year+'-'+parts.month+'-'+parts.day;
+ const updateType=()=>{val.type=type.value==='number'?'number':type.value==='date'?'date':'text';val.step='any';};type.onchange=updateType;updateType();
+ async function populate(){const data=await call('irmsBankList',workspace,office.value);body.replaceChildren(el('h3','Current master data — '+data.asOf));
+ table(body,['Data key','Description','Value','Effective from','Revision','Action'],data.current.map(x=>[x.key,x.label,x.value,x.effective,x.version,btn('New revision',()=>{key.value=x.key;label.value=x.label;type.value=x.type;updateType();val.value=x.value;key.focus();})]));
+ body.append(el('h3','Revision history'),el('p','Showing up to 200 most recent of '+data.total+' entries.','sub'));
+ table(body,['Data key','Value','Effective from','Revision','Recorded by','Recorded at'],data.history.map(x=>[x.key,x.value,x.effective,x.version,x.actor,x.created]));
+ }
+ office.onchange=()=>{body.replaceChildren();key.value=label.value=val.value='';};
+ action(s,'Save new revision',async()=>{if(val.value==='')throw Error('Enter a value');await call('irmsBankAdd',{workspace,office:office.value,key:key.value.trim(),label:label.value,type:type.value,effective:effective.value,value:type.value==='number'?Number(val.value):val.value});status('Master data revision saved.');await populate();});
+ action(s,'Load / refresh office data',populate);s.append(body);return;
+}
+
+if(page==='Access Links'){
+ const s=block('Central Access Link Manager');
+ const within=(child,parent)=>{const seen=new Set();while(child&&!seen.has(child)){if(child===parent)return true;seen.add(child);child=model.offices.find(o=>o.id===child)?.parent||'';}return false;};
+ const manages=o=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===o.workspace&&(r.role==='orgAdmin'||r.role==='officeAdmin'&&within(o.office,r.office)));
+ // The backend validates the exact office subtree. Limit the UI to assignments already visible.
+ const eligible=model.assignments.filter(a=>a.workspace===workspace&&manages(a));
+ s.append(el('p','Identity-bound links open one assigned report and one reporting period. Recipients must use their authorised Google Workspace email. Links do not grant access to the master dashboard.','sub'));
+ const assigned=select(s,'Office / report assignment',eligible.map(a=>({id:a.id,name:name('offices',a.office)+' / '+name('templates',a.template)+' / '+a.frequency})));
+ const period=field(s,'Reporting period'),recipient=field(s,'Recipient institutional email','email'),permission=select(s,'Permission',[{id:'view',name:'View and print only'},{id:'draft',name:'View and save draft'},{id:'submit',name:'View, edit and submit'}]),days=field(s,'Validity in days (1–90)','number','30');days.min='1';days.max='90';
+ const update=()=>{const a=eligible.find(x=>x.id===assigned.value);period.value=a?model.periods[a.frequency]:'';};assigned.onchange=update;update();
+ const issued=el('div');s.append(issued);
+ if(eligible.length)action(s,'Generate scoped access link',async()=>{if(!confirm('Create this access grant for '+recipient.value+'?'))return;const x=await call('irmsCreateAccessLink',{assignment:assigned.value,period:period.value,recipient:recipient.value,permission:permission.value,days:Number(days.value)});issued.replaceChildren(el('p','Link created. Share only with the intended recipient.'));showUrl(issued,x.url);status('Access link created.');await populate();});
+ else s.append(el('p','No manageable report assignments.','sub'));
+ function showUrl(parent,url){if(!url){parent.append(el('p','Deployment URL unavailable. Deploy the authorised web app first.'));return;}const input=el('input');input.readOnly=true;input.value=url;input.setAttribute('aria-label','Access URL');parent.append(input,btn('Copy URL',async()=>{try{await navigator.clipboard.writeText(url);status('URL copied.');}catch(e){input.focus();input.select();status('Select and copy the URL manually.');}}));}
+ const l=block('Manage issued links'),body=el('div');l.append(body);
+ async function populate(){
+  const data=await call('irmsAccessLinks',workspace);body.replaceChildren();
+  table(body,['Office / report','Period','Recipient','Permission','State / expiry','Actions'],data.links.map(x=>{
+   const controls=el('div');
+   controls.append(btn('Show URL',()=>{issued.replaceChildren();showUrl(issued,x.url);issued.scrollIntoView({block:'nearest'});}));
+   const change=(op,d)=>async()=>{if(!confirm(op+' this access link?'))return;await call('irmsManageAccessLink',x.id,op,d);await populate();status('Access link updated.');};
+   if(x.state==='active')controls.append(btn('Pause',change('pause')));
+   if(x.state==='paused')controls.append(btn('Reactivate',change('resume')));
+   if(['active','paused'].includes(x.state))controls.append(btn('Renew',async()=>{const v=prompt('New validity in days (1–90)','30');if(v===null)return;await change('renew',Number(v))();}));
+   if(x.state!=='revoked')controls.append(btn('Revoke',change('revoke')));
+   return [x.office+' / '+x.report,x.period,x.recipient,x.permission,x.state+' / '+new Date(x.expires).toLocaleString(),controls];
+  }));
+  body.append(el('h3','Recent access history'));table(body,['Date/time','Actor','Action','Link ID'],data.history.map(h=>[h.at,h.actor,h.op,h.target]));
+ }
+ action(l,'Refresh access links and history',populate);return;
+}
+if(page==='Blueprint Manager'){
+ const s=block('Organisation & Office Blueprint Manager');
+ const allowed=w=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===w&&r.role==='orgAdmin');
+ if(!admin){s.append(el('p','Organisation administrator access required.'));return;}
+ s.append(el('p','Save an immutable snapshot of the selected hierarchy, assigned report definitions and schedules. No submissions, employees or permissions are included.','sub'));
+ const title=field(s,'Blueprint name'),root=select(s,'Scope',[{id:'',name:'Entire organisation'},...opts(current('offices'))]);
+ action(s,'Save reusable blueprint',async()=>{await call('irmsBlueprintCreate',{workspace,name:title.value,root:root.value});await refresh();status('Blueprint saved. Open the library to deploy it.');});
+ const library=block('Blueprint library & deployment'),body=el('div');library.append(body);
+ const populate=async()=>{
+  const data=await call('irmsBlueprintList');body.replaceChildren();
+  table(body,['Name','Source organisation','Type','Offices','Reports','Assignments'],data.blueprints.map(b=>[b.name,name('workspaces',b.workspace),b.kind,b.offices,b.templates,b.assignments]));
+  if(data.blueprints.length){
+   const b=select(body,'Select blueprint',data.blueprints.map(b=>({id:b.id,name:name('workspaces',b.workspace)+' / '+b.name})));
+   const mode=select(body,'Deployment type',[...(model.master?[{id:'new',name:'Create new organisation'}]:[]),{id:'existing',name:'Add office tree to existing organisation'}]);
+   const dest=select(body,'Destination organisation',opts(model.workspaces.filter(w=>allowed(w.id))));
+   const parent=select(body,'Destination parent office',[{id:'',name:'Top level'}]);
+   const targetName=field(body,'New organisation or root office name');
+   const start=select(body,'Reporting start',[{id:'current',name:'Current period (recommended)'},{id:'retain',name:'Original reporting periods'}]);
+   const previewOut=el('div');let preview=null;
+   const reset=()=>{preview=null;previewOut.replaceChildren();};
+   const update=()=>{parent.replaceChildren();[{id:'',name:'Top level'},...opts(model.offices.filter(o=>o.workspace===dest.value))].forEach(x=>{const opt=el('option',x.name);opt.value=x.id;parent.append(opt);});dest.disabled=mode.value==='new';parent.disabled=mode.value==='new';reset();};
+   dest.onchange=update;mode.onchange=update;b.onchange=reset;parent.onchange=reset;targetName.oninput=reset;start.onchange=reset;update();
+   const payload=()=>({blueprint:b.value,mode:mode.value,destination:dest.value,parent:parent.value,name:targetName.value,startMode:start.value});
+   action(body,'Preview blueprint deployment',async()=>{reset();const p=payload(),r=await call('irmsPreviewBlueprint',p);preview={p,fingerprint:r.fingerprint};
+    previewOut.append(el('h3','Deployment preview'),el('p',r.offices.length+' offices · '+r.templates.length+' report definitions · '+r.assignments+' assignments'));
+    const names=new Map(r.offices.map(o=>[o.id,o.name]));table(previewOut,['Office','Parent'],r.offices.map(o=>[o.name,o.parent?names.get(o.parent):'Destination root']));
+    table(previewOut,['Report','Version','Action'],r.templates.map(t=>[t.name,t.version,t.action]));
+    action(previewOut,'Deploy blueprint',async()=>{if(!preview||JSON.stringify(payload())!==JSON.stringify(preview.p))throw Error('Selection changed; preview again.');if(!confirm('Create the previewed configuration? No existing returns or permissions will be copied.'))return;const x=await call('irmsApplyBlueprint',preview.p,preview.fingerprint);await refresh();status('Blueprint deployed: '+x.offices+' offices, '+x.templates+' new templates, '+x.assignments+' assignments.');});
+   });body.append(previewOut);
+  }else body.append(el('p','No saved blueprints yet.'));
+  body.append(el('h3','Deployment history'));
+  table(body,['Name','Status','Created','Action'],data.jobs.map(j=>[j.name,j.status,j.created,j.status==='completed'?'—':btn('Resume',async()=>{if(!confirm('Resume the interrupted deployment?'))return;await call('irmsResumeBlueprint',j.id);await refresh();status('Deployment completed.');})]));
+ };
+ action(library,'Open / refresh blueprint library',populate);
+ return;
+}
+if(page==='Replication Centre'){
+ const s=block('Universal Replication Centre');
+ const permitted=w=>model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===w&&r.role==='orgAdmin');
+ if(!admin){s.append(el('p','Organisation administrator access is required.'));return;}
+ const offices=model.offices.filter(o=>permitted(o.workspace));
+ const labelOffice=o=>name('workspaces',o.workspace)+' / '+o.name;
+ const src=select(s,'Source office',offices.map(o=>({id:o.id,name:labelOffice(o)})));
+ const reports=el('div',undefined,'grid'),destinations=el('div',undefined,'grid'),result=el('div');
+ const start=select(s,'Start reporting from',[{id:'current',name:'Current period (recommended)'},{id:'retain',name:'Retain original first period'}]);
+ s.append(el('p','Copies definitions, frequency and deadlines only. No existing returns, employee records or permissions will be copied. Same-workspace offices share the original template; cross-workspace copies are independent.','sub'));
+ const reportHead=el('h3','1. Select reports'),destHead=el('h3','2. Select destination offices');
+ const check=(parent,id,label)=>{const l=el('label',undefined,'tile'),i=el('input');i.type='checkbox';i.value=id;i.style.width='auto';i.style.marginRight='8px';l.append(i,document.createTextNode(label));parent.append(l);return i;};
+ const checked=parent=>Array.from(parent.querySelectorAll('input:checked')).map(x=>x.value);
+ let preview=null;
+ const reset=()=>{preview=null;result.replaceChildren();};
+ function all(parent,value){parent.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=value);reset();}
+ function populate(){reports.replaceChildren();destinations.replaceChildren();reset();
+ model.assignments.filter(a=>a.office===src.value).forEach(a=>{const t=model.templates.find(t=>t.id===a.template);if(t)check(reports,a.id,t.name+' · v'+t.version+' · '+a.frequency);});
+ offices.filter(o=>o.id!==src.value).forEach(o=>check(destinations,o.id,labelOffice(o)));
+ if(!reports.children.length)reports.append(el('p','No assigned reports in this source office.','sub'));
+ if(!destinations.children.length)destinations.append(el('p','Create another authorised office first.','sub'));}
+ src.onchange=populate;start.onchange=reset;reports.onchange=reset;destinations.onchange=reset;
+ s.append(reportHead,add(el('div',undefined,'actions'),btn('Select all reports',()=>all(reports,true)),btn('Clear reports',()=>all(reports,false))),reports,destHead,add(el('div',undefined,'actions'),btn('Select all destinations',()=>all(destinations,true)),btn('Clear destinations',()=>all(destinations,false))),destinations);
+ const payload=()=>({sourceOffice:src.value,sourceAssignments:checked(reports),destinations:checked(destinations),startMode:start.value});
+ action(s,'Preview replication',async()=>{reset();const p=payload(),r=await call('irmsPreviewReplication',p);preview={p,fingerprint:r.fingerprint};result.append(el('h3','3. Review replication plan'));const g=el('div',undefined,'grid');[['New assignments',r.summary.create],['Already assigned',r.summary.skip],['Conflicts',r.summary.conflict],['New templates',r.summary.templates]].forEach(([k,v])=>g.append(add(el('div',undefined,'tile'),el('div',k,'sub'),el('div',String(v),'num'))));result.append(g);table(result,['Destination','Report','Frequency','First period','Deadline','Action','Reason'],r.rows.map(x=>[name('workspaces',x.workspace)+' / '+x.office,x.report+' v'+x.sourceVersion,x.frequency,x.startPeriod,x.frequency==='once'?'Not set':x.dueDays+' days',x.status,x.reason]));
+ if(r.summary.conflict){result.append(el('p','Resolve conflicts in the Report library or change your selection before applying.'));return;}
+ if(!r.summary.create){result.append(el('p','Nothing new to create.'));return;}
+ action(result,'Apply '+r.summary.create+' new assignments',async()=>{if(!preview||JSON.stringify(payload())!==JSON.stringify(preview.p))throw Error('Selection changed. Preview again.');if(!confirm('Create the previewed report assignments? Existing data will not change.'))return;const x=await call('irmsApplyReplication',preview.p,preview.fingerprint);await refresh();status('Replication completed: '+x.assignmentsCreated+' assignments, '+x.templatesCreated+' new templates, '+x.skipped+' existing skipped.');});});
+ s.append(result);populate();return;
+}
+if(page==='Assignments'){const s=block('Report assignments');table(s,['Office','Report','Frequency','First period','Deadline after period end'],current('assignments').map(x=>[name('offices',x.office),name('templates',x.template)+' v'+(model.templates.find(t=>t.id===x.template)?.version||1),x.frequency,x.startPeriod||'Legacy',x.frequency==='once'?'Not set':(x.dueDays||5)+' days']));if(admin){const o=select(s,'Office',opts(current('offices'))),t=select(s,'Template',opts(current('templates'))),f=select(s,'Frequency',enums(['monthly','quarterly','halfyearly','annual','once']));const start=field(s,'First reporting period','text',model.periods[f.value]),due=field(s,'Due days after period end (1–90 calendar days)','number','5');due.min='1';due.max='90';f.onchange=()=>{start.value=model.periods[f.value];due.disabled=f.value==='once';};action(s,'Assign report',()=>mutate('assign',{workspace,office:o.value,template:t.value,frequency:f.value,startPeriod:start.value,dueDays:Number(due.value)}));}}
+if(page==='Reporting calendar'){const s=block('Recurring reporting calendar');s.append(el('p','Current and previous two periods per assignment. Calendar is calculated from assignment settings.','sub'));const result=el('div');s.append(result);action(s,'Refresh calendar',async()=>{const rows=await call('irmsCalendar',workspace);result.replaceChildren();table(result,['Office','Report','Period','Due date','Status'],rows.map(x=>[x.office,x.report,x.period,x.due||'Not set',x.status]));});}
+if(page==='My returns'){
+ const s=block('Data entry and submission'),a=select(s,'Assigned report',current('assignments').map(x=>({id:x.id,name:name('offices',x.office)+' — '+name('templates',x.template)+' ('+x.frequency+')'}))),p=field(s,'Reporting period'),entry=el('div');s.append(entry);
+ function choose(){const x=model.assignments.find(x=>x.id===a.value);p.value=x?model.periods[x.frequency]:'';entry.replaceChildren();}
+ a.onchange=choose;p.oninput=()=>entry.replaceChildren();choose();
+ action(s,'Open period',async()=>{
+  entry.replaceChildren();const x=model.assignments.find(x=>x.id===a.value);if(!x)throw Error('Choose assignment');
+  const period=p.value,t=model.templates.find(t=>t.id===x.template),old=model.returns.find(r=>r.assignment===x.id&&r.period===period),prefs=await call('irmsPrintSettings',workspace,x.template);
+  const within=(child,parent)=>{const seen=new Set();while(child&&!seen.has(child)){if(child===parent)return true;seen.add(child);child=model.offices.find(y=>y.id===child)?.parent||'';}return false;};
+  const writable=model.master||model.roles.some(r=>r.active&&r.email===model.email&&r.workspace===x.workspace&&(r.role==='orgAdmin'||r.role==='operator'&&r.office===x.office||r.role==='officeAdmin'&&within(x.office,r.office)));
+  const editable=writable&&old?.status!=='submitted',formHost=el('div'),sourceInfo=el('div'),controls=el('div',undefined,'actions');let form,refs={...(old?.sources||{})};
+  entry.append(el('h3',t.name+' — '+period),el('p',old?.status||'New draft'),sourceInfo,formHost,controls);
+  const showSources=(warnings=[])=>{sourceInfo.replaceChildren();const lines=t.fields.filter(f=>refs[f.key]).map(f=>{const ref=refs[f.key];return f.label+': '+(ref.kind==='bank'?'Data Bank revision '+ref.version+' (effective '+ref.effective+')':'Previous submitted period '+ref.period);});if(lines.length)sourceInfo.append(el('p','Imported sources (subject to validation on save): '+lines.join(' · '),'sub'));warnings.forEach(w=>sourceInfo.append(el('p',w,'sub')));};
+  const draw=values=>{formHost.replaceChildren();form=studioEntry(formHost,t.fields,values,editable);studioPrint(formHost,t.fields,form.read,t.name,name('offices',x.office)+' · '+period+' · '+(old?.status||'New draft'),prefs);};
+  draw(old?.values||{});showSources();if(!editable)return;
+  if(t.fields.some(f=>f.prefill))controls.append(btn('Fill blank fields from configured sources',async()=>{const imported=await call('irmsPrefillReturn',x.id,period),values=form.read();let count=0;for(const [k,v] of Object.entries(imported.values)){if(values[k]===null||values[k]===undefined||values[k]===''){values[k]=v;refs[k]=imported.sources[k];count++;}}draw(values);showSources(imported.warnings);status(count+' blank field(s) filled; review before saving.');}));
+  const send=submit=>mutate('return',{assignment:x.id,period,rev:old?.rev||0,values:form.read(),sources:refs,submit});
+  controls.append(btn('Save draft',()=>send(false)),btn('Submit and lock',()=>{if(confirm('Submit this return? It will be locked.'))return send(true);}));
+ });
+}
+if(page==='Print & export'){
+ const s=block('Print, Import & Export Centre');
+ s.append(el('p','Download native Excel workbooks for your authorised office scope, configure print defaults and import new report structures. No existing report data is overwritten.','sub'));
+ const o=select(s,'Office and subordinate units',opts(current('offices'))),t=select(s,'Report version',current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))),p=field(s,'Reporting period','text',model.periods.monthly),mode=select(s,'Return selection',[{id:'submitted',name:'Submitted values only (recommended)'},{id:'live',name:'Live values, including drafts'},{id:'rollup',name:'Monthly submitted returns → quarterly / half-yearly / annual totals'}]);
+ function saveFile(bytes,filename,mime){const u=URL.createObjectURL(new Blob([bytes],{type:mime})),a=el('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+ action(s,'Download consolidated Excel workbook',async()=>{
+  const r=mode.value==='rollup'?await call('irmsExportPeriodCompilation',workspace,o.value,t.value,p.value.trim()):await call('irmsExportCompilation',workspace,o.value,t.value,p.value.trim(),mode.value==='submitted');
+  const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));saveFile(bytes,r.filename,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('Workbook download initiated.');
+ });
+ s.append(el('p','Same-period workbooks include Summary, Office returns and grid detail sheets. Monthly roll-up exports include Summary and Office rollup sheets. Incomplete totals are blank. For roll-up enter a financial period such as 2026-FY-Q3.','sub'));
+ if(admin){
+  const q=block('Saved print defaults by report version'),pt=select(q,'Report version',current('templates').map(t=>({id:t.id,name:t.name+' — v'+t.version}))),layout=select(q,'Paper size / orientation',enums(['A4 portrait','A4 landscape','A3 landscape'])),font=select(q,'Text size (pt)',enums(['9','10','11','12'])),margin=select(q,'Page margin (mm)',enums(['8','10','12','15','20'])),signature=select(q,'Signature and designation lines',enums(['yes','no']));
+  let loaded='';pt.onchange=()=>{loaded='';};
+  action(q,'Load print settings',async()=>{const id=pt.value,r=await call('irmsPrintSettings',workspace,id);if(pt.value!==id)return;layout.value=r.layout;font.value=String(r.font);margin.value=String(r.margin);signature.value=r.signature?'yes':'no';loaded=id;status('Print defaults loaded.');});
+  action(q,'Save print defaults',async()=>{if(loaded!==pt.value)throw Error('Load the selected version before editing');await call('irmsSavePrintSettings',workspace,pt.value,{layout:layout.value,font:Number(font.value),margin:Number(margin.value),signature:signature.value==='yes'});status('Print defaults saved.');});
+  const i=block('Bulk report template import (Excel CSV UTF-8)');
+  i.append(el('p','Prepare the supplied column-definition sheet in Excel, then save as CSV UTF-8. Import creates new report templates only, not return data. The preview rejects conflicting names.','sub'));
+  const header=['report','key','label','type','required','period_rule','serial','section','group','options','min','max','formula_op','formula_left','formula_right','grid_parent','max_rows','prefill','bank_key'];
+  const sample=[header,['Establishment sample','sanction','Sanctioned strength','number','yes','latest','1','Staff position','','','0','','','','','','','bank','sanctioned_strength'],['Establishment sample','staff','Staff in position','number','yes','latest','2','Staff position','','','0','','','','','','','',''],['Establishment sample','vacancy','Vacancies','formula','yes','','3','Staff position','','','','','subtract','sanction','staff','','','',''],['Establishment sample','details','Staff details','grid','no','','4','Details','','','','','','','','','20','',''],['Establishment sample','category','Group','select','yes','','1','','Classification','A|B|C','','','','','','details','','',''],['Establishment sample','number','Strength','number','yes','latest','2','','Staff strength','','0','','','','','details','','','']];
+  action(i,'Download sample CSV for Excel',()=>saveFile('\uFEFF'+sample.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'IRMS-template-import.csv','text/csv;charset=utf-8'));
+  const file=field(i,'Choose CSV file','file');file.accept='.csv,text/csv';const textBox=el('textarea');textBox.rows=8;textBox.style.width='100%';textBox.setAttribute('aria-label','CSV template definitions');textBox.placeholder='Or paste CSV contents here';i.append(textBox);
+  const result=el('div');i.append(result);let preview=null;
+  const reset=()=>{preview=null;result.replaceChildren();};textBox.oninput=reset;
+  file.onchange=async()=>{reset();try{const f=file.files[0];if(!f)return;if(f.size>1000000)throw Error('File too large');textBox.value=await f.text();}catch(e){status(e.message,true);}};
+  action(i,'Preview and validate import',async()=>{reset();const csv=textBox.value,r=await call('irmsPreviewImport',workspace,csv);preview={csv,fingerprint:r.fingerprint};table(result,['Report','Top-level fields','Action'],r.reports.map(x=>[x.name,x.fields,x.status]));if(r.reports.some(x=>x.status==='conflict')){result.append(el('p','Rename conflicting reports and preview again.'));return;}action(result,'Create '+r.reports.length+' report templates',async()=>{if(!preview||preview.csv!==textBox.value)throw Error('CSV changed; preview again');if(!confirm('Create validated report definitions?'))return;const x=await call('irmsApplyImport',workspace,preview.csv,preview.fingerprint);await refresh();status(x.created+' report templates imported.');});});
+ }
+ return;
+}
+
+if(page==='Compilation'){const s=block('Live compilation'),o=select(s,'Office and subordinate units',opts(current('offices'))),t=select(s,'Template',opts(current('templates'))),p=field(s,'Exact reporting period','text',model.periods.monthly),result=el('div');s.append(result);action(s,'Compile',async()=>{const r=await call('irmsCompile',workspace,o.value,t.value,p.value),template=model.templates.find(x=>x.id===t.value);result.replaceChildren(el('h3',r.submitted+' / '+r.expected+' submitted'));table(result,['Office','Status',...template.fields.map(f=>f.label)],r.rows.map(x=>[x.office,x.status,...template.fields.map(f=>studioDisplay(x.values[f.key]))]));table(result,['Numeric field','Live total'],template.fields.filter(f=>['number','formula'].includes(f.type)).map(f=>[f.label,r.totals[f.key]]));});action(s,'Print view',()=>window.print());const q=block('Monthly to quarterly / half-yearly / annual compilation'),qo=select(q,'Office and subordinate units',opts(current('offices'))),qt=select(q,'Monthly source template',opts(current('templates'))),qp=select(q,'Target financial period',[{id:model.periods.quarterly,name:model.periods.quarterly},{id:model.periods.halfyearly,name:model.periods.halfyearly},{id:model.periods.annual,name:model.periods.annual}]),custom=field(q,'Override target period (optional)'),out=el('div');q.append(el('p','Submitted monthly returns only. Missing required monthly figures produce blank totals rather than false zeroes. Quarterly input assignments are excluded.','sub'),out);action(q,'Compile monthly returns',async()=>{const period=custom.value.trim()||qp.value,r=await call('irmsCompilePeriods',workspace,qo.value,qt.value,period),template=model.templates.find(t=>t.id===qt.value),fields=template.fields.filter(f=>['number','formula'].includes(f.type));out.replaceChildren(el('h3',period+' — '+r.submitted+' / '+r.expected+' monthly returns submitted'));table(out,['Office','Submitted','Missing periods',...fields.map(f=>f.label)],r.rows.map(x=>[x.office,x.submitted+'/'+x.expected,x.missing.join(', ')||'None',...fields.map(f=>x.values[f.key])]));table(out,['Field','Period rule','Consolidated value'],fields.map(f=>[f.label,f.type==='formula'?'Recalculated':f.periodRule,r.totals[f.key]]));});}
+if(page==='Users'){const s=block('Delegated access');table(s,['Email','Role','Office','Active','Action'],current('roles').map(r=>[r.email,r.role,name('offices',r.office),r.active?'Yes':'No',admin&&r.active&&(model.master||r.role!=='orgAdmin')?btn('Revoke',()=>{if(confirm('Revoke this role?'))return mutate('revoke',{id:r.id});}):'—']));if(admin){const e=field(s,'Verified institutional email','email'),role=select(s,'Role',enums([...(model.master?['orgAdmin']:[]),'officeAdmin','operator','viewer'])),o=select(s,'Office (not used for organisation admin)',opts(current('offices')));action(s,'Assign user',()=>mutate('role',{workspace,email:e.value,role:role.value,office:o.value}));}}
+if(page==='Audit'){const s=block('Recent audit events');table(s,['Time','Actor','Operation','Record'],model.audit.map(r=>[r.at,r.actor,r.op,r.target]));}
+}
+$('workspace').onchange=e=>{workspace=e.target.value;render();};refresh().then(()=>status('Ready.')).catch(e=>status(e.message,true));
+</script></body></html>
