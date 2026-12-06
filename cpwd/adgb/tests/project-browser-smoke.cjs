@@ -280,10 +280,12 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
 
  // V70: verified vs retained snapshots must not be confused with fresh exports.
  const verification=await h.page.evaluate(()=>{
-  const saved={connected:state.connected,verified:adgbV70SnapshotVerified_,view:adgbInsightsView,register:adgbRegisterData};
+  const saved={connected:state.connected,verified:adgbV70SnapshotVerified_,scope:adgbV75SnapshotScope_,feature:adgbFeatureEffective_,view:adgbInsightsView,register:adgbRegisterData};
   try{
-   state.connected=true;adgbV70SnapshotVerified_=true;
+   state.connected=true;adgbV70SnapshotVerified_=true;adgbV75SnapshotScope_=adgbV40Scope_();adgbFeatureEffective_={reportsPrint:true};
    const verified=adgbV70ExportReady_();
+   adgbV75SnapshotScope_='different-test-session';const scopeBlocked=!adgbV70ExportReady_();adgbV75SnapshotScope_=adgbV40Scope_();
+   adgbFeatureEffective_={reportsPrint:false};const policyBlocked=!adgbV70ExportReady_();adgbFeatureEffective_={reportsPrint:true};
    adgbV70SnapshotVerified_=false;const retainedBlocked=!adgbV70ExportReady_();
    adgbInsightsView='actions';adgbRegisterData=()=>[];
    adgbRenderActions_();
@@ -292,11 +294,23 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
    state.connected=false;adgbRenderActions_();
    const unknown=[...document.querySelectorAll('#adgbActionSummary strong')].every(el=>el.textContent==='—')&&document.getElementById('adgbActionOfficeBreakdown').children.length===0;
    const offlineMessage=document.getElementById('adgbActionRows').textContent.includes('not been verified');
-   return {verified,retainedBlocked,retainedWarning,controlsHidden,unknown,offlineMessage};
-  }finally{state.connected=saved.connected;adgbV70SnapshotVerified_=saved.verified;adgbInsightsView=saved.view;adgbRegisterData=saved.register;adgbRefreshInsights();}
+   return {verified,scopeBlocked,policyBlocked,retainedBlocked,retainedWarning,controlsHidden,unknown,offlineMessage};
+  }finally{state.connected=saved.connected;adgbV70SnapshotVerified_=saved.verified;adgbV75SnapshotScope_=saved.scope;adgbFeatureEffective_=saved.feature;adgbInsightsView=saved.view;adgbRegisterData=saved.register;adgbRefreshInsights();}
  });
- assert.deepEqual(verification,{verified:true,retainedBlocked:true,retainedWarning:true,controlsHidden:true,unknown:true,offlineMessage:true});
+ assert.deepEqual(verification,{verified:true,scopeBlocked:true,policyBlocked:true,retainedBlocked:true,retainedWarning:true,controlsHidden:true,unknown:true,offlineMessage:true});
  console.log('V70 verified export gate and unverified display checks passed.');
+
+ const management=await h.page.evaluate(()=>{
+  const control=document.querySelector('[data-adgb-control-entry]'),advanced=document.getElementById('adgbAdvancedNav'),more=document.getElementById('adgbMoreTools');
+  const previous=more.getAttribute('aria-expanded')==='true';
+  try{
+   adgbSetMoreTools_(false);adgbAdminNavRefresh_();
+   return {settingsOutside:!advanced.contains(control),remainsCollapsed:advanced.hidden&&more.getAttribute('aria-expanded')==='false',officeLink:!!document.querySelector('#adgbV72ManagementLinks a[href="./office-directory.html"]'),projectLink:!!document.querySelector('#adgbV72ManagementLinks a[href="./information-projects.html"]'),changedOnly:!!document.getElementById('adgbControlChangedOnly'),uniqueSettings:document.querySelectorAll('[data-adgb-control-entry]').length===1};
+  }finally{adgbSetMoreTools_(previous);}
+ });
+ assert.deepEqual(management,{settingsOutside:true,remainsCollapsed:true,officeLink:true,projectLink:true,changedOnly:true,uniqueSettings:true});
+ console.log('V71–V75 settings navigation, office/project shortcuts, session export guards and controls checked.');
+
 
 
 
