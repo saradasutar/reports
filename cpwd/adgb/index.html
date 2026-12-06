@@ -7164,6 +7164,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
   <div class="adgb-insights-toolbar"><button type="button" id="adgbHealthRefresh">↻ Check live status</button><span id="adgbHealthMessage" role="status" aria-live="polite">Choose Check live status to load a secure snapshot.</span></div>
 
   <div id="adgbHealthSummary" class="adgb-health-cards"></div>
+  <details class="adgb-health-more"><summary>Operational recovery checklist</summary><p>Before retrying an uncertain submission, refresh and check its recorded status. Do not create another return until the existing record is checked.</p><p>Confirm the latest private spreadsheet backup in Reporting operations → Backup &amp; health. Uploaded attachments and script configuration require separate protection. Never restore over live data without owner approval and a verified recovery copy.</p><p><a href="./information-projects.html">Reporting operations and backup controls</a> · <a href="./reporting-guide-v20.html">Operational user guide</a></p></details>
 
   <h3 class="adgb-health-heading">Office-wise submission progress</h3>
 
@@ -7197,7 +7198,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     <section id="adgbActionPanel" class="adgb-insights-panel" hidden aria-labelledby="adgbActionTitle">
 
-      <div class="adgb-insights-heading"><div><h2 id="adgbActionTitle">⚑ Action Required</h2><p>Current reporting cycle · all five offices · deadlines only where configured</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
+      <div class="adgb-insights-heading"><div><h2 id="adgbActionTitle">⚑ Action Required</h2><p>Current reporting cycle · authorised offices · deadlines only where configured</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
 
       <div id="adgbActionSummary" class="adgb-analytics-summary"></div>
 
@@ -7417,7 +7418,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 75.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 77.0.0</span></span>
 
   </footer>
 
@@ -9370,7 +9371,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 75.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 77.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -10541,14 +10542,23 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
+    let adgbV77HealthRequest_=0;
+    function adgbV77ResetHealth_(){
+      adgbV77HealthRequest_++;
+      for(const id of ["adgbHealthSummary","adgbHealthOffices","adgbHealthChecks"]){const el=document.getElementById(id);if(el)el.replaceChildren();}
+      const note=document.getElementById("adgbHealthMessage");if(note)note.textContent="Choose Check live status to load a secure snapshot.";
+      const button=document.getElementById("adgbHealthRefresh");if(button)button.disabled=false;
+    }
     async function adgbHealthLoad_(){
 
       const node=document.getElementById('adgbHealthMessage'),button=document.getElementById('adgbHealthRefresh');
 
       const token=String(window.ADGB_AUTH?.token||'');
 
-      if(!token||!isRecognizedAsAdmin()){if(node)node.textContent='Administrator sign-in required.';return;}
-
+      if(!token||!isRecognizedAsAdmin()){adgbV77ResetHealth_();if(node)node.textContent='Administrator sign-in required.';return;}
+      const request=++adgbV77HealthRequest_;
+      const current=()=>request===adgbV77HealthRequest_&&token===String(window.ADGB_AUTH?.token||'')&&isRecognizedAsAdmin();
+      for(const id of ['adgbHealthSummary','adgbHealthOffices','adgbHealthChecks'])document.getElementById(id)?.replaceChildren();
       if(button)button.disabled=true;
 
       if(node)node.textContent='Reading live backend status…';
@@ -10557,19 +10567,20 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         const data=await postToBackend({action:'adminHealthMonitor',sessionToken:token});
 
-        if(token!==String(window.ADGB_AUTH?.token||''))return;
+        if(!current())return;
 
         if(!data?.ok)throw Error(data?.message||'Health endpoint unavailable');
 
         adgbHealthRender_(data);
 
-      }catch(err){if(node)node.textContent='Unable to load health information: '+String(err.message||err)+'. Confirm Apps Script backend V17.7.92 is deployed.';}
+      }catch(err){if(current()&&node)node.textContent='Unable to load health information: '+String(err.message||err)+'. Check administrator access and deployed backend.';}
 
-      finally{if(button)button.disabled=false;}
+      finally{if(current()&&button)button.disabled=false;}
 
     }
 
     document.getElementById('adgbHealthRefresh')?.addEventListener('click',adgbHealthLoad_);
+    window.addEventListener('adgb-auth-changed',adgbV77ResetHealth_);
 
     function adgbHealthAccess_(){
 
