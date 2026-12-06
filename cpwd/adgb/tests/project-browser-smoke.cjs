@@ -311,6 +311,21 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert.deepEqual(management,{settingsOutside:true,remainsCollapsed:true,officeLink:true,projectLink:true,changedOnly:true,uniqueSettings:true});
  console.log('V71–V75 settings navigation, office/project shortcuts, session export guards and controls checked.');
 
+ const health=await h.page.evaluate(()=>{
+   const ids=['adgbHealthSummary','adgbHealthOffices','adgbHealthChecks','adgbHealthMessage'];
+   const nodes=ids.map(id=>document.getElementById(id)),old=nodes.map(el=>el.innerHTML);
+   const button=document.getElementById('adgbHealthRefresh'),disabled=button.disabled;
+   try{
+     nodes.forEach(el=>el.textContent='Synthetic previous session information');
+     button.disabled=true;const previous=adgbV77HealthRequest_;
+     adgbV77ResetHealth_();
+     return {cleared:nodes.slice(0,3).every(el=>!el.textContent),invalidated:adgbV77HealthRequest_===previous+1,ready:!button.disabled,placeholder:nodes[3].textContent.includes('Check live status'),recovery:!!document.querySelector('#adgbHealthPanel a[href="./reporting-guide-v20.html"]')};
+   }finally{nodes.forEach((el,i)=>el.innerHTML=old[i]);button.disabled=disabled;}
+ });
+ assert.deepEqual(health,{cleared:true,invalidated:true,ready:true,placeholder:true,recovery:true});
+ console.log('V77 health snapshot reset and recovery navigation checks passed.');
+
+
 
 
 
