@@ -282,6 +282,38 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  }finally{await responsivePage.close();}
  console.log('V63 container-width, laptop layout, mobile touch and print isolation checks passed.');
 
+ const palettePage=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const css60=html.match(/<style id="adgb-matrix-refinement-v60">([\s\S]*?)<\/style>/)?.[1];
+  const css65=html.match(/<style id="adgb-v65-status-palette">([\s\S]*?)<\/style>/)?.[1];assert(css60&&css65);
+  const states=[['pending','', 'Upload','rgb(255, 241, 242)','rgb(255, 228, 230)'],['submitted','submitted','Submitted','rgb(237, 249, 241)','rgb(23, 114, 69)'],['received','submitted received-physically','Physically received','rgb(237, 245, 255)','rgb(24, 91, 150)'],['closed','closed','Closed','rgb(241, 243, 245)','rgb(223, 227, 232)']];
+  const cells=states.map(([kind,cls,label])=>'<td class="'+kind+'-cell"><button class="upload-button '+cls+'">'+label+'</button></td>').join('');
+  const offices=states.map(([kind,cls,label])=>'<div class="'+kind+'-office"><button class="'+cls+'">'+label+'</button></div>').join('');
+  await palettePage.setContent('<body class="v22-home"><div class="adgb-shell"><div class="adgb-primary-column"><div id="matrixContent"><div class="table-wrap"><table><tbody><tr>'+cells+'</tr><tr>'+cells+'</tr></tbody></table></div><div class="office-list">'+offices+'</div></div></div></div></body>');
+  await palettePage.addStyleTag({content:css60+'\n'+css65});
+  const background=loc=>loc.evaluate(el=>getComputedStyle(el).backgroundColor);
+  for(const [kind,cls,label,cellColor,buttonColor] of states){
+   for(const row of [0,1]){
+    const cell=palettePage.locator('.'+kind+'-cell').nth(row);
+    assert.equal(await background(cell),cellColor,kind+' desktop cell');
+    assert.equal(await background(cell.locator('button')),buttonColor,kind+' desktop button');
+   }
+  }
+  await palettePage.locator('.adgb-shell').evaluate(el=>el.classList.add('matrix-expanded'));
+  assert.equal(await background(palettePage.locator('.pending-cell').first()),states[0][3]);
+  await palettePage.setViewportSize({width:390,height:844});
+  for(const [kind,cls,label,cellColor,buttonColor] of states){
+   const office=palettePage.locator('.'+kind+'-office');
+   assert.equal(await background(office),cellColor,kind+' mobile row');
+   assert.equal(await background(office.locator('button')),buttonColor,kind+' mobile button');
+  }
+  await palettePage.emulateMedia({media:'print'});
+  assert.notEqual(await background(palettePage.locator('.pending-cell').first()),states[0][3]);
+ }finally{await palettePage.close();}
+ console.log('V65 desktop, expanded and mobile status colour checks passed.');
+
+
 
 
 
