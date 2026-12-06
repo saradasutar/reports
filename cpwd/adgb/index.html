@@ -6144,7 +6144,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 }
 @media screen and (min-width:761px){
  body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table.adgb-matrix-public{width:100%!important;min-width:750px!important;table-layout:fixed!important}
- body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table.adgb-matrix-public thead th:first-child{width:40%!important}
+ body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table.adgb-matrix-public thead th:first-child{width:var(--adgb-subject-width,40%)!important}
  body.v22-home.v22-home .adgb-shell .adgb-primary-column #matrixContent .table-wrap table.adgb-matrix-public thead th:not(:first-child){width:auto!important;font-size:11px!important}
  body.v22-home.v22-home:not(.v22-comfortable) .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody th{padding:9px 10px!important}
  body.v22-home.v22-home:not(.v22-comfortable) .adgb-shell .adgb-primary-column #matrixContent .table-wrap table tbody td{padding:6px 4px!important}
@@ -6159,6 +6159,31 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  body.v22-home.v22-home .v25-report-content .office-list button{min-height:44px!important}
 }
 </style>
+
+<style id="adgb-v61-toolbar">
+@media screen{
+ body.v22-home.v22-home .adgb-column-width-v61{display:inline-flex;align-items:center;gap:6px;margin:0;color:#486078;font-size:11px;white-space:nowrap}
+ body.v22-home.v22-home .adgb-column-width-v61 select{min-height:32px;border:1px solid #c9d9e7;border-radius:6px;background:#fff;color:#244761;padding:4px 6px;font:inherit}
+ body.v22-home.v22-home .adgb-column-width-v61 select:focus-visible{outline:2px solid #2563a6;outline-offset:2px}
+ body.v22-home.v22-home .adgb-heading-tools{align-items:center!important}
+}
+@media screen and (max-width:760px){body.v22-home.v22-home .adgb-column-width-v61{display:none!important}}
+@media print{.adgb-column-width-v61{display:none!important}}
+</style>
+<script>
+(function(){
+ const key='adgb.subjectWidth.v61';
+ function normalizedWidth(value){return ['32','40','48'].includes(String(value))?String(value):'40';}
+ function installSubjectWidth(){
+  const select=document.getElementById('adgbSubjectWidth');if(!select)return;
+  let stored='40';try{stored=localStorage.getItem(key)||'40';}catch{}
+  function apply(value){const width=normalizedWidth(value);select.value=width;document.documentElement.style.setProperty('--adgb-subject-width',width+'%');}
+  apply(stored);
+  select.addEventListener('change',()=>{apply(select.value);try{localStorage.setItem(key,select.value);}catch{}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installSubjectWidth,{once:true});else installSubjectWidth();
+})();
+</script>
 </head>
 
 
@@ -6478,7 +6503,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           </div>
 
-          <div class="adgb-heading-tools"><div class="adgb-matrix-travel" role="group" aria-label="Navigate report office columns"><button type="button" id="adgbMatrixPrev" title="Scroll to previous office columns" aria-label="Previous office columns">‹</button><span>Scroll offices</span><button type="button" id="adgbMatrixNext" title="Scroll to next office columns" aria-label="Next office columns">›</button></div><button type="button" id="adgbExpandMatrix" class="adgb-expand-matrix" aria-pressed="false" aria-label="Show full-width report matrix">⛶ Full-width reports</button><div class="legend">
+          <div class="adgb-heading-tools"><div class="adgb-matrix-travel" role="group" aria-label="Navigate report office columns"><button type="button" id="adgbMatrixPrev" title="Scroll to previous office columns" aria-label="Previous office columns">‹</button><span>Scroll offices</span><button type="button" id="adgbMatrixNext" title="Scroll to next office columns" aria-label="Next office columns">›</button></div><button type="button" id="adgbExpandMatrix" class="adgb-expand-matrix" aria-pressed="false" aria-label="Show full-width report matrix">⛶ Full-width reports</button><label class="adgb-column-width-v61">Subject width <select id="adgbSubjectWidth" aria-label="Report subject column width"><option value="32">Compact</option><option value="40" selected>Balanced</option><option value="48">Wide</option></select></label><div class="legend">
 
             <span><i class="legend-await"></i>Awaiting upload</span>
 
