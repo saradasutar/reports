@@ -115,20 +115,20 @@ function pendingReminderText(d,typeLabel,deadlineLabel){
 /* V47: build a standalone A4 statement from the same authorised, filtered snapshot. */
 function pendingPrintDocument(doc,d,typeLabel,deadlineLabel){
  doc.title='Pending Report Statement';doc.documentElement.lang='en';
- const style=doc.createElement('style');style.textContent='@page{size:A4 portrait;margin:13mm}body{font:11pt Arial,sans-serif;color:#111;margin:20px}h1,h2{text-align:center;margin:4px 0}h1{font-size:17pt}h2{font-size:12pt}p{margin:7px 0}table{border-collapse:collapse;width:100%;margin:10px 0;table-layout:fixed}th,td{border:1px solid #777;text-align:left;padding:5px;overflow-wrap:anywhere;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.office-heading{font-weight:bold;background:#eee}.office-heading td{border-top:2px solid #444}.sign{text-align:right;margin-top:28px;break-inside:avoid}.sign p{margin:7px 0}button{padding:9px 14px;font:inherit}@media print{body{margin:0}button,.screen-help{display:none!important}}';
+ const style=doc.createElement('style');style.textContent='@page{size:A4 portrait;margin:12mm 12mm 16mm;@bottom-center{content:"Page " counter(page) " of " counter(pages);font:9pt Arial;color:#333}}body{font:10pt Arial,sans-serif;color:#111;margin:20px;line-height:1.35}h1,h2{text-align:center;margin:3px 0;break-after:avoid}h1{font-size:15pt}h2{font-size:11pt}p{margin:5px 0}table{border-collapse:collapse;width:100%;margin:8px 0;table-layout:fixed}th,td{border:0.6pt solid #777;text-align:left;padding:4px;overflow-wrap:anywhere;vertical-align:top}th{background:#f2f2f2;color:#111;font-weight:700}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.office-heading{font-weight:bold;background:#f2f2f2;break-after:avoid;page-break-after:avoid}.office-heading td{border-top:1.2pt solid #444}.report-office{font-size:9pt;color:#222;display:block;margin-top:2px}.report-status{font-weight:700}.sign{text-align:right;margin-top:22px;break-inside:avoid}.sign p{margin:6px 0}button{padding:9px 14px;font:inherit}@media print{body{margin:0}button,.screen-help{display:none!important}th,.office-heading{print-color-adjust:exact;-webkit-print-color-adjust:exact}}';
  doc.head.append(style);
  function el(tag,t,parent=doc.body){const e=doc.createElement(tag);e.textContent=t;parent.append(e);return e;}
  el('h2','O/o Additional Director General (B), CPWD, Bengaluru');el('h1','Pending Report Statement');
  el('p',d.m.cycle+' · As of '+d.m.today+' (IST)');el('p',d.office+' · '+typeLabel+' · '+deadlineLabel);
  const groups=pendingOfficeGroups(d.rows);
  el('p',d.rows.length+' open pending positions across '+groups.length+' office(s) · '+d.rows.filter(x=>x.key==='overdue').length+' overdue · '+d.rows.filter(x=>x.key==='today').length+' due today');
- const table=el('table',''),cols=el('colgroup','',table);for(const width of ['8%','48%','22%','22%'])el('col','',cols).style.width=width;
+ const table=el('table',''),cols=el('colgroup','',table);for(const width of ['7%','54%','19%','20%'])el('col','',cols).style.width=width;
  const thead=el('thead','',table),head=el('tr','',thead);for(const label of ['Sl.','Report subject / type','Deadline','Status'])el('th',label,head).scope='col';
  const tb=el('tbody','',table);let serial=0;
- for(const g of groups){const heading=el('tr','',tb);heading.className='office-heading';const cell=el('td',g.name+' — '+g.rows.length+' pending',heading);cell.colSpan=4;for(const x of g.rows){const tr=el('tr','',tb);for(const v of [++serial,x.subject+' ('+x.kind+')',x.date,x.status])el('td',String(v),tr);}}
+ for(const g of groups){const heading=el('tr','',tb);heading.className='office-heading';const cell=el('td',g.name+' — '+g.rows.length+' pending',heading);cell.colSpan=4;for(const x of g.rows){const tr=el('tr','',tb);el('td',String(++serial),tr);const subject=el('td',x.subject+' ('+x.kind+')',tr);el('span',g.name,subject).className='report-office';el('td',x.date,tr);el('td',x.status,tr).className='report-status';}}
  el('p','Closed and submitted returns excluded. Dates requiring verification are not classified as overdue.');
  const sign=el('div','');sign.className='sign';for(const line of ['Signature: __________________','Designation: __________________','Office: __________________'])el('p',line,sign);
- const help=el('p','Use the print button below or your browser’s Print command to print or save as PDF.');help.className='screen-help';
+ const help=el('p','Use Print / Save PDF with A4 paper. If page numbering is not supplied by your browser, enable its Headers and footers option.');help.className='screen-help';
  const button=el('button','Print / Save PDF');button.type='button';return button;
 }
 /* V48: CSV with Excel-compatible UTF-8 BOM and formula-injection protection. */
