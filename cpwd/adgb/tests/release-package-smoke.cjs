@@ -54,6 +54,23 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.locator('#subjectSearch').evaluate(el=>getComputedStyle(el).fontSize),'16px');
  assert.equal(await page.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'44px');
+
+ /* V75 stabilisation: validate the packaged release, including settings routes and print module revision. */
+ for(const id of ['adgb-v65-status-palette','adgb-v66-notice-layout','adgb-v68-action-priorities','adgb-v75-final-polish']){
+  assert.equal(await page.locator('style#'+id).count(),1,'Missing release stylesheet: '+id);
+ }
+ assert.equal(await page.locator('[data-adgb-control-entry]').count(),1);
+ assert.equal(await page.locator('#adgbAdvancedNav [data-adgb-control-entry]').count(),0);
+ assert.equal(await page.locator('#adgbControlChangedOnly').count(),1);
+ for(const route of ['office-directory.html','information-projects.html']){
+  assert.equal(await page.locator('#adgbV72ManagementLinks a[href="./'+route+'"]').count(),1,'Missing settings route: '+route);
+ }
+ assert.equal(await page.locator('script[src="portal-intelligent-v23.js?v=69.0.0"]').count(),1,'Incorrect print module revision');
+ const moduleText=fs.readFileSync(path.join(root,'cpwd/adgb/portal-intelligent-v23.js'),'utf8');
+ assert(moduleText.includes('counter(page)')&&moduleText.includes('report-office'),'Packaged print module lacks V69 layout');
+ assert.match(await page.locator('#footerBuild').textContent(),/Portal file build: 75\.0\.0/);
+ console.log('V75 staged release identity, settings links, status styling and print asset checks passed.');
+
  assert.deepEqual(localFailures,[],'Staged dashboard local assets failed to load');
  console.log('V64 staged dashboard checked: unique controls, status/type filters, local assets, width persistence and mobile layout; external services blocked.');
 
