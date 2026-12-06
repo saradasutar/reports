@@ -245,6 +245,16 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(designer,{saved:true,labels:'Message 1 · Line 1|Message 2 · Line 2',removed:true,reload:true,readable:true});
  console.log('V80 independent notice colour and highlight designer checks passed.');
+ const laneAppearance=await h.page.evaluate(()=>{
+  const style={backgroundColor:'#fff7cc',textColor:'#bd1726',laneStyles:[{backgroundColor:'#123653',textColor:'#ffffff'},{backgroundColor:'#e8f2ff',textColor:'#003366'}]};
+  const rows=[0,1].map(i=>adgbNoticeLaneResolved_(style,i));
+  const inherited=adgbNoticeLaneResolved_({backgroundColor:'#ffffff',textColor:'#003366'},0);
+  const readable=adgbNoticeLaneResolved_({backgroundColor:'#ffffff',textColor:'#ffffff'},0);
+  return {rows,inherited,readable};
+ });
+ assert.deepEqual(laneAppearance.rows,[{backgroundColor:'#123653',textColor:'#ffffff'},{backgroundColor:'#e8f2ff',textColor:'#003366'}]);
+ assert.equal(laneAppearance.inherited.textColor,'#003366');assert.equal(laneAppearance.readable.textColor,'#111827');
+ console.log('V81 independent row colours and legacy inheritance checks passed.');
 
  // V67: exercise actual office filtering and pending aggregation without live writes.
  const optimisation=await h.page.evaluate(()=>{

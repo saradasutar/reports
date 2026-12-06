@@ -7118,6 +7118,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           </div>
 
+          <fieldset id="adgbNoticeLaneStylePanel" disabled style="margin:12px 0;border:1px solid #ccdbea;border-radius:9px;padding:10px"><legend>Independent row colours</legend><p id="adgbNoticeLaneStyleSupport" class="adgb-notice-simple-help">Load saved settings to check backend compatibility.</p><div id="adgbNoticeLaneStyleControls" class="adgb-notice-mode-grid"></div></fieldset>
           <p id="adgbNoticeContrast" class="adgb-notice-contrast" role="status" aria-live="polite">Text contrast: readable on light yellow.</p>
 
           <p>Speed, text colour, font size and boldness apply to scheduled notices and permitted office pending counts. Preview changes locally, then save them for all authorized viewers.</p>
@@ -12073,6 +12074,41 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
+    let adgbNoticeLaneStyleSupported_=false;
+    function adgbNoticeLaneResolved_(style,index){
+      const row=style.laneStyles?.[index]||{},shared=String(style.backgroundColor||'#fff7cc');
+      const background=/^#[0-9a-f]{6}$/i.test(row.backgroundColor||'')?row.backgroundColor:shared;
+      const requested=/^#[0-9a-f]{6}$/i.test(row.textColor||'')?row.textColor:String(style.textColor||'#bd1726');
+      const textColor=adgbNoticeContrast_(requested,background)>=4.5?requested:(adgbNoticeContrast_('#111827',background)>=4.5?'#111827':'#ffffff');
+      return {backgroundColor:background,textColor};
+    }
+    function adgbNoticeLaneRead_(){
+      return [1,2].map(i=>Object.fromEntries(['backgroundColor','textColor'].map(key=>{
+        const select=document.getElementById('adgbNoticeLane'+i+key),picker=document.getElementById('adgbNoticeLane'+i+key+'Custom');
+        return [key,select?.value==='custom'?picker.value:select?.value||'inherit'];
+      })));
+    }
+    function adgbNoticeLaneApply_(settings){
+      const panel=document.getElementById('adgbNoticeLaneStylePanel'),host=document.getElementById('adgbNoticeLaneStyleControls');if(!panel||!host)return;
+      if(!host.children.length){
+        for(const i of [1,2]){
+          const group=document.createElement('section'),title=document.createElement('strong');title.textContent='Line '+i+(i===1?' · Upper':' · Lower');group.append(title);
+          for(const [key,label,defaultValue] of [['backgroundColor','Row background','#fff7cc'],['textColor','Default row text','#003366']]){
+            const el=document.createElement('label');el.textContent=label;const select=document.createElement('select');select.id='adgbNoticeLane'+i+key;
+            [['inherit','Use shared appearance'],...adgbRichPresets_,['custom','Custom colour']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;select.append(o);});
+            const picker=document.createElement('input');picker.type='color';picker.id=select.id+'Custom';picker.value=defaultValue;picker.hidden=true;picker.setAttribute('aria-label',label+' for line '+i);
+            select.addEventListener('change',()=>{picker.hidden=select.value!=='custom';adgbNoticeStylePreview_();});picker.addEventListener('input',adgbNoticeStylePreview_);el.append(select,picker);group.append(el);
+          }
+          const sample=document.createElement('div');sample.id='adgbNoticeLaneStyleSample'+i;sample.style.cssText='padding:8px;border-radius:5px;margin-top:8px;font-weight:800';sample.textContent='Line '+i+' · Sample notice and link';group.append(sample);host.append(group);
+        }
+      }
+      panel.disabled=!adgbNoticeLaneStyleSupported_;
+      document.getElementById('adgbNoticeLaneStyleSupport').textContent=adgbNoticeLaneStyleSupported_?'Applies to the entire ticker row, including links and pending counts. Individual message highlights still override row colours.':'Independent row colours require the V81 Apps Script backend. Existing shared settings remain available.';
+      [1,2].forEach(i=>['backgroundColor','textColor'].forEach(key=>{
+        const select=document.getElementById('adgbNoticeLane'+i+key),picker=document.getElementById(select.id+'Custom'),value=settings.laneStyles?.[i-1]?.[key]||'inherit';
+        select.value=[...select.options].some(o=>o.value===value)?value:/^#[0-9a-f]{6}$/i.test(value)?'custom':'inherit';if(select.value==='custom')picker.value=value;picker.hidden=select.value!=='custom';
+      }));
+    }
     function adgbNoticeStyleFromForm_(){
 
       const mode=String(document.getElementById('adgbNoticeBackgroundMode')?.value||'solid');
@@ -12083,7 +12119,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         fontSize:Number(document.getElementById('adgbNoticeFontSize')?.value||17),
 
-        fontWeight:Number(document.getElementById('adgbNoticeFontWeight')?.value||900)};
+        fontWeight:Number(document.getElementById('adgbNoticeFontWeight')?.value||900),...(adgbNoticeLaneStyleSupported_?{laneStyles:adgbNoticeLaneRead_()}: {})};
 
     }
 
@@ -12119,6 +12155,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     function adgbNoticeApplySavedControls_(settings){
 
       if(!settings)return;
+      adgbNoticeLaneApply_(settings);
 
       const background=String(settings.backgroundColor||'#fff7cc').toLowerCase();
 
@@ -12171,9 +12208,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const label=document.getElementById('adgbNoticeFontSizeLabel');if(label)label.textContent=style.fontSize+'px';
 
-      ['adgbNoticePreviewLane1','adgbNoticePreviewLane2'].forEach(id=>{
-        const preview=document.getElementById(id);
-        if(preview){preview.style.color=style.textColor;preview.style.fontSize=style.fontSize+'px';preview.style.fontWeight=String(style.fontWeight);}
+      ['adgbNoticePreviewLane1','adgbNoticePreviewLane2'].forEach((id,index)=>{
+        const preview=document.getElementById(id),row=adgbNoticeLaneResolved_(style,index),sample=document.getElementById('adgbNoticeLaneStyleSample'+(index+1));
+        if(preview){preview.style.color=row.textColor;preview.style.backgroundColor=row.backgroundColor;preview.style.fontSize=style.fontSize+'px';preview.style.fontWeight=String(style.fontWeight);}
+        if(sample){sample.style.backgroundColor=row.backgroundColor;sample.style.color=row.textColor;}
       });
 
       const previewBanner=document.querySelector('.adgb-notice-preview-ticker');
@@ -12853,7 +12891,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
           }else{
             adgbRichParse_(item.value).forEach((part,partIndex)=>{
               if(partIndex)node.appendChild(document.createTextNode(' '));
-              node.appendChild(adgbRichTextNode_(part,adgbNoticeStyleFromForm_().textColor,adgbNoticeStyleFromForm_().backgroundColor));
+              node.appendChild(adgbRichTextNode_(part,adgbNoticeLaneResolved_(adgbNoticeStyleFromForm_(),index).textColor,adgbNoticeLaneResolved_(adgbNoticeStyleFromForm_(),index).backgroundColor));
             });
           }
         });
@@ -12969,15 +13007,15 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       strip.classList.toggle('no-background',background==='transparent');strip.style.backgroundColor=background==='transparent'?'transparent':background;
 
-      const safeColour=/^#[0-9a-fA-F]{6}$/.test(colour)&&adgbNoticeContrast_(colour,background)>=4.5?colour:(adgbNoticeContrast_('#ffffff',background)>=4.5?'#ffffff':'#111827');
+      const rowStyles=[0,1].map(index=>adgbNoticeLaneResolved_(style,index));
 
 
       const populated=lanes.map((messages,index)=>messages.length>0||noticeLinks[index].length>0);
       strip.hidden=!populated.some(Boolean);
       strip.classList.toggle('adgb-single-active-lane',populated.filter(Boolean).length===1);
       [track1,track2].forEach((track,index)=>{
-        track.parentElement.hidden=!populated[index];
-        track.style.color=safeColour;
+        track.parentElement.hidden=!populated[index];track.parentElement.style.backgroundColor=rowStyles[index].backgroundColor;
+        track.style.color=rowStyles[index].textColor;
         track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.setProperty('--adgb-notice-font-size',track.style.fontSize);
         track.style.fontWeight=weight===700?'700':'900';
         const isStatic=laneModes[index]==='static';
@@ -12988,7 +13026,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(strip.hidden){track1.replaceChildren();track2.replaceChildren();adgbNoticeLastRenderedKey_='';return;}
 
-      const nextKey=JSON.stringify({lanes,noticeLinks,modes:laneModes,size,weight,background,safeColour,width:Math.round(strip.clientWidth)});
+      const nextKey=JSON.stringify({lanes,noticeLinks,modes:laneModes,size,weight,background,rowStyles,width:Math.round(strip.clientWidth)});
 
       if(nextKey!==adgbNoticeLastRenderedKey_){
 
@@ -13002,7 +13040,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             const bullet=document.createElement('span');bullet.textContent='●';span.appendChild(bullet);
 
-            adgbRichParse_(message).forEach((part,partIndex)=>{if(partIndex)span.appendChild(document.createTextNode(' '));span.appendChild(adgbRichTextNode_(part,safeColour,background));});
+            adgbRichParse_(message).forEach((part,partIndex)=>{if(partIndex)span.appendChild(document.createTextNode(' '));span.appendChild(adgbRichTextNode_(part,rowStyles[index].textColor,rowStyles[index].backgroundColor));});
             track.appendChild(span);
           }
           noticeLinks[index].forEach(item=>{
@@ -13031,7 +13069,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       [track1,track2].forEach((track,index)=>{
 
-        track.style.color=safeColour;track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.setProperty('--adgb-notice-font-size',track.style.fontSize);track.style.fontWeight=weight===700?'700':'900';
+        track.style.color=rowStyles[index].textColor;track.style.fontSize=Math.max(12,Math.min(24,size))+'px';track.style.setProperty('--adgb-notice-font-size',track.style.fontSize);track.style.fontWeight=weight===700?'700':'900';
 
         const raw=index===0?(adgbNoticePreviewLane1Speed_??feed.lane1Speed??feed.scrollSpeed):(adgbNoticePreviewLane2Speed_??feed.lane2Speed??feed.scrollSpeed);
 
@@ -13252,6 +13290,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       adgbNoticeRenderRows_();
 
       const settings=result.settings||{};
+      adgbNoticeLaneStyleSupported_=Array.isArray(settings.laneStyles)&&settings.laneStyles.length===2;adgbNoticeLaneApply_(settings);
 
       const checkbox=document.getElementById('adgbNoticePendingEnabled');
 
@@ -13495,6 +13534,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         });
 
+        if(style.laneStyles&&JSON.stringify(result.settings?.laneStyles)!==JSON.stringify(style.laneStyles))throw Error('Backend did not confirm the requested row colours. Reload settings and check the V81 backend.');
         adgbNoticeSavedSettings_=adgbNoticeCaptureControls_();
 
         adgbNoticeAppearanceIndicator_();
