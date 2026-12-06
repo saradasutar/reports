@@ -6184,6 +6184,27 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installSubjectWidth,{once:true});else installSubjectWidth();
 })();
 </script>
+
+<style id="adgb-v62-toolbar-layout">
+/* Keep filter controls together without changing their handlers or access rules. */
+@media screen and (min-width:761px){
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea{display:grid!important;grid-template-columns:minmax(0,1fr);gap:7px!important;align-items:start!important;padding:8px 10px!important}
+ body.v22-home.v22-home #v25FilterArea .filter-buttons{justify-content:flex-start!important;gap:4px!important}
+ body.v22-home.v22-home #v25FilterArea .adgb-kind-filter{justify-content:flex-start!important;flex-wrap:wrap!important;gap:4px!important;padding:0!important;margin:0!important}
+ body.v22-home.v22-home #v25FilterArea .tool-fields{display:flex!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:7px!important;min-width:0!important;width:100%!important}
+ body.v22-home.v22-home #v25FilterArea .tool-field:has(#subjectSearch){flex:1 1 200px!important;max-width:420px!important;min-width:0!important}
+ body.v22-home.v22-home #v25FilterArea #subjectSearch{width:100%!important;min-width:0!important}
+ body.v22-home.v22-home #v25FilterArea #officeFilter{max-width:220px!important}
+ body.v22-home.v22-home #v25FilterArea #v22ClearFilters{min-height:32px!important;align-self:flex-end!important;margin:0!important;white-space:nowrap!important}
+}
+@media screen and (min-width:1200px){
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea{grid-template-columns:auto minmax(0,1fr);align-items:center!important}
+ body.v22-home.v22-home #v25FilterArea .tool-fields{grid-column:1/-1}
+}
+@media screen and (max-width:760px){
+ body.v22-home.v22-home #v25FilterArea #v22ClearFilters{min-height:40px!important;margin:0!important}
+}
+</style>
 </head>
 
 
@@ -6561,6 +6582,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             </label>
 
+            <button type="button" id="v22ClearFilters" class="v22-control">Clear filters</button>
             <label class="tool-field include-one-time-field hidden" id="includeOneTimeField" title="When checked, currently-pending one-time report subjects are included in the printed/downloaded report too">
 
               <span class="include-one-time-label"><input type="checkbox" id="includeOneTimeCheckbox"> Include one-time reports</span>
@@ -6577,7 +6599,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
 
 
-        <button type="button" id="v22ClearFilters" class="v22-control">Clear filters</button>
+        
         <div class="result-count" id="resultCount">Loading report subjects…</div><p class="adgb-matrix-scroll-hint" id="adgbMatrixScrollHint">All five office columns are available. Use ‹ › above or scroll the table sideways to view them.</p>
 
         <div id="matrixContent"><div class="matrix-loading">Loading report subjects…</div></div>
