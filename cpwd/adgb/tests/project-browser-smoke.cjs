@@ -243,6 +243,34 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert.deepEqual(optimisation,{stable:true,changed:true,emptySkipped:true,counts:true});
  console.log('V67 unchanged office controls and single-pass notice aggregation checks passed.');
 
+ const priorities=await h.page.evaluate(()=>{
+  const saved={connected:state.connected,offices:state.offices,view:adgbInsightsView,register:adgbRegisterData};
+  const office=document.getElementById('adgbActionOffice'),priority=document.getElementById('adgbActionPriority'),search=document.getElementById('adgbActionSearch'),sort=document.getElementById('adgbActionSort');
+  const controls=[office.value,priority.value,search.value,sort.value];
+  try{
+   state.connected=true;state.offices=[{id:'a',name:'Office A'},{id:'b',name:'Office B'}];adgbInsightsView='actions';
+   office.value='';priority.value='all';search.value='';sort.value='urgent';
+   const today=adgbTodayIST();
+   const row=(id,subject,extra)=>({officeId:id,office:id==='a'?'Office A':'Office B',subject,kind:'MONTHLY',dueDate:'',deadlineReview:false,submitted:false,...extra});
+   adgbRegisterData=()=>[row('a','Today',{dueDate:today}),row('b','Late',{dueDate:'2000-01-01'}),row('b','Closed',{submissionClosed:true,dueDate:'2000-01-01'}),row('a','Submitted',{submitted:true}),row('a','Review',{deadlineReview:true}),row('a','Undated',{}),row('a','Upcoming',{dueDate:'2099-01-01'})];
+   adgbRenderActions_();
+   const groups=[...document.querySelectorAll('#adgbActionSummary [data-priority]')];
+   const counts=groups.map(x=>[x.dataset.priority,Number(x.querySelector('strong').textContent)]);
+   const ranked=document.querySelector('#adgbActionOfficeBreakdown button')?.dataset.actionOffice==='b';
+   const excluded=adgbActionVisible_.length===5&&!adgbActionVisible_.some(x=>x.subject==='Closed'||x.subject==='Submitted');
+   const invalid=adgbDeadlineForSubject({urgent:true,urgentDueDate:'2026-02-30'}).review===true&&adgbV68ValidDate_('2024-02-29')&&!adgbV68ValidDate_('2026-02-29');
+   priority.value='review';adgbRenderActions_();const review=adgbActionVisible_.length===1&&adgbActionVisible_[0].subject==='Review';
+   state.connected=false;adgbRenderActions_();const disconnected=adgbActionVisible_.length===0&&document.getElementById('adgbActionCount').textContent.includes('unavailable');
+   return {counts,ranked,excluded,invalid,review,disconnected};
+  }finally{
+   state.connected=saved.connected;state.offices=saved.offices;adgbRegisterData=saved.register;adgbInsightsView=saved.view;
+   [office,priority,search,sort].forEach((el,i)=>el.value=controls[i]);adgbRefreshInsights();
+  }
+ });
+ assert.deepEqual(priorities,{counts:[['all',5],['overdue',1],['today',1],['upcoming',1],['review',1],['undated',1]],ranked:true,excluded:true,invalid:true,review:true,disconnected:true});
+ console.log('V68 actionable priority counts, office ranking, date validation and offline guards passed.');
+
+
 
  // V51: isolated responsive control and spacing checks; no real data.
  const compact=await browser.newPage({viewport:{width:390,height:844}});
