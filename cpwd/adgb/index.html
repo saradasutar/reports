@@ -6301,6 +6301,19 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  #adgbActionPanel .office-metrics{white-space:normal;overflow-wrap:anywhere}
 }
 </style>
+<style id="adgb-v75-final-polish">
+@media screen{
+ body.v22-home.v22-home .adgb-side-nav [data-adgb-nav="control"]:not([hidden]){border:1px solid #cbd9e5;background:#f3f7fb;color:#254b70}
+ body.v22-home.v22-home .adgb-side-nav [data-adgb-nav="control"].active:not([hidden]){background:#185b96;color:#fff}
+ .adgb-v75-management{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:10px 14px}
+ .adgb-v75-management a{display:grid;gap:4px;text-decoration:none;border:1px solid #d6e1ec;background:#f8fafc;color:#174a79;padding:12px;border-radius:8px;min-width:0}
+ .adgb-v75-management a small{font-size:12px;color:#50677c;line-height:1.4}
+ .adgb-v75-management a:focus-visible,.adgb-v75-management a:hover{outline:2px solid #397bad;outline-offset:1px}
+ .adgb-v73-changes{display:inline-flex;align-items:center;gap:8px;margin:4px 14px 0;font-size:12px;color:#34516c;min-height:32px}
+ .adgb-v73-changes input{width:17px;height:17px;accent-color:#185b96}
+ @media(max-width:760px){.adgb-v75-management{margin:8px 9px}.adgb-v75-management a{min-height:44px}.adgb-v73-changes{min-height:44px;margin-left:9px}}
+}
+</style>
 </head>
 
 
@@ -6374,6 +6387,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         
 
         <div class="v22-nav-caption" aria-hidden="true">MANAGEMENT &amp; TOOLS</div>
+<button type="button" class="adgb-nav-item" data-adgb-nav="control" data-adgb-control-entry hidden>⚙ <span>Settings</span></button>
 <button type="button" id="adgbMoreTools" class="adgb-nav-more" aria-expanded="false" aria-controls="adgbAdvancedNav">＋ More tools <span aria-hidden="true">⌄</span></button>
 
         <div id="adgbAdvancedNav" class="adgb-advanced-nav" hidden>
@@ -6384,7 +6398,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         <button type="button" class="adgb-nav-item adgb-nav-advanced" data-adgb-nav="health" data-adgb-health-entry hidden>♡ <span>System Health</span></button>
 
-        <button type="button" class="adgb-nav-item adgb-nav-advanced" data-adgb-nav="control" data-adgb-control-entry hidden>⚙ <span>Admin Control Centre</span></button>
+        
 
         <button type="button" class="adgb-nav-item adgb-nav-advanced" data-adgb-nav="archive">▣ <span>Historical Archive</span></button>
 
@@ -6788,8 +6802,9 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     <section id="adgbControlPanel" class="adgb-insights-panel" hidden aria-labelledby="adgbControlTitle">
 
-      <div class="adgb-insights-heading"><div><h2 id="adgbControlTitle">⚙ Administrator Control Centre</h2><p>Manage availability of 20 portal features by audience · existing permissions remain in force</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
+      <div class="adgb-insights-heading"><div><h2 id="adgbControlTitle">⚙ Reporting settings</h2><p>Manage offices, collection projects and feature availability · existing permissions remain in force</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
 
+      <div id="adgbV72ManagementLinks" class="adgb-v75-management" aria-label="Reporting configuration"><a href="./office-directory.html"><strong>Office directory</strong><small>Manage office names, hierarchy and assignments in the existing directory</small></a><a href="./information-projects.html"><strong>Collection projects</strong><small>Open project setup, forms and office-specific collection links</small></a></div>
       <section id="adgbAdminOverview" class="adgb-admin-overview" aria-label="Administrator current-cycle overview">
 
         <div class="adgb-overview-head"><strong>Current-cycle overview</strong><span id="adgbOverviewStatus">Waiting for data</span></div>
@@ -6938,6 +6953,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       </div>
 
+      <label class="adgb-v73-changes"><input type="checkbox" id="adgbControlChangedOnly"> Show modified features only</label>
       <p id="adgbControlStatus" class="adgb-insights-count" aria-live="polite">Sign in with an Administrator account and load settings. No changes are made until you save.</p>
 
       <div id="adgbControlSummary" class="adgb-control-summary"></div>
@@ -7401,7 +7417,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 70.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 75.0.0</span></span>
 
   </footer>
 
@@ -9353,7 +9369,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 70.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 75.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -10064,6 +10080,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const controlPanel=document.getElementById('adgbControlPanel');
 
       if(controlPanel&&!adminActive){controlPanel.hidden=true;adgbFeatureManageReady_=false;}
+      if(!adminActive){const healthPanel=document.getElementById('adgbHealthPanel');if(healthPanel)healthPanel.hidden=true;}
 
       const recent=document.getElementById('adgbRecentActivity');
 
@@ -10195,7 +10212,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const visible=adgbFeatureCatalog_.filter(f=>(group==='all'||f.type===group)&&
 
-        (!q||(f.label+' '+f.id).toLowerCase().includes(q)));
+        (!q||(f.label+' '+f.id).toLowerCase().includes(q))&&
+        (!document.getElementById('adgbControlChangedOnly')?.checked||adgbFeatureRoles_.some(role=>adgbFeatureFlags_[f.id]?.[role]!==adgbFeatureSaved_?.[f.id]?.[role])));
 
       const body=document.getElementById('adgbControlRows');
 
@@ -10277,6 +10295,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const response=await postToBackend({action:'adminFeatureAccess',operation,sessionToken:token,...extra});
 
+      if(token!==String(window.ADGB_AUTH?.token||'')||!isRecognizedAsAdmin())throw Error('Session changed. Sign in and reload settings.');
       if(!response?.ok)throw Error(response?.message||'Compatible V17.7.90 backend is required.');
 
       return response;
@@ -10337,7 +10356,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         await adgbFeatureRead_(true);
 
-      }catch(e){adgbFeatureStatus_('Save FAILED: '+(e.message||'Please reload')+'. Unsaved selections remain in this editor.',true);button.disabled=false;}
+      }catch(e){adgbFeatureStatus_('Save FAILED: '+(e.message||'Please reload')+'. Reload if your session changed.',true);const retry=adgbFeatureManageReady_&&isRecognizedAsAdmin()&&!!window.ADGB_AUTH?.token&&adgbFeatureDirty_();button.disabled=!retry;if(bottom)bottom.disabled=!retry;}
 
     }
 
@@ -10436,6 +10455,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       document.getElementById('adgbControlLoad')?.addEventListener('click',adgbFeatureLoadAdmin_);
 
       document.getElementById('adgbControlSearch')?.addEventListener('input',adgbFeatureDraw_);
+      document.getElementById('adgbControlChangedOnly')?.addEventListener('change',adgbFeatureDraw_);
 
       document.getElementById('adgbControlGroup')?.addEventListener('change',adgbFeatureDraw_);
 
@@ -11361,7 +11381,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     }
 
     function adgbOpenInsights(view){
-
+      if(['control','health'].includes(view)&&(!window.ADGB_AUTH?.token||!isRecognizedAsAdmin()))return;
+      const feature=adgbFeatureNav_[view];if(feature&&!adgbFeatureAllowedClient_(feature))return;
       adgbInsightsView=view;
 
       const archive=document.getElementById('adgbArchivePanel');if(archive)archive.hidden=true;
@@ -14822,13 +14843,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(health)health.hidden=!authorized;
 
-      if(authorized){
-
-        // Admin Control Centre is visible immediately after sign-in, without expanding More tools.
-
-        adgbSetMoreTools_(true);
-
-      }
+      // V71: Settings has its own entry; never reopen More tools against the user's choice.
 
       return authorized;
 
