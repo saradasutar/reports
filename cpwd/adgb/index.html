@@ -6263,6 +6263,28 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  body.v22-home.v22-home .matrix-section .legend .legend-received{background:#185b96!important}
 }
 </style>
+<style id="adgb-v66-notice-layout">
+/* Preserve saved appearance, visibility and movement settings; fit notice content. */
+@media screen{
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip:not([hidden]){display:grid!important;grid-template-columns:48px minmax(0,1fr);align-items:center!important;gap:8px!important;height:auto!important;min-height:30px!important;padding:4px 8px!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip>.adgb-notice-heading{position:static!important;transform:none!important;align-self:center}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip>.adgb-notice-window.adgb-notice-lanes{position:static!important;transform:none!important;grid-template-rows:none!important;grid-auto-rows:auto!important;height:auto!important;min-height:0!important;width:100%!important;overflow:hidden!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-lane:not([hidden]){display:flex!important;align-items:center!important;height:auto!important;min-height:28px!important;max-height:none!important;padding:2px 30px 2px 0!important;overflow:hidden!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{position:relative!important;inset:auto!important;height:auto!important;line-height:1.35!important;flex-shrink:0}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-lane:has(.adgb-notice-static){padding-right:0!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track.adgb-notice-static{flex-wrap:wrap!important;overflow-wrap:anywhere!important;gap:2px 8px}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track.adgb-notice-static>.adgb-rich-message{max-width:100%!important;min-width:0!important;margin:0!important}
+ body.v22-home #adgbNoticeStrip .adgb-notice-lane:has(.adgb-notice-static) .adgb-lane-pause{display:none!important}
+ body.v22-home #adgbNoticeStrip .adgb-lane-pause:focus-visible{outline:2px solid #185b96!important;outline-offset:1px}
+ body.v22-home #adgbNoticeStrip .adgb-notice-lane:focus-within .adgb-notice-track{animation-play-state:paused!important}
+}
+@media screen and (prefers-reduced-motion:reduce){
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-lane:not([hidden]){padding-right:0!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{width:100%!important;min-width:0!important;max-width:100%!important;flex-wrap:wrap!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.v22-home #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track>.adgb-rich-message{max-width:100%!important;min-width:0!important;margin:0 8px!important;white-space:normal!important}
+ body.v22-home #adgbNoticeStrip [data-adgb-notice-copy],body.v22-home #adgbNoticeStrip .adgb-lane-pause{display:none!important}
+}
+</style>
 </head>
 
 
@@ -12943,7 +12965,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
           const isStatic=laneModes[index]==='static';
           const copies=isStatic||!baseNodes.length?1:Math.min(128,Math.max(2,Math.ceil(laneWidth/baseWidth)+2));
           for(let copy=1;copy<copies;copy++)
-            baseNodes.forEach(node=>track.appendChild(node.cloneNode(true)));
+            baseNodes.forEach(node=>{const clone=node.cloneNode(true);clone.dataset.adgbNoticeCopy='1';clone.setAttribute('aria-hidden','true');clone.querySelectorAll('a,button,[tabindex]').forEach(el=>el.tabIndex=-1);track.appendChild(clone);});
           track.dataset.adgbCycleWidth=String(baseWidth);
           track.style.setProperty('--adgb-notice-shift','-'+baseWidth+'px');
         });
