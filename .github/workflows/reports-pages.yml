@@ -12,11 +12,11 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Validate ADG(B) application and Excel export
@@ -38,6 +38,8 @@ jobs:
           node --check adgb-8cpc-consolidated.js
           node --check portal-v1767.js
           node --check sticky-v1767.js
+          node --check portal-clean-v22.js
+          node --check portal-intelligent-v23.js
           node tests/8cpc-portal-validation.cjs
           python -m pip install --disable-pip-version-check openpyxl==3.1.5
           python tests/validate-cpc-xlsx.py /tmp/cpc-export-test.xlsx
