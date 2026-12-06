@@ -32,6 +32,31 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  }
  assert.equal(external,0,'Compact router must not contact external services');
  console.log('Staged release verified: required pages, local assets, compact office/staff redirects and invalid-link rejection.');
+
+ /* V64: open the actual packaged dashboard, not a synthetic markup fixture.
+    External traffic remains blocked; this must never submit live office data. */
+ const localFailures=[];
+ page.on('response',response=>{
+  if(new URL(response.url()).origin===origin&&response.status()>=400&&['document','script','stylesheet'].includes(response.request().resourceType()))localFailures.push(response.status()+' '+new URL(response.url()).pathname);
+ });
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto(base+'cpwd/adgb/',{waitUntil:'load'});
+ for(const id of ['matrixTitle','matrixContent','officeFilter','subjectSearch','v22ClearFilters','adgbSubjectWidth','adgbExpandMatrix','v25FilterToggle']){
+  assert.equal(await page.locator('#'+id).count(),1,'Missing or duplicate staged dashboard control: '+id);
+ }
+ assert.equal(await page.locator('[data-status-filter]').count(),3);
+ assert.equal(await page.locator('[data-adgb-kind]').count(),7);
+ for(const id of ['adgb-v62-toolbar-layout','adgb-v63-responsive'])assert.equal(await page.locator('style#'+id).count(),1);
+ await page.locator('#adgbSubjectWidth').evaluate(el=>{el.value='48';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ assert.equal(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--adgb-subject-width')),'48%');
+ await page.reload({waitUntil:'load'});
+ assert.equal(await page.locator('#adgbSubjectWidth').inputValue(),'48');
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('#subjectSearch').evaluate(el=>getComputedStyle(el).fontSize),'16px');
+ assert.equal(await page.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'44px');
+ assert.deepEqual(localFailures,[],'Staged dashboard local assets failed to load');
+ console.log('V64 staged dashboard checked: unique controls, status/type filters, local assets, width persistence and mobile layout; external services blocked.');
+
  await context.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
