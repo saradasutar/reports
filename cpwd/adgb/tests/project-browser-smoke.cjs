@@ -278,6 +278,27 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert.deepEqual(priorities,{counts:[['all',5],['overdue',1],['today',1],['upcoming',1],['review',1],['undated',1]],ranked:true,excluded:true,invalid:true,review:true,disconnected:true});
  console.log('V68 actionable priority counts, office ranking, date validation and offline guards passed.');
 
+ // V70: verified vs retained snapshots must not be confused with fresh exports.
+ const verification=await h.page.evaluate(()=>{
+  const saved={connected:state.connected,verified:adgbV70SnapshotVerified_,view:adgbInsightsView,register:adgbRegisterData};
+  try{
+   state.connected=true;adgbV70SnapshotVerified_=true;
+   const verified=adgbV70ExportReady_();
+   adgbV70SnapshotVerified_=false;const retainedBlocked=!adgbV70ExportReady_();
+   adgbInsightsView='actions';adgbRegisterData=()=>[];
+   adgbRenderActions_();
+   const retainedWarning=document.getElementById('adgbActionCount').textContent.includes('Last confirmed snapshot');
+   const controlsHidden=['adgbActionPrint','adgbActionCsv'].every(id=>document.getElementById(id).classList.contains('hidden'));
+   state.connected=false;adgbRenderActions_();
+   const unknown=[...document.querySelectorAll('#adgbActionSummary strong')].every(el=>el.textContent==='—')&&document.getElementById('adgbActionOfficeBreakdown').children.length===0;
+   const offlineMessage=document.getElementById('adgbActionRows').textContent.includes('not been verified');
+   return {verified,retainedBlocked,retainedWarning,controlsHidden,unknown,offlineMessage};
+  }finally{state.connected=saved.connected;adgbV70SnapshotVerified_=saved.verified;adgbInsightsView=saved.view;adgbRegisterData=saved.register;adgbRefreshInsights();}
+ });
+ assert.deepEqual(verification,{verified:true,retainedBlocked:true,retainedWarning:true,controlsHidden:true,unknown:true,offlineMessage:true});
+ console.log('V70 verified export gate and unverified display checks passed.');
+
+
 
 
  // V51: isolated responsive control and spacing checks; no real data.
