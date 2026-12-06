@@ -42,6 +42,14 @@ const server=http.createServer((req,res)=>{const file=path.resolve(base,'.'+new 
  assert(texts.includes('Signature: __________________')&&texts.includes('Designation: __________________')&&texts.includes('Office: __________________'));
  assert(printed.head.children[0].textContent.includes('size:A4 portrait'));
  console.log('V47 A4 statement structure checks passed.');
+
+ assert.equal(nodes.filter(n=>n.className==='report-office').length,sample.rows.length);
+ assert.deepEqual(nodes.filter(n=>n.className==='report-office').map(n=>n.textContent),['Office A','Office B']);
+ assert.equal(nodes.filter(n=>n.className==='report-status').length,sample.rows.length);
+ const printCss=printed.head.children[0].textContent;
+ for(const rule of ['counter(page)','counter(pages)','thead{display:table-header-group}','page-break-inside:avoid','page-break-after:avoid','break-inside:avoid'])assert(printCss.includes(rule),'V69 missing print rule: '+rule);
+ console.log('V69 repeated office context, monochrome A4 structure and page numbering rules passed.');
+
  const csv=sandbox.pendingCsvText(sample,'All types','All pending');
  assert(csv.startsWith('\uFEFF"Sl.","Office","Report subject"'));
  assert.equal(csv.trimEnd().split('\r\n').length,3);
