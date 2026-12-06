@@ -7401,7 +7401,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     </div>
 
-    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 26.0.0</span></span>
+    <span>Secure document submission portal · <b id="footerDate"></b> · <span id="footerBuild">Portal file build: 70.0.0</span></span>
 
   </footer>
 
@@ -8378,7 +8378,14 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
 
     function adgbStartupStep_(name,fn){try{fn();}catch(e){console.error('ADGB startup: '+name,e);}}
-    function adgbV22Data_(detail){window.dispatchEvent(new CustomEvent('adgb-v22-data',{detail}));}
+    // V70: a retained snapshot is useful for viewing but must not be exported as current.
+    let adgbV70SnapshotVerified_=false;
+    function adgbV70ExportReady_(){return state.connected===true&&adgbV70SnapshotVerified_&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking');}
+    function adgbV22Data_(detail){
+      adgbV70SnapshotVerified_=detail?.verified===true&&detail?.retained!==true&&detail?.loading!==true;
+      window.dispatchEvent(new CustomEvent('adgb-v22-data',{detail}));
+      if(adgbInsightsView==='actions')adgbStartupStep_('action verification state',adgbRenderActions_);
+    }
     document.addEventListener('DOMContentLoaded',()=>{
       adgbStartupStep_('core events',bindEvents);
       adgbStartupStep_('navigation',adgbInitLayout);
@@ -9346,7 +9353,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           if(data.backendVersion&&$('#footerBuild')){
 
-            $('#footerBuild').textContent='Portal file build: 40.0.0 · Live backend: v'+data.backendVersion;
+            $('#footerBuild').textContent='Portal file build: 70.0.0 · Live backend: v'+data.backendVersion;
 
           }
 
@@ -11571,7 +11578,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         '<div role="button" tabindex="0" data-priority="upcoming" title="Filter upcoming"><strong>'+byPriority('upcoming')+'</strong><span>Upcoming</span></div>'+
         '<div role="button" tabindex="0" data-priority="review" title="Filter verify date"><strong>'+byPriority('review')+'</strong><span>Verify deadline</span></div>'+
         '<div role="button" tabindex="0" data-priority="undated" title="Filter no deadline"><strong>'+byPriority('undated')+'</strong><span>No deadline</span></div>';
-      summary?.querySelectorAll('[data-priority]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.priority===priority.value)));
+      summary?.querySelectorAll('[data-priority]').forEach(card=>{card.setAttribute('aria-pressed',String(card.dataset.priority===priority.value));if(!state.connected)card.querySelector('strong').textContent='—';});
 
       const breakdown=document.getElementById('adgbActionOfficeBreakdown');
 
@@ -11580,7 +11587,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         const max=Math.max(1,...state.offices.map(o=>all.filter(x=>String(x.officeId)===String(o.id)).length));
 
         const ranked=state.offices.map((o,index)=>({o,index,group:all.filter(x=>String(x.officeId)===String(o.id))})).map(x=>({...x,overdue:x.group.filter(y=>y.priority.kind==='overdue').length,today:x.group.filter(y=>y.priority.kind==='today').length})).sort((a,b)=>b.overdue-a.overdue||b.today-a.today||b.group.length-a.group.length||a.index-b.index);
-        breakdown.innerHTML=ranked.map(({o,group,overdue,today:dueToday})=>{
+        breakdown.innerHTML=(state.connected?ranked:[]).map(({o,group,overdue,today:dueToday})=>{
 
           const selected=office.value===String(o.id);
 
@@ -11648,23 +11655,24 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           '<td><span class="adgb-days-indicator" data-status="'+escapeAttr(status)+'">'+escapeHtml(adgbActionDayText_(x,today))+'</span></td></tr>';
 
-      }).join('')||'<tr><td colspan="6">No matching pending reports. Try clearing the office or deadline filters.</td></tr>';
+      }).join('')||(state.connected?'<tr><td colspan="6">No matching pending reports. Try clearing the office or deadline filters.</td></tr>':'<tr><td colspan="6">Current report data has not been verified.</td></tr>');
 
       const count=document.getElementById('adgbActionCount');
 
       if(count)count.textContent=!state.connected?'Live report data is unavailable. Refresh to verify pending reports.':adgbActionVisible_.length+' of '+all.length+' open pending reports shown · as of '+today+
 
-        ' IST · '+adgbActionVisible_.filter(x=>x.priority.kind==='overdue').length+' overdue in selection.';
+        ' IST · '+adgbActionVisible_.filter(x=>x.priority.kind==='overdue').length+' overdue in selection.'+(adgbV70ExportReady_()?'':' Last confirmed snapshot only; refresh before exporting.');
 
-      document.getElementById('adgbActionPrint')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!state.connected);
+      document.getElementById('adgbActionPrint')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!adgbV70ExportReady_());
 
-      document.getElementById('adgbActionCsv')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!state.connected);
+      document.getElementById('adgbActionCsv')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!adgbV70ExportReady_());
 
     }
 
     function adgbExportActionsCsv_(){
 
-      if(!isRecognizedAsAdmin()||!state.connected)return;
+      if(!isRecognizedAsAdmin())return;
+      if(!adgbV70ExportReady_()){showToast('Refresh to verify live report data before exporting.','error');return;}
 
       adgbRenderActions_();
 
@@ -11681,7 +11689,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     function adgbPrintActions_(){
 
       if(!isRecognizedAsAdmin()){showToast('Administrator permission required to print the action list.','error');return;}
-      if(!state.connected){showToast('Refresh to verify live report data before printing.','error');return;}
+      if(!adgbV70ExportReady_()){showToast('Refresh to verify live report data before printing.','error');return;}
 
       adgbRenderActions_();
 
@@ -15949,6 +15957,7 @@ function adgbAlignPreviewLayout(){
     function buildPendingStatusReport(){
 
       if(!isRecognizedAsAdmin())return false;
+      if(!adgbV70ExportReady_()){showToast('Refresh to verify live report data before printing.','error');return false;}
 
 
 
