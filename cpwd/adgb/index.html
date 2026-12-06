@@ -6285,6 +6285,22 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  body.v22-home #adgbNoticeStrip [data-adgb-notice-copy],body.v22-home #adgbNoticeStrip .adgb-lane-pause{display:none!important}
 }
 </style>
+<style id="adgb-v68-action-priorities">
+@media screen{
+ #adgbActionPanel #adgbActionSummary{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px}
+ #adgbActionSummary>div[data-priority="overdue"]{background:#fff1f2;border-color:#f1cdd2}
+ #adgbActionSummary>div[data-priority="overdue"] strong{color:#a92f41}
+ #adgbActionSummary>div[data-priority="today"]{background:#fff7e6;border-color:#ecd7a8}
+ #adgbActionSummary>div[data-priority="today"] strong{color:#88570b}
+ #adgbActionSummary>div[data-priority="review"]{background:#f5f0fc;border-color:#dfd2f1}
+ #adgbActionSummary>div[data-priority="review"] strong{color:#6949a0}
+ #adgbActionSummary>div[data-priority="undated"]{background:#f3f5f7;border-color:#dce2e8}
+ #adgbActionSummary>div[data-priority="upcoming"] strong{color:#185b96}
+ #adgbActionSummary>div[aria-pressed="true"]{outline:2px solid #28649b;outline-offset:1px}
+ #adgbActionPanel .adgb-action-priority[data-priority="upcoming"]{background:#edf5ff;color:#185b96}
+ #adgbActionPanel .office-metrics{white-space:normal;overflow-wrap:anywhere}
+}
+</style>
 </head>
 
 
@@ -7181,7 +7197,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       </div>
 
-      <div id="adgbActionOfficeBreakdown" class="adgb-action-office-breakdown" aria-label="Office pending workload"></div><p id="adgbActionCount" class="adgb-insights-count" aria-live="polite"></p><p class="adgb-insights-count">Days remaining are calculated in India time; an unconfigured or disputed deadline is never guessed.</p>
+      <div id="adgbActionOfficeBreakdown" class="adgb-action-office-breakdown" aria-label="Office pending workload"></div><p id="adgbActionCount" class="adgb-insights-count" aria-live="polite"></p><p class="adgb-insights-count">Open pending submissions only; closed submissions are excluded. Offices with the most overdue reports appear first. Deadlines use India time; unconfigured or disputed dates are never guessed.</p>
 
       <div class="adgb-insights-scroll"><table class="adgb-register-table"><thead><tr><th>Priority</th><th>Office</th><th>Report subject</th><th>Type</th><th>Deadline</th><th>Days remaining</th></tr></thead><tbody id="adgbActionRows"><tr><td colspan="6">No data loaded.</td></tr></tbody></table></div>
 
@@ -11377,6 +11393,12 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     // No deadline is assumed for subjects that have none. Today's date uses India time.
 
+    function adgbV68ValidDate_(value){
+      const date=String(value||'');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+      const parsed=new Date(date+'T00:00:00Z');
+      return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date;
+    }
     function adgbDeadlineForSubject(subject){
 
       const raw=[];
@@ -11387,7 +11409,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(!raw.length)return {date:'',review:false};
 
-      if(raw.some(date=>!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||reportingDeadlineMismatch(subject,date)))return {date:'',review:true};
+      if(raw.some(date=>!adgbV68ValidDate_(date)||reportingDeadlineMismatch(subject,date)))return {date:'',review:true};
 
       return {date:raw.sort()[0],review:false};
 
@@ -11434,6 +11456,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
             dueDate:deadline.date,
 
             deadlineReview:deadline.review,
+            submissionClosed:subject.submissionEnabled===false,
 
             subject:String(subject.name||''),
 
@@ -11533,7 +11556,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const today=adgbTodayIST();
 
-      const all=adgbRegisterData().filter(x=>!x.submitted).map(x=>({...x,priority:adgbActionPriority_(x,today)}));
+      const all=(state.connected?adgbRegisterData():[]).filter(x=>!x.submitted&&!x.submissionClosed).map(x=>({...x,priority:adgbActionPriority_(x,today)}));
 
       const byPriority=key=>all.filter(x=>x.priority.kind===key).length;
 
@@ -11545,7 +11568,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         '<div role="button" tabindex="0" data-priority="today" title="Filter due today"><strong>'+byPriority('today')+'</strong><span>Due today</span></div>'+
 
-        '<div role="button" tabindex="0" data-priority="review" title="Filter verify date"><strong>'+byPriority('review')+'</strong><span>Verify deadline</span></div>';
+        '<div role="button" tabindex="0" data-priority="upcoming" title="Filter upcoming"><strong>'+byPriority('upcoming')+'</strong><span>Upcoming</span></div>'+
+        '<div role="button" tabindex="0" data-priority="review" title="Filter verify date"><strong>'+byPriority('review')+'</strong><span>Verify deadline</span></div>'+
+        '<div role="button" tabindex="0" data-priority="undated" title="Filter no deadline"><strong>'+byPriority('undated')+'</strong><span>No deadline</span></div>';
+      summary?.querySelectorAll('[data-priority]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.priority===priority.value)));
 
       const breakdown=document.getElementById('adgbActionOfficeBreakdown');
 
@@ -11553,11 +11579,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         const max=Math.max(1,...state.offices.map(o=>all.filter(x=>String(x.officeId)===String(o.id)).length));
 
-        breakdown.innerHTML=state.offices.map(o=>{
-
-          const group=all.filter(x=>String(x.officeId)===String(o.id));
-
-          const overdue=group.filter(x=>x.priority.kind==='overdue').length;
+        const ranked=state.offices.map((o,index)=>({o,index,group:all.filter(x=>String(x.officeId)===String(o.id))})).map(x=>({...x,overdue:x.group.filter(y=>y.priority.kind==='overdue').length,today:x.group.filter(y=>y.priority.kind==='today').length})).sort((a,b)=>b.overdue-a.overdue||b.today-a.today||b.group.length-a.group.length||a.index-b.index);
+        breakdown.innerHTML=ranked.map(({o,group,overdue,today:dueToday})=>{
 
           const selected=office.value===String(o.id);
 
@@ -11567,7 +11590,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             '<span class="office-meter"><i style="width:'+Math.round(group.length/max*100)+'%"></i></span>'+
 
-            '<span class="office-metrics">'+overdue+' overdue · '+group.filter(x=>x.priority.kind==='today').length+' due today</span></button>';
+            '<span class="office-metrics">'+overdue+' overdue · '+dueToday+' due today · '+group.filter(x=>x.priority.kind==='review').length+' verify date</span></button>';
 
         }).join('');
 
@@ -11629,19 +11652,19 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const count=document.getElementById('adgbActionCount');
 
-      if(count)count.textContent=adgbActionVisible_.length+' of '+all.length+' pending reports shown · as of '+today+
+      if(count)count.textContent=!state.connected?'Live report data is unavailable. Refresh to verify pending reports.':adgbActionVisible_.length+' of '+all.length+' open pending reports shown · as of '+today+
 
         ' IST · '+adgbActionVisible_.filter(x=>x.priority.kind==='overdue').length+' overdue in selection.';
 
-      document.getElementById('adgbActionPrint')?.classList.toggle('hidden',!isRecognizedAsAdmin());
+      document.getElementById('adgbActionPrint')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!state.connected);
 
-      document.getElementById('adgbActionCsv')?.classList.toggle('hidden',!isRecognizedAsAdmin());
+      document.getElementById('adgbActionCsv')?.classList.toggle('hidden',!isRecognizedAsAdmin()||!state.connected);
 
     }
 
     function adgbExportActionsCsv_(){
 
-      if(!isRecognizedAsAdmin())return;
+      if(!isRecognizedAsAdmin()||!state.connected)return;
 
       adgbRenderActions_();
 
@@ -11658,6 +11681,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     function adgbPrintActions_(){
 
       if(!isRecognizedAsAdmin()){showToast('Administrator permission required to print the action list.','error');return;}
+      if(!state.connected){showToast('Refresh to verify live report data before printing.','error');return;}
 
       adgbRenderActions_();
 
