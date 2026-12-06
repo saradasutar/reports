@@ -8395,10 +8395,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     function adgbStartupStep_(name,fn){try{fn();}catch(e){console.error('ADGB startup: '+name,e);}}
     // V70: a retained snapshot is useful for viewing but must not be exported as current.
-    let adgbV70SnapshotVerified_=false;
-    function adgbV70ExportReady_(){return state.connected===true&&adgbV70SnapshotVerified_&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking');}
+    let adgbV70SnapshotVerified_=false,adgbV75SnapshotScope_='';
+    function adgbV70ExportReady_(){return state.connected===true&&adgbV70SnapshotVerified_&&adgbV75SnapshotScope_===adgbV40Scope_()&&adgbFeatureAllowedClient_('reportsPrint')&&navigator.onLine!==false&&!document.documentElement.classList.contains('adgb-auth-locking');}
     function adgbV22Data_(detail){
       adgbV70SnapshotVerified_=detail?.verified===true&&detail?.retained!==true&&detail?.loading!==true;
+      adgbV75SnapshotScope_=adgbV70SnapshotVerified_?adgbV40Scope_():'';
       window.dispatchEvent(new CustomEvent('adgb-v22-data',{detail}));
       if(adgbInsightsView==='actions')adgbStartupStep_('action verification state',adgbRenderActions_);
     }
@@ -10202,6 +10203,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
+    let adgbV75SettingsScope_='';
     function adgbFeatureDraw_(){
 
       if(!adgbFeatureManageReady_)return;
@@ -10319,6 +10321,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         adgbFeatureSaved_=adgbFeatureClone_(response.flags);adgbFeatureVersion_=response.version;
 
         adgbFeatureManageReady_=true;
+        adgbV75SettingsScope_=String(window.ADGB_AUTH?.token||'');
 
         for(const id of ['adgbControlPresetRestricted','adgbControlPresetDefault'])document.getElementById(id).disabled=false;
 
@@ -10331,6 +10334,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     async function adgbFeatureSaveAdmin_(){
 
       if(!adgbFeatureManageReady_||!adgbFeatureDirty_())return;
+      if(adgbV75SettingsScope_!==String(window.ADGB_AUTH?.token||'')||!isRecognizedAsAdmin()){adgbFeatureStatus_('Session changed. Reload settings before saving.',false);return;}
 
       if(!window.confirm('Apply these feature settings to public, viewer, office and administrator audiences? Existing login permissions will still apply.'))return;
 
@@ -14852,7 +14856,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     window.addEventListener('adgb-auth-changed',()=>{
 
       adgbAdminNavRefresh_();
-
+      if(adgbV75SettingsScope_!==String(window.ADGB_AUTH?.token||'')){
+        adgbFeatureManageReady_=false;
+        const rows=document.getElementById('adgbControlRows');if(rows)rows.innerHTML='<tr><td colspan="5">Reload settings for this session.</td></tr>';
+        for(const id of ['adgbControlSave','adgbControlSaveBottom','adgbControlDiscard']){const el=document.getElementById(id);if(el)el.disabled=true;}
+      }
       try{adgbFeatureApply_();}catch{}
 
       adgbAdminNavRefresh_();
