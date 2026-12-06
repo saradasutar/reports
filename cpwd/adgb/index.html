@@ -5788,6 +5788,19 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 #adgbRichNoticeLines .adgb-rich-line input[type=text]{width:100%;min-height:39px;border:1px solid #cbd8e5;border-radius:7px;padding:8px 10px}
 #adgbRichNoticeLines .adgb-rich-line input[type=color]{width:42px;height:38px;padding:2px;border:1px solid #ccd8e4;border-radius:7px;background:#fff;cursor:pointer}
 #adgbRichNoticeLines .adgb-rich-line button{min-height:34px;border:1px solid #f0c5c8;border-radius:7px;background:#fff1f2;color:#a52d3a;font-size:20px;font-weight:800;cursor:pointer}
+/* V80 independent notice message designer */
+#adgbRichNoticeLines .adgb-rich-line{grid-template-columns:minmax(0,1fr)!important;gap:7px;padding:12px}
+#adgbRichNoticeLines .adgb-rich-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#174a79;font-size:13px}
+#adgbRichNoticeLines .adgb-rich-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#adgbRichNoticeLines .adgb-rich-controls label{display:grid;grid-template-columns:1fr;gap:5px}
+#adgbRichNoticeLines .adgb-rich-controls select{min-width:0;width:100%}
+#adgbRichNoticeLines .adgb-rich-controls input[type=color]{width:100%;max-width:100px}
+#adgbRichNoticeLines .adgb-rich-line button{font-size:12px;min-height:30px;padding:4px 9px}
+#adgbRichNoticeLines .adgb-rich-sample{min-height:34px;border-radius:6px;padding:7px 9px;overflow-wrap:anywhere}
+#adgbRichNoticeLines .adgb-rich-sample span{border-radius:4px;padding:2px 5px}
+#adgbRichNoticeLines .adgb-rich-status{font-size:11px;color:#52677e}
+.adgb-notice-colour-presets button[data-notice-bg],.adgb-notice-colour-presets button[data-notice-colour]{border:1px solid #abbdd0!important;background:var(--notice-swatch-bg,#fff)!important;color:var(--notice-swatch-fg,#25344a)!important}
+@media(max-width:500px){#adgbRichNoticeLines .adgb-rich-controls{grid-template-columns:1fr}}
 .adgb-notice-track.adgb-notice-static,.adgb-notice-track.adgb-notice-static *{animation:none!important;transition:none!important}
 .adgb-notice-track.adgb-notice-static{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:100%!important;max-width:100%!important;white-space:normal!important;transform:none!important;text-align:center!important}
 .adgb-notice-track.adgb-notice-static>.adgb-rich-message{display:inline-flex!important;align-items:center;justify-content:center;flex:0 1 auto!important;white-space:normal!important;text-align:center!important;margin:0 8px!important}
@@ -7013,11 +7026,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           <label class="adgb-notice-plain-label">Notice text <textarea id="adgbNoticeText" maxlength="220" rows="4" placeholder="Example:\nImportant announcement\nAll offices must submit the report by 5 PM."></textarea></label>
 
-          <details id="adgbRichNoticeEditor" class="adgb-rich-notice-editor"><summary><strong>Optional: customise each line colour and highlighter</strong></summary><small>Choose a text colour and highlight colour for individual lines. Leave colours unchanged for a simple notice.</small>
+          <details id="adgbRichNoticeEditor" class="adgb-rich-notice-editor" open><summary><strong>Notice designer · independent text colours and highlights</strong></summary><small>Choose a palette colour or any custom colour for each message. The first message uses the selected Moving line, the second uses the other row. Highlight is optional.</small>
 
             <div id="adgbRichNoticeLines"></div>
 
-            <button type="button" id="adgbRichNoticeAdd">+ Add coloured line</button>
+            <button type="button" id="adgbRichNoticeAdd">+ Add message on the other line</button>
 
           </details><p id="adgbNoticeTextCounter" class="adgb-notice-charcount">0 / 220 characters</p><p id="adgbNoticeDraftStatus" class="adgb-notice-draft-status" aria-live="polite">New notice · not published</p>
 
@@ -7075,7 +7088,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
             <label>Line 1 display mode<select id="adgbNoticeLane1Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Upper row: scroll continuously or remain visible.</small></label>
             <label>Line 2 display mode<select id="adgbNoticeLane2Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Lower row: independent of Line 1.</small></label>
           </div>
-          <div class="adgb-notice-style-grid">
+          <h4 class="adgb-notice-step">Shared board appearance</h4><p class="adgb-notice-simple-help">Background and typography apply to both rows; the notice designer above can override text and highlight per message.</p><div class="adgb-notice-style-grid">
 
             <label>Background <select id="adgbNoticeBackgroundMode" aria-label="Moving notice background"><option value="solid">Coloured background</option><option value="transparent">No Background (transparent)</option></select><input type="color" id="adgbNoticeBackgroundColor" value="#fff7cc" aria-label="Moving notice background colour"></label>
 
@@ -7087,7 +7100,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           </div>
 
-          <div class="adgb-notice-colour-presets" aria-label="Suggested background colours"><span>Background presets:</span><button type="button" data-notice-bg="#fff7cc">Light yellow</button><button type="button" data-notice-bg="#ffffff">White</button><button type="button" data-notice-bg="#e8f2ff">Light blue</button><button type="button" data-notice-bg="#e6f6e9">Light green</button><button type="button" data-notice-bg="#fff0f2">Light pink</button><button type="button" data-notice-bg="transparent">No background</button></div>
+          <div class="adgb-notice-colour-presets" aria-label="Suggested background colours"><span>Background presets:</span><button type="button" data-notice-bg="#fff7cc">Light yellow</button><button type="button" data-notice-bg="#ffffff">White</button><button type="button" data-notice-bg="#e8f2ff">Light blue</button><button type="button" data-notice-bg="#e6f6e9">Light green</button><button type="button" data-notice-bg="#fff0f2">Light pink</button><button type="button" data-notice-bg="#f1eaff">Lavender</button><button type="button" data-notice-bg="#ffe9d6">Peach</button><button type="button" data-notice-bg="#e2f5f2">Mint</button><button type="button" data-notice-bg="#123653">Deep navy</button><button type="button" data-notice-bg="transparent">No background</button></div>
 
           <div class="adgb-notice-colour-presets" aria-label="Suggested readable text colours">
 
@@ -7101,7 +7114,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             <button type="button" data-notice-colour="#5e2885" aria-label="Dark violet text">Violet</button>
 
-            <button type="button" data-notice-colour="#2b2b2b" aria-label="Almost black text">Black</button>
+            <button type="button" data-notice-colour="#2b2b2b" aria-label="Almost black text">Black</button><button type="button" data-notice-colour="#ffffff" aria-label="White text">White</button><button type="button" data-notice-colour="#9a3412" aria-label="Dark orange text">Orange</button>
 
           </div>
 
@@ -12168,6 +12181,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       if(previewBanner){previewBanner.style.backgroundColor=style.backgroundColor==='transparent'?'transparent':style.backgroundColor;previewBanner.style.borderColor=style.backgroundColor==='transparent'?'transparent':'#edda82';}
 
       adgbNoticePreviewStyle_=style;
+      adgbRichUpdateSamples_();
 
       adgbNoticeRenderStrip_();
 
@@ -12249,7 +12263,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
-    function adgbRichTextNode_(line, fallback){
+    function adgbRichTextNode_(line, fallback, boardBackground){
 
       const node=document.createElement('span');node.className='adgb-rich-line-display';
 
@@ -12266,6 +12280,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         node.style.color=adgbNoticeContrast_('#111827',line.bg)>=4.5?'#111827':'#ffffff';
 
       if(!line.color&&fallback)node.style.color=fallback;
+      const actualBg=adgbRichHex_.test(line.bg)?line.bg:boardBackground;
+      const chosen=line.color||fallback;if(actualBg&&chosen&&adgbNoticeContrast_(chosen,actualBg)<4.5)node.style.color=adgbNoticeContrast_('#111827',actualBg)>=4.5?'#111827':'#ffffff';
 
       return node;
 
@@ -12281,105 +12297,73 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
-    function adgbRichRenderEditor_(){
-
-      const host=document.getElementById('adgbRichNoticeLines');
-
-      const source=document.getElementById('adgbNoticeText');
-
-      if(!host||!source)return;
-
-      host.replaceChildren();
-
-      adgbRichParse_(source.value).forEach((line,index)=>{
-
+    const adgbRichPresets_=[['#bd1726','Dark red'],['#003366','Navy'],['#06634d','Green'],['#5e2885','Violet'],['#111827','Black'],['#ffffff','White'],['#9a3412','Orange'],['#fff7cc','Yellow'],['#e8f2ff','Light blue'],['#e6f6e9','Light green'],['#fff0f2','Pink'],['#f1eaff','Lavender'],['#ffe9d6','Peach'],['#e2f5f2','Mint']];
+    let adgbRichCompiling_=false,adgbRichRenderedValue_=null;
+    function adgbRichEncode_(line){return line.color?'['+line.color+'/'+(line.bg==='none'?'-':line.bg)+']'+line.text:line.text;}
+    function adgbRichRenderEditor_(extra=false){
+      const host=document.getElementById('adgbRichNoticeLines'),source=document.getElementById('adgbNoticeText');if(!host||!source)return;
+      const lines=adgbRichParse_(source.value);if(extra&&lines.length<2)lines.push({text:'',color:'',bg:'none'});
+      host.replaceChildren();adgbRichRenderedValue_=source.value;
+      function control(title,value,defaultValue,inheritLabel){
+        const label=document.createElement('label');label.textContent=title;
+        const select=document.createElement('select');select.setAttribute('aria-label',title);
+        [['',inheritLabel],...adgbRichPresets_,['custom','Custom colour']].forEach(([v,name])=>{const option=document.createElement('option');option.value=v;option.textContent=name;select.append(option);});
+        const picker=document.createElement('input');picker.type='color';picker.value=adgbRichHex_.test(value)?value:defaultValue;picker.setAttribute('aria-label','Custom '+title);
+        select.value=!adgbRichHex_.test(value)?'':adgbRichPresets_.some(([v])=>v===value)?value:'custom';picker.hidden=select.value!=='custom';
+        select.addEventListener('change',()=>{picker.hidden=select.value!=='custom';adgbRichCompile_();});picker.addEventListener('input',adgbRichCompile_);
+        label.append(select,picker);return {label,select,picker};
+      }
+      lines.forEach((line,index)=>{
         const row=document.createElement('div');row.className='adgb-rich-line';row.dataset.line=String(index);
-
-        const input=document.createElement('input');input.type='text';input.value=line.text;input.maxLength=220;input.setAttribute('aria-label','Notice line '+(index+1));
-
-        const fg=document.createElement('input');fg.type='color';fg.value=adgbRichHex_.test(line.color)?line.color:'#bd1726';fg.title='Text colour';
-
-        const bg=document.createElement('input');bg.type='color';bg.value=adgbRichHex_.test(line.bg)?line.bg:'#fff7cc';bg.title='Highlighter colour';
-
-        const del=document.createElement('button');del.type='button';del.textContent='×';del.title='Remove line';
-
-        row.append(input,fg,bg,del);host.appendChild(row);
-
-        // Colour options are opt-in; old notices remain plain unless edited.
-
-        fg.dataset.enabled=line.color?'1':'0';bg.dataset.enabled=line.bg!=='none'?'1':'0';
-
-        fg.addEventListener('input',()=>{fg.dataset.enabled='1';adgbRichCompile_();});
-
-        bg.addEventListener('input',()=>{bg.dataset.enabled='1';fg.dataset.enabled='1';adgbRichCompile_();});
-
+        const header=document.createElement('div');header.className='adgb-rich-head';
+        const name=document.createElement('strong');name.dataset.richLane='';header.append(name);
+        const del=document.createElement('button');del.type='button';del.textContent='Remove message';header.append(del);
+        const input=document.createElement('input');input.type='text';input.value=line.text;input.maxLength=220;input.placeholder='Type your notice here';input.setAttribute('aria-label','Notice message '+(index+1));
+        const tools=document.createElement('div');tools.className='adgb-rich-controls';
+        const fg=control('Text colour',line.color,'#bd1726','Use board colour'),bg=control('Highlight / message background',line.bg,'#fff7cc','No highlight');
+        fg.select.dataset.richFg='';bg.select.dataset.richBg='';fg.picker.dataset.richFgCustom='';bg.picker.dataset.richBgCustom='';tools.append(fg.label,bg.label);
+        const clear=document.createElement('button');clear.type='button';clear.textContent='Reset colours';clear.addEventListener('click',()=>{fg.select.value='';bg.select.value='';fg.picker.hidden=true;bg.picker.hidden=true;adgbRichCompile_();});
+        const sample=document.createElement('div');sample.className='adgb-rich-sample';sample.setAttribute('aria-label','Message appearance preview');
+        const status=document.createElement('small');status.className='adgb-rich-status';
+        row.append(header,input,tools,clear,sample,status);host.append(row);
         input.addEventListener('input',adgbRichCompile_);
-
-        del.addEventListener('click',()=>{
-
-          const lines=adgbRichParse_(source.value);lines.splice(index,1);
-
-          source.value=lines.map(adgbRichEncode_).join('\n');adgbRichRenderEditor_();source.dispatchEvent(new Event('input'));
-
-        });
-
+        del.addEventListener('click',()=>{row.remove();adgbRichCompile_();adgbRichRenderEditor_();});
+      });adgbRichUpdateSamples_();
+    }
+    function adgbRichRowValue_(row){
+      const selected=key=>{const value=row.querySelector('[data-rich-'+key+']').value;return value==='custom'?row.querySelector('[data-rich-'+key+'-custom]').value:value;};
+      const bg=selected('bg')||'none',style=adgbNoticeStyleFromForm_();
+      return {text:row.querySelector('input[type=text]').value,color:selected('fg')||(bg!=='none'?style.textColor:''),bg};
+    }
+    function adgbRichUpdateSamples_(){
+      const rows=[...document.querySelectorAll('#adgbRichNoticeLines .adgb-rich-line')],style=adgbNoticeStyleFromForm_(),first=Number(document.getElementById('adgbNoticeLane')?.value)===2?1:0;
+      rows.forEach((row,index)=>{
+        const line=adgbRichRowValue_(row),sample=row.querySelector('.adgb-rich-sample'),status=row.querySelector('.adgb-rich-status'),bg=line.bg==='none'?style.backgroundColor:line.bg,fg=line.color||style.textColor;
+        row.querySelector('[data-rich-lane]').textContent='Message '+(index+1)+' · Line '+((first+index)%2+1);
+        sample.style.backgroundColor=style.backgroundColor;sample.style.color=style.textColor;sample.replaceChildren(adgbRichTextNode_({...line,text:line.text||'Sample notice'},style.textColor,style.backgroundColor));
+        const ratio=adgbNoticeContrast_(fg,bg);status.textContent=ratio>=4.5?'Readable colour combination':'Low contrast — readable text will be used on display.';
       });
-
+      const add=document.getElementById('adgbRichNoticeAdd');if(add)add.disabled=rows.length>=2||!rows[0]?.querySelector('input[type=text]').value.trim();
     }
-
-    function adgbRichEncode_(line){
-
-      return line.color?'['+line.color+'/'+(line.bg==='none'?'-':line.bg)+']'+line.text:line.text;
-
-    }
-
-    let adgbRichCompiling_=false;
-
     function adgbRichCompile_(){
-
       const source=document.getElementById('adgbNoticeText');if(!source)return;
-
       const rows=[...document.querySelectorAll('#adgbRichNoticeLines .adgb-rich-line')];
-
-      const value=rows.map(row=>{
-
-        const [input,fg,bg]=row.querySelectorAll('input');
-
-        return adgbRichEncode_({text:input.value,color:fg.dataset.enabled==='1'?fg.value:'',bg:bg.dataset.enabled==='1'?bg.value:'none'});
-
-      }).join('\n');
-
-      if(value.length>220){adgbNoticeStatus_('220-character limit reached. Shorten lines or remove formatting.');return;}
-
-      source.value=value;
-
-      adgbRichCompiling_=true;
-
+      const value=rows.map(adgbRichRowValue_).filter(line=>line.text.trim()).map(adgbRichEncode_).join('\n');
+      source.value=value;adgbRichRenderedValue_=value;adgbRichCompiling_=true;
       try{source.dispatchEvent(new Event('input'));}finally{adgbRichCompiling_=false;}
-
+      adgbRichUpdateSamples_();if(value.length>220)adgbNoticeStatus_('Notice exceeds the 220-character storage limit. Shorten the text before saving.');
     }
-
     function adgbRichInit_(){
-
       const source=document.getElementById('adgbNoticeText');if(!source)return;
-
-      source.addEventListener('change',()=>{if(!adgbRichCompiling_)adgbRichRenderEditor_();});document.getElementById('adgbRichNoticeEditor')?.addEventListener('toggle',()=>{if(document.getElementById('adgbRichNoticeEditor')?.open)adgbRichRenderEditor_();});
-
-      document.getElementById('adgbRichNoticeAdd')?.addEventListener('click',()=>{
-
-        const value=source.value?source.value+'\nNew line':'New line';
-
-        if(value.length>220){adgbNoticeStatus_('Notice limit is 220 characters.');return;}
-
-        source.value=value;source.dispatchEvent(new Event('input'));
-
+      source.addEventListener('input',()=>{if(!adgbRichCompiling_)adgbRichRenderEditor_();});
+      document.getElementById('adgbRichNoticeAdd')?.addEventListener('click',()=>adgbRichRenderEditor_(true));
+      document.getElementById('adgbNoticeLane')?.addEventListener('change',adgbRichUpdateSamples_);adgbRichRenderEditor_();
+      document.querySelectorAll('[data-notice-bg],[data-notice-colour]').forEach(btn=>{
+        const bg=btn.dataset.noticeBg,fg=btn.dataset.noticeColour;
+        if(bg&&bg!=='transparent'){btn.style.setProperty('--notice-swatch-bg',bg);btn.style.setProperty('--notice-swatch-fg',adgbNoticeContrast_('#111827',bg)>=4.5?'#111827':'#ffffff');}
+        if(fg){btn.style.setProperty('--notice-swatch-fg',fg);btn.style.setProperty('--notice-swatch-bg',fg==='#ffffff'?'#123653':'#ffffff');}
       });
-
-      adgbRichRenderEditor_();
-
     }
-
-
 
     // V1 Studio: data from authorised in-memory portal status, or explicit admin CSV import.
 
@@ -12813,7 +12797,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       adgbNoticeDraftIndicator_();
 
-      const draftText=String(document.getElementById('adgbNoticeText')?.value||'').trim();
+      const source=document.getElementById('adgbNoticeText');if(source&&!adgbRichCompiling_&&source.value!==adgbRichRenderedValue_)adgbRichRenderEditor_();
+      const draftText=String(source?.value||'').trim();
       const target=String(document.getElementById('adgbNoticeTarget')?.value||'ALL');
       const enabled=document.getElementById('adgbNoticeEnabled')?.checked===true;
       const start=String(document.getElementById('adgbNoticeStart')?.value||'');
@@ -12868,7 +12853,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
           }else{
             adgbRichParse_(item.value).forEach((part,partIndex)=>{
               if(partIndex)node.appendChild(document.createTextNode(' '));
-              node.appendChild(adgbRichTextNode_(part));
+              node.appendChild(adgbRichTextNode_(part,adgbNoticeStyleFromForm_().textColor,adgbNoticeStyleFromForm_().backgroundColor));
             });
           }
         });
@@ -13003,7 +12988,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(strip.hidden){track1.replaceChildren();track2.replaceChildren();adgbNoticeLastRenderedKey_='';return;}
 
-      const nextKey=JSON.stringify({lanes,noticeLinks,modes:laneModes,size,weight,width:Math.round(strip.clientWidth)});
+      const nextKey=JSON.stringify({lanes,noticeLinks,modes:laneModes,size,weight,background,safeColour,width:Math.round(strip.clientWidth)});
 
       if(nextKey!==adgbNoticeLastRenderedKey_){
 
@@ -13017,7 +13002,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             const bullet=document.createElement('span');bullet.textContent='●';span.appendChild(bullet);
 
-            adgbRichParse_(message).forEach((part,partIndex)=>{if(partIndex)span.appendChild(document.createTextNode(' '));span.appendChild(adgbRichTextNode_(part));});
+            adgbRichParse_(message).forEach((part,partIndex)=>{if(partIndex)span.appendChild(document.createTextNode(' '));span.appendChild(adgbRichTextNode_(part,safeColour,background));});
             track.appendChild(span);
           }
           noticeLinks[index].forEach(item=>{
@@ -13610,6 +13595,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         document.getElementById('adgbNoticeBackgroundMode').value=bg==='transparent'?'transparent':'solid';
 
         if(bg!=='transparent')document.getElementById('adgbNoticeBackgroundColor').value=bg;
+        const fg=document.getElementById('adgbNoticeTextColor');if(adgbNoticeContrast_(fg.value,bg)<4.5)fg.value=adgbNoticeContrast_('#111827',bg)>=4.5?'#111827':'#ffffff';
 
         adgbNoticeStylePreview_();
 

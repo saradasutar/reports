@@ -225,6 +225,26 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeLayout,{moving:true,largeText:true,stationary:true,staticPauseHidden:true,decorativeCopies:true,single:true});
  console.log('V66 notice sizing, movement, static controls and accessible copies checks passed.');
+ const designer=await h.page.evaluate(()=>{
+  const source=document.getElementById('adgbNoticeText'),lane=document.getElementById('adgbNoticeLane'),old=source.value,oldLane=lane.value;
+  try{
+   source.value='First';lane.value='1';adgbRichRenderEditor_(true);
+   const rows=[...document.querySelectorAll('#adgbRichNoticeLines .adgb-rich-line')];
+   rows[0].querySelector('[data-rich-fg]').value='#003366';rows[0].querySelector('[data-rich-bg]').value='#fff7cc';
+   rows[1].querySelector('input[type=text]').value='Second';rows[1].querySelector('[data-rich-fg]').value='#06634d';rows[1].querySelector('[data-rich-bg]').value='#e8f2ff';
+   adgbRichCompile_();
+   const saved=source.value==='[#003366/#fff7cc]First\n[#06634d/#e8f2ff]Second';
+   const labels=rows.map(r=>r.querySelector('[data-rich-lane]').textContent).join('|');
+   rows[0].querySelector('[data-rich-bg]').value='';adgbRichCompile_();
+   const removed=source.value.startsWith('[#003366/-]First');
+   source.value='Replacement';adgbRichRenderEditor_();
+   const reload=document.querySelector('#adgbRichNoticeLines input[type=text]').value==='Replacement';
+   const readable=adgbRichTextNode_({text:'Test',color:'#ffffff',bg:'none'},'#ffffff','#ffffff').style.color!=='rgb(255, 255, 255)';
+   return {saved,labels,removed,reload,readable};
+  }finally{source.value=old;lane.value=oldLane;adgbRichRenderEditor_();}
+ });
+ assert.deepEqual(designer,{saved:true,labels:'Message 1 · Line 1|Message 2 · Line 2',removed:true,reload:true,readable:true});
+ console.log('V80 independent notice colour and highlight designer checks passed.');
 
  // V67: exercise actual office filtering and pending aggregation without live writes.
  const optimisation=await h.page.evaluate(()=>{
