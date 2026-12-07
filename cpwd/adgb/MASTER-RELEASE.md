@@ -35,3 +35,7 @@ Release gates: syntactic checks; isolated browser tests; packaged route/assets t
 ## Master backend 34.1 compatibility
 
 User-supplied V33 Code.gs already contains V81 lane colours and V29–V33 registry, scoped access, builder, collection and revision-bound main-office confirmation handlers. The private candidate is provided separately; never publish private Apps Script configuration in this repository. New changes persist independent moving/static modes, use a coherent locked notice read, allow an expected configuration digest on notice writes, and expose an administrator-only code capability inventory. The frontend enables persistent mode controls only when the response confirms support and supplies the digest when available. Code presence is not proof of authenticated live integration. Project.gs remains unchanged; no automatic triggers added.
+
+## Workspace preference extension
+
+Added optional icon-only desktop rail alongside existing expanded/hidden modes, accessible navigation labels, opt-in remembered expanded sections, and an opt-in role-based opening page (administrator actions, recognised office role pending, otherwise regular reports). Local browser preferences only; no records, office identifiers, session tokens or access changes stored. This addresses the remaining presentation parts of items 2, 4 and 6, but does not implement drag-and-drop layouts or server-side workflow configuration.

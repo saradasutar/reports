@@ -310,6 +310,20 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(compatibility,{transparent:'transparent',capabilityButton:1,modeSupport:1});
  console.log('Master backend compatibility control and transparent row checks passed.');
+ const workspacePrefs=await h.page.evaluate(()=>{
+  const api=window.ADGBDisplayPreferences,old=api.get();
+  const panels=['v22CpcDetails','v22OfficeProgress','v22Activity'],oldOpen=panels.map(id=>document.getElementById(id).open);
+  try{
+   api.set({...old,sidebar:'icons',rememberPanels:true,panels:['v22OfficeProgress','invalid-id']});
+   const p=api.get(),labels=[...document.querySelectorAll('.adgb-side-nav .adgb-nav-item')].every(x=>!!x.getAttribute('aria-label'));
+   const icons=document.body.classList.contains('adgb-sidebar-icons')&&!document.body.classList.contains('ux21-wide');
+   const sections=panels.filter(id=>document.getElementById(id).open);
+   api.set({...old,sidebar:'collapsed'});const hidden=document.body.classList.contains('ux21-wide')&&!document.body.classList.contains('adgb-sidebar-icons');
+   return {icons,hidden,labels,sections,validated:p.panels};
+  }finally{api.set(old);panels.forEach((id,i)=>{document.getElementById(id).open=oldOpen[i];});}
+ });
+ assert.deepEqual(workspacePrefs,{icons:true,hidden:true,labels:true,sections:['v22OfficeProgress'],validated:['v22OfficeProgress']});
+ console.log('Master sidebar modes, accessible labels and remembered dashboard sections checks passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);

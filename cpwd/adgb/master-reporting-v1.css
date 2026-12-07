@@ -12,3 +12,18 @@
 @media(max-width:760px){#adgbMasterAnalysisTabs button,.adgb-master-controls button,.adgb-master-controls select{min-height:44px}.adgb-master-analysis{margin:6px}}
 }
 @media print{.adgb-master-analysis{display:none!important}}
+/* Master preferences: compact desktop icon rail; mobile retains the existing menu. */
+@media screen and (min-width:1001px){
+ body.v22-home.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-shell:not(.matrix-expanded){grid-template-columns:66px minmax(0,1fr)!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-sidebar{padding:9px 5px!important;gap:9px!important;overflow:visible}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-side-nav{gap:5px!important;min-width:0}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-side-nav .adgb-nav-item:not([hidden]):not([data-adgb-disabled=true]){display:flex!important;justify-content:center!important;align-items:center!important;min-height:36px!important;min-width:0!important;width:100%!important;padding:5px!important;font-size:19px!important;box-sizing:border-box;gap:0!important;text-align:center}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-side-nav .adgb-nav-item>span,body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .v22-nav-caption,body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .v22-bottom-links,body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-sidebar-foot strong,body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-sidebar-foot small{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .v22-workspace-label{font-size:0!important;text-align:center;padding:9px 2px!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .v22-workspace-label::before{content:'ADG';font-size:12px;font-weight:800;color:#fff}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .v22-workspace-label small{display:none!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) #adgbMoreTools{font-size:0!important;text-align:center;min-height:34px;padding:5px!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) #adgbMoreTools::before{content:'···';font-size:22px}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) #adgbMoreTools span{display:none!important}
+ body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-sidebar-foot{justify-content:center;padding:6px!important}
+}
