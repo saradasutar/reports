@@ -273,6 +273,20 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeLocation,{standalone:true,oneEntry:true,initialHidden:true,adminOnlyMarkup:true,oldToggleGone:true,singleEditor:true});
  console.log('Dedicated Noticeboard sidebar workspace checks passed.');
+ const dedicated=await h.page.evaluate(()=>{
+  const root=document.getElementById('adgbControlPanel');
+  const original=document.body.dataset.adgbWorkspace;
+  const notice=document.getElementById('adgbNoticeAdmin'),control=document.getElementById('adgbControlPanel');
+  const denied=!adgbMasterWorkspace_('notices');
+  adgbNoticeAdminShow_();const hidden=notice.hidden;
+  const visible=()=>[...root.querySelectorAll('[data-master-settings-pane]')].filter(x=>!x.hidden).map(x=>x.dataset.masterSettingsPane);
+  adgbMasterSettingsTab_('configuration');const config=visible();adgbMasterSettingsTab_('permissions');const permissions=visible();adgbMasterSettingsTab_('overview');const overview=visible();adgbMasterSettingsTab_('configuration');
+  const siblings=notice.parentElement===control.parentElement&&control.parentElement.matches('main.page');
+  if(original)document.body.dataset.adgbWorkspace=original;else delete document.body.dataset.adgbWorkspace;
+  return {denied,hidden,config,permissions,overview,siblings};
+ });
+ assert.deepEqual(dedicated,{denied:true,hidden:true,config:['configuration'],permissions:['permissions'],overview:['overview'],siblings:true});
+ console.log('Master workspace isolation, unauthorised access and settings tabs checks passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);

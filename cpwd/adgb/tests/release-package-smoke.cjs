@@ -65,7 +65,13 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  for(const route of ['office-directory.html','information-projects.html']){
   assert.equal(await page.locator('#adgbV72ManagementLinks a[href="./'+route+'"]').count(),1,'Missing settings route: '+route);
  }
- assert.equal(await page.locator('script[src="portal-intelligent-v23.js?v=69.0.0"]').count(),1,'Incorrect print module revision');
+ assert.equal(await page.locator('script[src="portal-intelligent-v23.js?v=69.1.0"]').count(),1,'Incorrect print module revision');
+ assert.equal(await page.locator('style#adgb-master-workspaces').count(),1);
+ assert.equal(await page.locator('main.page>#adgbNoticeAdmin').count(),1);
+ assert.equal(await page.locator('main.page>#adgbControlPanel').count(),1);
+ assert.equal(await page.locator('[data-adgb-notice-entry]').count(),1);
+ assert.equal(await page.locator('#adgbNoticeAdmin').isVisible(),false);
+ assert.equal(await page.locator('[data-master-settings-tab]').count(),3);
  const moduleText=fs.readFileSync(path.join(root,'cpwd/adgb/portal-intelligent-v23.js'),'utf8');
  assert(moduleText.includes('counter(page)')&&moduleText.includes('report-office'),'Packaged print module lacks V69 layout');
  assert.match(await page.locator('#footerBuild').textContent(),/Portal file build: 77\.0\.0/);
