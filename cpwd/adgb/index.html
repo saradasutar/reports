@@ -6433,7 +6433,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 }
 @media screen and (max-width:760px){body.v22-home .adgb-insights-heading button{min-height:44px}#adgbControlPanel>.adgb-notice-studio-nav{margin:5px 7px}}
 </style>
-<link rel="stylesheet" href="master-reporting-v1.css?v=1.2.0">
+<link rel="stylesheet" href="master-reporting-v1.css?v=1.3.0">
 </head>
 
 
@@ -6925,8 +6925,9 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       <div class="adgb-insights-heading"><div><h2 id="adgbControlTitle">⚙ Reporting settings</h2><p>Manage offices, collection projects and feature availability · existing permissions remain in force</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
 
-      <nav class="adgb-notice-studio-nav" aria-label="Settings workspace"><button type="button" data-master-settings-tab="configuration" aria-pressed="true">Office &amp; projects</button><button type="button" data-master-settings-tab="permissions" aria-pressed="false">Permissions &amp; features</button><button type="button" data-master-settings-tab="overview" aria-pressed="false">Reporting overview</button></nav>
+      <nav class="adgb-notice-studio-nav" aria-label="Settings workspace"><button type="button" data-master-settings-tab="configuration" aria-pressed="true">Office &amp; projects</button><button type="button" data-master-settings-tab="templates" aria-pressed="false">Template library</button><button type="button" data-master-settings-tab="permissions" aria-pressed="false">Permissions &amp; features</button><button type="button" data-master-settings-tab="overview" aria-pressed="false">Reporting overview</button></nav>
       <div data-master-settings-pane="configuration"><div id="adgbV72ManagementLinks" class="adgb-v75-management" aria-label="Reporting configuration"><a href="./office-directory.html"><strong>Office directory</strong><small>Manage office names, hierarchy and assignments in the existing directory</small></a><a href="./information-projects.html"><strong>Collection projects</strong><small>Open project setup, forms and office-specific collection links</small></a></div><p class="adgb-insights-count">Use the existing office directory or project workspace to manage reporting structures. Changes to permissions are in the next tab.</p><div class="adgb-v75-management"><a href="./reporting-guide-v20.html"><strong>Operating guide</strong><small>Reporting, compilation, recovery and backup guidance</small></a><a href="./8cpc.html?view=projects"><strong>Project centre</strong><small>Existing project configuration and operational tools</small></a></div><details class="adgb-notice-advanced"><summary>Backend compatibility</summary><p class="adgb-insights-count" id="adgbMasterBackendStatus" role="status" aria-live="polite">Check the deployed Apps Script version and supported modules. No report data is changed.</p><button type="button" id="adgbMasterBackendCheck">Check backend compatibility</button><div id="adgbMasterBackendResults"></div></details></div>
+      <div data-master-settings-pane="templates" hidden><section id="adgbMasterTemplates" class="adgb-master-analysis"><h3>Reusable reporting templates</h3><p>Versioned templates for new registry organisations. Copy the reporting format, not submitted records, permissions or shared links. Existing ADG(B) and 8th CPC forms remain separate.</p><div class="adgb-master-controls"><button type="button" id="adgbMasterTemplateLoad">Load template library</button><label>Search <input type="search" id="adgbMasterTemplateSearch" placeholder="Name or frequency"></label></div><p id="adgbMasterTemplateStatus" role="status" aria-live="polite">Load the live library to check available templates and organisations.</p><div id="adgbMasterTemplateRows"></div><div id="adgbMasterTemplateEditor"></div></section></div>
       <div data-master-settings-pane="overview" hidden><section id="adgbAdminOverview" class="adgb-admin-overview" aria-label="Administrator current-cycle overview">
 
         <div class="adgb-overview-head"><strong>Current-cycle overview</strong><span id="adgbOverviewStatus">Waiting for data</span></div>
@@ -11514,6 +11515,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     function adgbMasterLeaveAllowed_(){
       const view=document.body.dataset.adgbWorkspace;
       if(view==='register'&&window.ADGBMasterReview?.busy())return false;
+      if(view==='control'&&window.ADGBMasterTemplates?.busy())return false;
       if(view==='notices'){
         if(adgbNoticeMutationBusy_||document.getElementById('adgbNoticeSave')?.disabled||document.getElementById('adgbNoticeSaveSettings')?.disabled)return false;
         if(adgbNoticeDraftChanged_()||adgbNoticeSavedSettings_&&JSON.stringify(adgbNoticeCaptureControls_())!==JSON.stringify(adgbNoticeSavedSettings_)){
@@ -11542,7 +11544,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       finally{button.disabled=false;}
     }
     function adgbMasterSettingsTab_(tab){
-      if(!['overview','configuration','permissions'].includes(tab))return;
+      if(!['overview','configuration','permissions','templates'].includes(tab))return;
+      if(window.ADGBMasterTemplates?.busy())return;
       const root=document.getElementById('adgbControlPanel');if(!root)return;
       root.querySelectorAll('[data-master-settings-pane]').forEach(el=>el.hidden=el.dataset.masterSettingsPane!==tab);
       root.querySelectorAll('[data-master-settings-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.masterSettingsTab===tab)));
@@ -19788,8 +19791,9 @@ function renderAdminSubjects(){
 <script src="adgb-8cpc-consolidated.js?v=1.50.0"></script>\n<script src="portal-ux-v201.js?v=36.1.1"></script>
 <script src="portal-clean-v22.js?v=26.3.0"></script>
 <script src="portal-intelligent-v23.js?v=69.2.0"></script>
-<script src="master-reporting-v1.js?v=1.0.0"></script>
+<script src="master-reporting-v1.js?v=1.1.0"></script>
 <script src="master-review-v1.js?v=1.0.0"></script>
+<script src="master-templates-calendar-v1.js?v=1.0.0"></script>
 </body>
 
 </html> 

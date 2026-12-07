@@ -73,6 +73,7 @@ function render(){
   host.append(node('p','Only valid configured dates for open pending reports. '+m.verify+' positions require date verification; '+m.undated+' have no deadline.'));
   host.append(table(['Deadline (IST)','Open positions','Offices','Distinct report names'],m.calendar.map(d=>[d.date,d.count,d.offices,d.subjects])));
   if(!m.calendar.length)host.append(node('p','No dated open pending positions.'));
+  window.ADGBMasterCalendar?.mount(host,m,today);
  }else if(tab==='exceptions'){
   host.append(node('p','Current-cycle metadata checks only; this does not verify the contents of uploaded PDFs or underlying Annexure totals.'));
   host.append(table(['Office','Report','Check required'],m.exceptions.map(x=>[x.office,x.subject,x.issues])));

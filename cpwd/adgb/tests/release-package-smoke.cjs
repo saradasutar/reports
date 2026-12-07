@@ -71,7 +71,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('main.page>#adgbControlPanel').count(),1);
  assert.equal(await page.locator('[data-adgb-notice-entry]').count(),1);
  assert.equal(await page.locator('#adgbNoticeAdmin').isVisible(),false);
- assert.equal(await page.locator('[data-master-settings-tab]').count(),3);
+ assert.equal(await page.locator('[data-master-settings-tab]').count(),4);
+ assert.equal(await page.locator('#adgbMasterTemplates').count(),1);
+ assert.equal(await page.locator('script[src="master-templates-calendar-v1.js?v=1.0.0"]').count(),1);
  assert.equal(await page.locator('#adgbMasterScrutiny').count(),1);
  assert.equal(await page.locator('script[src="master-review-v1.js?v=1.0.0"]').count(),1);
  const moduleText=fs.readFileSync(path.join(root,'cpwd/adgb/portal-intelligent-v23.js'),'utf8');

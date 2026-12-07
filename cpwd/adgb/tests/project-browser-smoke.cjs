@@ -334,6 +334,20 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert(!scrutiny.eligible(reviewRows,[],'ACCEPTED'));
  assert.equal(await h.page.locator('#adgbRegisterPanel #adgbMasterScrutiny').count(),1);
  console.log('Master scrutiny selection, transition and workspace placement tests passed.');
+ const masterTC=require('../master-templates-calendar-v1.js');
+ const combined=masterTC.combine([{date:'2026-12-06',count:3,subjects:2}],[{title:'Project A',dueDate:'2026-12-06',status:'ACTIVE'},{title:'Invalid date',dueDate:'2026-02-30',status:'DRAFT'},{title:'Unset',dueDate:'',status:'ACTIVE'}],'2026-12-07');
+ assert.equal(combined.length,4);
+ assert(combined.some(x=>x.source==='Regular reports'&&x.state==='Overdue'));
+ assert(combined.some(x=>x.source==='Collection project'&&x.state==='ACTIVE · Date passed'));
+ assert(combined.some(x=>x.state==='DRAFT · Verify date'&&!x.date));
+ const source={schema:{name:'Old',orgId:'O1',frequency:'MONTHLY',officeIds:['A'],sections:[{key:'s',title:'Return',fields:[{key:'n',label:'Total',type:'INTEGER',required:true,aggregation:'SUM'}]}]},records:['never copy']};
+ const scopes=[{id:'O2',kind:'ORG'},{id:'B',kind:'OFFICE',orgId:'O2'},{id:'C',kind:'OFFICE',orgId:'O1'}];
+ const clone=masterTC.cloneSchema(source,'New','O2',['B'],'ANNUAL',scopes);
+ assert.deepEqual(Object.keys(clone),['name','orgId','frequency','officeIds','sections']);
+ assert.deepEqual(clone.sections,source.schema.sections);assert.notEqual(clone.sections,source.schema.sections);
+ assert.throws(()=>masterTC.cloneSchema(source,'New','O2',['C'],'ANNUAL',scopes));
+ assert.equal(await h.page.locator('#adgbControlPanel [data-master-settings-tab="templates"]').count(),1);
+ console.log('Master unified deadline classification and scoped template copying checks passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);
