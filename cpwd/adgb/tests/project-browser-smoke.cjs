@@ -267,6 +267,13 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeStudio,{list:['list'],compose:['compose'],appearance:['appearance'],oneNew:true,noDuplicateNew:true,oneEditor:true,rawHidden:true,uniqueSettings:true});
  console.log('V82 notice studio single editor and exclusive panes checks passed.');
+ const themes=await h.page.evaluate(()=>{
+   const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
+   const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);
+   return {count:document.querySelectorAll('#adgbNoticeThemes button').length,unchanged:original.backgroundColor==='#ffffff',preserved:both.lane1Speed===3&&both.lane2Speed===7&&both.lane2Delay===12&&both.showPending&&both.pendingOfficeIds[0]==='A'&&both.fontSize===19&&both.fontWeight===700,paired:adgbNoticeLaneResolved_(both,1).backgroundColor==='#e8f2ff',shared:adgbNoticeLaneResolved_(shared,1).backgroundColor==='#fff7cc'&&!('laneStyles' in shared),contrast:adgbNoticeThemes_.every(x=>[0,1].every(i=>{const style=adgbNoticeLaneResolved_(adgbNoticeThemeSettings_(original,x.id,true),i);return adgbNoticeContrast_(style.textColor,style.backgroundColor)>=4.5;})),unknown:adgbNoticeThemeSettings_(original,'not-a-theme',true)===null};
+ });
+ assert.deepEqual(themes,{count:6,unchanged:true,preserved:true,paired:true,shared:true,contrast:true,unknown:true});
+ console.log('V83 colour themes, legacy compatibility and settings preservation checks passed.');
 
  // V67: exercise actual office filtering and pending aggregation without live writes.
  const optimisation=await h.page.evaluate(()=>{

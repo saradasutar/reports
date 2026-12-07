@@ -5788,6 +5788,14 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 #adgbRichNoticeLines .adgb-rich-line input[type=text]{width:100%;min-height:39px;border:1px solid #cbd8e5;border-radius:7px;padding:8px 10px}
 #adgbRichNoticeLines .adgb-rich-line input[type=color]{width:42px;height:38px;padding:2px;border:1px solid #ccd8e4;border-radius:7px;background:#fff;cursor:pointer}
 #adgbRichNoticeLines .adgb-rich-line button{min-height:34px;border:1px solid #f0c5c8;border-radius:7px;background:#fff1f2;color:#a52d3a;font-size:20px;font-weight:800;cursor:pointer}
+/* V83 compact colour themes */
+.adgb-notice-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:8px 0}
+.adgb-notice-themes button{background:#fff;border:1px solid #cbd9e5;border-radius:7px;padding:7px;cursor:pointer;text-align:left;color:#284866;display:grid;gap:4px}
+.adgb-notice-themes button[aria-pressed=true]{outline:2px solid #174b78;outline-offset:1px}
+.adgb-notice-themes button:disabled{opacity:.65;cursor:not-allowed}
+.adgb-notice-themes strong{font-size:12px}
+.adgb-notice-themes span{display:block;padding:3px 6px;border-radius:3px;font-size:10px;font-weight:800}
+@media(max-width:480px){.adgb-notice-themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* V82 one notice studio: only one pane and editor at a time */
 #adgbNoticeAdmin [data-notice-studio-pane][hidden],#adgbNoticeAdmin textarea[hidden]{display:none!important}
 .adgb-notice-studio-nav{display:flex;gap:6px;flex-wrap:wrap;padding:5px;border:1px solid #d5e1ef;background:#f3f7fc;border-radius:8px;margin:8px 0}
@@ -7100,7 +7108,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
             <label>Line 1 display mode<select id="adgbNoticeLane1Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Upper row: scroll continuously or remain visible.</small></label>
             <label>Line 2 display mode<select id="adgbNoticeLane2Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Lower row: independent of Line 1.</small></label>
           </div>
-          </details><h4 class="adgb-notice-step">Shared defaults</h4><p class="adgb-notice-simple-help">Background and typography apply to both rows; the notice designer above can override text and highlight per message.</p><div class="adgb-notice-style-grid">
+          </details><h4 class="adgb-notice-step">Quick colour themes</h4><p class="adgb-notice-simple-help">Choose a coordinated colour combination. Themes change appearance only, not notices, schedules, speed or office settings.</p><div id="adgbNoticeThemes" class="adgb-notice-themes" role="group" aria-label="Noticeboard colour themes"></div><p id="adgbNoticeThemeHint" class="adgb-notice-simple-help" aria-live="polite">Load saved settings before applying a theme.</p><details class="adgb-notice-advanced" id="adgbNoticeCustomAppearance"><summary>Custom colours &amp; typography</summary><h4 class="adgb-notice-step">Shared defaults</h4><p class="adgb-notice-simple-help">Background and typography apply to both rows; the notice designer above can override text and highlight per message.</p><div class="adgb-notice-style-grid">
 
             <label>Background <select id="adgbNoticeBackgroundMode" aria-label="Moving notice background"><option value="solid">Coloured background</option><option value="transparent">No Background (transparent)</option></select><input type="color" id="adgbNoticeBackgroundColor" value="#fff7cc" aria-label="Moving notice background colour"></label>
 
@@ -7112,26 +7120,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           </div>
 
-          <div class="adgb-notice-colour-presets" aria-label="Suggested background colours"><span>Background presets:</span><button type="button" data-notice-bg="#fff7cc">Light yellow</button><button type="button" data-notice-bg="#ffffff">White</button><button type="button" data-notice-bg="#e8f2ff">Light blue</button><button type="button" data-notice-bg="#e6f6e9">Light green</button><button type="button" data-notice-bg="#fff0f2">Light pink</button><button type="button" data-notice-bg="#f1eaff">Lavender</button><button type="button" data-notice-bg="#ffe9d6">Peach</button><button type="button" data-notice-bg="#e2f5f2">Mint</button><button type="button" data-notice-bg="#123653">Deep navy</button><button type="button" data-notice-bg="transparent">No background</button></div>
-
-          <div class="adgb-notice-colour-presets" aria-label="Suggested readable text colours">
-
-            <span>Quick colours:</span>
-
-            <button type="button" data-notice-colour="#bd1726" aria-label="Dark red text">Dark red</button>
-
-            <button type="button" data-notice-colour="#003366" aria-label="Navy blue text">Navy</button>
-
-            <button type="button" data-notice-colour="#06634d" aria-label="Dark green text">Green</button>
-
-            <button type="button" data-notice-colour="#5e2885" aria-label="Dark violet text">Violet</button>
-
-            <button type="button" data-notice-colour="#2b2b2b" aria-label="Almost black text">Black</button><button type="button" data-notice-colour="#ffffff" aria-label="White text">White</button><button type="button" data-notice-colour="#9a3412" aria-label="Dark orange text">Orange</button>
-
-          </div>
-
           <fieldset id="adgbNoticeLaneStylePanel" disabled style="margin:12px 0;border:1px solid #ccdbea;border-radius:9px;padding:10px"><legend>Independent row colours</legend><p id="adgbNoticeLaneStyleSupport" class="adgb-notice-simple-help">Load saved settings to check backend compatibility.</p><div id="adgbNoticeLaneStyleControls" class="adgb-notice-mode-grid"></div></fieldset>
-          <p id="adgbNoticeContrast" class="adgb-notice-contrast" role="status" aria-live="polite">Text contrast: readable on light yellow.</p>
+          </details><p id="adgbNoticeContrast" class="adgb-notice-contrast" role="status" aria-live="polite">Text contrast: readable on light yellow.</p>
 
           <p>Speed, text colour, font size and boldness apply to scheduled notices and permitted office pending counts. Preview changes locally, then save them for all authorized viewers.</p>
 
@@ -12119,6 +12109,45 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         select.value=[...select.options].some(o=>o.value===value)?value:/^#[0-9a-f]{6}$/i.test(value)?'custom':'inherit';if(select.value==='custom')picker.value=value;picker.hidden=select.value!=='custom';
       }));
     }
+    const adgbNoticeThemes_=[
+      {id:'classic',label:'Classic alert',bg:'#fff7cc',fg:'#bd1726',second:{backgroundColor:'#e8f2ff',textColor:'#003366'}},
+      {id:'official',label:'Official blue',bg:'#e8f2ff',fg:'#003366',second:{backgroundColor:'#ffffff',textColor:'#003366'}},
+      {id:'calm',label:'Calm green',bg:'#e6f6e9',fg:'#06634d',second:{backgroundColor:'#e2f5f2',textColor:'#06634d'}},
+      {id:'urgent',label:'Urgent red',bg:'#fff0f2',fg:'#bd1726',second:{backgroundColor:'#fff7cc',textColor:'#9a3412'}},
+      {id:'navy',label:'Deep navy',bg:'#123653',fg:'#ffffff',second:{backgroundColor:'#e8f2ff',textColor:'#003366'}},
+      {id:'minimal',label:'Minimal white',bg:'#ffffff',fg:'#111827',second:{backgroundColor:'inherit',textColor:'inherit'}}];
+    function adgbNoticeThemeSettings_(current,id,supported){
+      const theme=adgbNoticeThemes_.find(x=>x.id===id);if(!theme)return null;
+      const next={...current,backgroundColor:theme.bg,textColor:theme.fg};
+      if(supported)next.laneStyles=[{backgroundColor:'inherit',textColor:'inherit'},{...theme.second}];
+      return next;
+    }
+    function adgbNoticeThemesRender_(){
+      const host=document.getElementById('adgbNoticeThemes'),hint=document.getElementById('adgbNoticeThemeHint');if(!host||!hint)return;
+      const current=adgbNoticeStyleFromForm_(),ready=adgbNoticeAdminLoaded_&&isRecognizedAsAdmin();
+      if(!host.children.length)adgbNoticeThemes_.forEach(theme=>{
+        const btn=document.createElement('button');btn.type='button';btn.dataset.noticeTheme=theme.id;
+        const name=document.createElement('strong');name.textContent=theme.label;
+        const upper=document.createElement('span'),lower=document.createElement('span');upper.textContent='Line 1 · Notice';lower.textContent='Line 2 · Notice';
+        btn.append(name,upper,lower);host.append(btn);
+        btn.addEventListener('click',()=>{
+          if(!adgbNoticeAdminLoaded_||!isRecognizedAsAdmin())return;
+          const next=adgbNoticeThemeSettings_(adgbNoticeCaptureControls_(),theme.id,adgbNoticeLaneStyleSupported_);
+          document.getElementById('adgbNoticeBackgroundMode').value='solid';document.getElementById('adgbNoticeBackgroundColor').value=next.backgroundColor;
+          document.getElementById('adgbNoticeTextColor').value=next.textColor;
+          if(adgbNoticeLaneStyleSupported_)adgbNoticeLaneApply_(next);
+          adgbNoticeStylePreview_();
+          adgbNoticeStatus_('Theme previewed. Save appearance settings to publish it.');
+        });
+      });
+      [...host.children].forEach(btn=>{
+        const desired=adgbNoticeThemeSettings_(current,btn.dataset.noticeTheme,adgbNoticeLaneStyleSupported_);
+        const actual=[0,1].map(i=>adgbNoticeLaneResolved_(current,i)),wanted=[0,1].map(i=>adgbNoticeLaneResolved_(desired,i));
+        btn.disabled=!ready;btn.setAttribute('aria-pressed',String(JSON.stringify(actual)===JSON.stringify(wanted)));
+        btn.querySelectorAll('span').forEach((node,i)=>{node.style.backgroundColor=wanted[i].backgroundColor;node.style.color=wanted[i].textColor;});
+      });
+      hint.textContent=!ready?'Load saved settings before applying a theme.':adgbNoticeLaneStyleSupported_?'Themes may use different colours on each row. Existing message highlights remain unchanged.':'Themes apply shared colours to both rows. Independent row colours require the V81 backend upgrade.';
+    }
     function adgbNoticeStyleFromForm_(){
 
       const mode=String(document.getElementById('adgbNoticeBackgroundMode')?.value||'solid');
@@ -12232,6 +12261,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       adgbNoticePreviewStyle_=style;
       adgbRichUpdateSamples_();
+      adgbNoticeThemesRender_();
 
       adgbNoticeRenderStrip_();
 
@@ -13638,6 +13668,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       adgbRichInit_();
       document.querySelectorAll('[data-notice-studio]').forEach(el=>el.addEventListener('click',()=>adgbNoticeStudioNavigate_(el.dataset.noticeStudio)));
       adgbNoticeStudioShow_('list');
+      adgbNoticeThemesRender_();
 
       ['adgbNoticeText','adgbNoticeLane','adgbNoticeTarget','adgbNoticeStart','adgbNoticeEnd','adgbNoticeEnabled'].forEach(id=>{
 
@@ -13663,33 +13694,6 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         document.getElementById(id)?.addEventListener('input',adgbNoticeStylePreview_);
 
         document.getElementById(id)?.addEventListener('change',adgbNoticeStylePreview_);
-
-      });
-
-      document.querySelector('[aria-label="Suggested background colours"]')?.addEventListener('click',event=>{
-
-        const bg=event.target.closest('[data-notice-bg]')?.getAttribute('data-notice-bg');
-
-        if(!bg)return;
-
-        document.getElementById('adgbNoticeBackgroundMode').value=bg==='transparent'?'transparent':'solid';
-
-        if(bg!=='transparent')document.getElementById('adgbNoticeBackgroundColor').value=bg;
-        const fg=document.getElementById('adgbNoticeTextColor');if(adgbNoticeContrast_(fg.value,bg)<4.5)fg.value=adgbNoticeContrast_('#111827',bg)>=4.5?'#111827':'#ffffff';
-
-        adgbNoticeStylePreview_();
-
-      });
-
-      document.querySelector('[aria-label="Suggested readable text colours"]')?.addEventListener('click',event=>{
-
-        const colour=event.target.closest('[data-notice-colour]')?.getAttribute('data-notice-colour');
-
-        if(!colour)return;
-
-        document.getElementById('adgbNoticeTextColor').value=colour;
-
-        adgbNoticeStylePreview_();
 
       });
 
