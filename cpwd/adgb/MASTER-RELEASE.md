@@ -1,0 +1,33 @@
+# ADG(B) coordinated master upgrade — implementation register
+
+Scope: report submission and information collection only. No HR. Existing production links, reporting records, Apps Script deployment and access checks are preserved. Do not treat an existing capability as newly completed or claim that a backend action works until authenticated integration tests succeed.
+
+| # | Requested improvement | Implementation / dependency |
+|---|---|---|
+| 1 | Unified design | Compact toolbar and dedicated workspace CSS; further cross-page design token migration pending. |
+| 2 | Collapsible sidebar | Existing collapse/remember preference retained; icon-only mode pending cross-device design review. |
+| 3 | Compact header | Existing report toolbar compacted; login/header consolidation pending role testing. |
+| 4 | Customisable dashboard | Existing density, shortcuts and saved views retained; drag/reorder not yet implemented. |
+| 5 | Responsive matrix | Existing horizontal filter layout and width preference preserved and tested. |
+| 6 | Role-based landing | Administrator workspace gating and existing role scopes; custom office landing rules pending. |
+| 7 | Priority engine | Existing priority classifications plus open-position metadata checks. |
+| 8 | Scrutiny and approval | Backend schema, authorised transitions and audit tests required. |
+| 9 | Bulk administration | Existing project bulk draft import and expired notice cleanup retained; bulk regular-report mutations require server validation and concurrency controls. |
+| 10 | Revision management | Existing submission history retained; new immutable version/approval semantics require backend. |
+| 11 | Unified calendar | Current-cycle dated open-position summary; existing project calendar retained; cross-project merging requires verified source and scope. |
+| 12 | Recurrence and holidays | Existing recurrence rules retained; holiday-aware server scheduling requires verified calendar and backend. |
+| 13 | Central reminders | Existing approved project reminders retained; generated draft only; automated cross-project dispatch requires verified backend and recipient approval. |
+| 14 | Auto compilation | Existing project and CPC compilation retained; event-driven refresh and invalidation require backend revisions. |
+| 15 | Official communication | Executive briefing and office reminder draft generator using verified snapshot, no sending. |
+| 16 | Executive briefing | Current-cycle briefing plus existing office ranking/print. |
+| 17 | Comparison | Existing historical and current scorecards; richer punctuality metrics depend on verified dated historical records. |
+| 18 | Workload heatmap | Current-cycle open pending matrix by office and reporting type. |
+| 19 | Discrepancy centre | Metadata checks (dates, timestamps, identifiers); annexure arithmetic and cross-period data checks require schema-backed data. |
+| 20 | Smart report studio | Existing Studio retained; additional reusable layout persistence needs backend scope and design. |
+| 21 | Template library | Existing project/form tooling and template exports; cross-organisation reusable library requires versioned backend. |
+| 22 | Visual organisation builder | Settings links to existing directory and project configuration; expanded approval hierarchy requires backend. |
+| 23 | Health centre | Existing health and recovery routes now dedicated workspaces; telemetry/backup verification remains backend dependent. |
+| 24 | Security and recovery | Workspace access and stale-session fixes; server-side sharing/restore and audit upgrades need integration validation. |
+| 25 | Modular architecture | New isolated read-only reporting module, CSS and regression tests; further backend modular migration must preserve production scripts. |
+
+Release gates: syntactic checks; isolated browser tests; packaged route/assets tests; production sync; authenticated read-only acceptance; separately verify any backend-changing work in a test deployment before promoting. Never replace an unknown newer production Code.gs with an older file. No automatic official messages, data deletions or schema migrations as part of this release.
