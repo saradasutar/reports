@@ -6356,6 +6356,58 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
  @media(max-width:760px){.adgb-v75-management{margin:8px 9px}.adgb-v75-management a{min-height:44px}.adgb-v73-changes{min-height:44px;margin-left:9px}}
 }
 </style>
+<style id="adgb-compact-report-toolbar">
+/* Compact horizontal report controls, scoped to the live matrix. */
+@media screen{
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu.hidden{display:none!important}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu{position:relative;flex:0 0 auto;min-width:0;margin:0}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu summary{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 9px;box-sizing:border-box;border:1px solid #c9d9e7;border-radius:6px;background:#fff;color:#244761;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;list-style:none}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu summary::-webkit-details-marker{display:none}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu summary::after{content:'⌄';font-size:12px}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu[open] summary{background:#e7f1fa;border-color:#8fb2cf}
+ body.v22-home.v22-home .matrix-section .adgb-matrix-export-body{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:grid;gap:6px;width:225px;padding:9px;border:1px solid #cbd9e5;border-radius:8px;background:#fff;box-shadow:0 6px 18px #18344c26}
+ body.v22-home.v22-home .matrix-section .adgb-matrix-export-body .print-pending-button{min-height:32px!important;padding:5px 9px!important;font-size:12px!important;border-width:1px!important;margin:0!important;white-space:normal!important}
+ body.v22-home.v22-home .matrix-section .include-one-time-label{width:auto!important;min-width:0!important;justify-content:flex-start!important;height:auto!important;min-height:30px!important;padding:5px 6px!important;font-size:11px!important;gap:6px!important;white-space:normal!important}
+ body.v22-home.v22-home .matrix-section #includeOneTimeCheckbox{appearance:auto!important;flex:0 0 16px!important;width:16px!important;height:16px!important;min-width:0!important;min-height:0!important;max-width:16px!important;margin:0!important;padding:0!important;accent-color:#1765a5}
+ body.v22-home.v22-home .matrix-section :is(button,select,input,summary):focus-visible{outline:2px solid #2563a6!important;outline-offset:2px!important}
+}
+@media screen and (min-width:761px){
+ body.v22-home.v22-home .adgb-shell .matrix-section .matrix-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;padding:5px 9px!important;flex-wrap:wrap!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .matrix-heading-copy{flex:0 0 auto!important;min-width:0!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #matrixTitle{display:flex!important;align-items:center!important;gap:5px!important;font-size:16px!important;white-space:nowrap!important;line-height:1.2!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .adgb-matrix-title-icon{width:24px!important;height:24px!important;min-width:24px!important;font-size:13px!important;margin:0!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .matrix-heading-copy p{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;margin:0!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .adgb-heading-tools{flex:0 1 auto!important;gap:5px!important;justify-content:flex-end!important;align-items:center!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .adgb-heading-tools :is(button,select){min-height:29px!important;padding:4px 7px!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section .adgb-heading-tools .legend{gap:7px!important;font-size:10px!important;flex-wrap:wrap!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:'types status' 'fields fields'!important;gap:4px 8px!important;padding:5px 9px!important;align-items:center!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .adgb-kind-filter{grid-area:types!important;order:0!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;border:0!important;padding:0!important;margin:0!important;gap:2px!important;flex-wrap:wrap!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .filter-buttons{grid-area:status!important;order:0!important;min-width:0!important;gap:3px!important;flex-wrap:wrap!important;justify-content:flex-end!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea :is(.adgb-kind-filter button,.filter-button,.v25-extra-types){min-height:29px!important;padding:4px 7px!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .tool-fields{grid-area:fields!important;order:0!important;display:flex!important;flex-wrap:wrap!important;gap:5px!important;align-items:center!important;width:100%!important;min-width:0!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .tool-fields>.tool-field{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;min-width:0!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .adgb-matrix-field-label{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%)!important;overflow:hidden!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .adgb-compact-office{flex:0 1 155px!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .adgb-compact-search{flex:1 1 160px!important;max-width:none!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea :is(#officeFilter,#subjectSearch){height:32px!important;min-height:32px!important;min-width:0!important;width:100%!important;max-width:100%!important;font-size:12px!important;padding:5px 8px!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea #v22ClearFilters{min-height:32px!important;margin:0!important;padding:4px 8px!important;font-size:11px!important}
+ body.v22-home.v22-home .adgb-shell .matrix-section #resultCount{padding:3px 9px!important;min-height:0!important;line-height:1.25!important}
+ @container adgb-report-area (max-width:690px){
+  body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'types' 'status' 'fields'!important}
+  body.v22-home.v22-home .adgb-shell .matrix-section #v25FilterArea .filter-buttons{justify-content:flex-start!important}
+  body.v22-home.v22-home .adgb-shell .matrix-section .adgb-heading-tools{justify-content:flex-start!important}
+ }
+}
+@media screen and (max-width:760px){
+ body.v22-home.v22-home.v25-ready:not(.v25-filters-open) .matrix-section #adgbMatrixExportMenu{display:none!important}
+ body.v22-home.v22-home .matrix-section #adgbMatrixExportMenu summary{min-height:44px}
+ body.v22-home.v22-home .matrix-section .adgb-matrix-export-body{position:static;width:min(225px,100%);box-shadow:none}
+ body.v22-home.v22-home .matrix-section .adgb-matrix-export-body .print-pending-button{min-height:44px!important}
+ body.v22-home.v22-home .matrix-section .adgb-kind-filter{flex-wrap:nowrap!important;overflow-x:auto!important;max-width:100%!important;scrollbar-width:thin}
+ body.v22-home.v22-home .matrix-section .adgb-kind-filter button{flex:0 0 auto!important;white-space:nowrap!important}
+}
+@media print{#adgbMatrixExportMenu{display:none!important}}
+</style>
 </head>
 
 
@@ -6670,13 +6722,13 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             <span class="panel-kicker">SUBMISSION STATUS</span>
 
-            <h2 id="matrixTitle"><span class="adgb-matrix-title-icon" aria-hidden="true">▤</span> Report submission matrix</h2>
+            <h2 id="matrixTitle"><span class="adgb-matrix-title-icon" aria-hidden="true">▤</span> Report matrix</h2>
 
             <p>Select an Upload or Submitted button for the required subject and office.</p>
 
           </div>
 
-          <div class="adgb-heading-tools"><div class="adgb-matrix-travel" role="group" aria-label="Navigate report office columns"><button type="button" id="adgbMatrixPrev" title="Scroll to previous office columns" aria-label="Previous office columns">‹</button><span>Scroll offices</span><button type="button" id="adgbMatrixNext" title="Scroll to next office columns" aria-label="Next office columns">›</button></div><button type="button" id="adgbExpandMatrix" class="adgb-expand-matrix" aria-pressed="false" aria-label="Show full-width report matrix">⛶ Full-width reports</button><label class="adgb-column-width-v61">Subject width <select id="adgbSubjectWidth" aria-label="Report subject column width"><option value="32">Compact</option><option value="40" selected>Balanced</option><option value="48">Wide</option></select></label><div class="legend">
+          <div class="adgb-heading-tools"><div class="adgb-matrix-travel" role="group" aria-label="Navigate report office columns"><button type="button" id="adgbMatrixPrev" title="Scroll to previous office columns" aria-label="Previous office columns">‹</button><span>Scroll offices</span><button type="button" id="adgbMatrixNext" title="Scroll to next office columns" aria-label="Next office columns">›</button></div><button type="button" id="adgbExpandMatrix" class="adgb-expand-matrix" aria-pressed="false" aria-label="Show full-width report matrix">⛶ Full-width reports</button><label class="adgb-column-width-v61">Width <select id="adgbSubjectWidth" aria-label="Report subject column width"><option value="32">Compact</option><option value="40" selected>Balanced</option><option value="48">Wide</option></select></label><div class="legend">
 
             <span><i class="legend-await"></i>Awaiting upload</span>
 
@@ -6722,20 +6774,20 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           <div class="tool-fields">
 
-            <label class="tool-field">Office
+            <label class="tool-field adgb-compact-office"><span class="adgb-matrix-field-label">Office</span>
 
-              <select id="officeFilter"><option value="">All offices</option></select>
+              <select id="officeFilter" aria-label="Filter reports by office"><option value="">All offices</option></select>
 
             </label>
 
-            <label class="tool-field">Search subject
+            <label class="tool-field adgb-compact-search"><span class="adgb-matrix-field-label">Search subject</span>
 
-              <input id="subjectSearch" type="search" placeholder="Type report name">
+              <input id="subjectSearch" type="search" placeholder="Search report subject…" aria-label="Search report subject">
 
             </label>
 
             <button type="button" id="v22ClearFilters" class="v22-control">Clear filters</button>
-            <label class="tool-field include-one-time-field hidden" id="includeOneTimeField" title="When checked, currently-pending one-time report subjects are included in the printed/downloaded report too">
+            <details id="adgbMatrixExportMenu" class="adgb-matrix-export hidden"><summary>Print / Export</summary><div class="adgb-matrix-export-body"><label class="tool-field include-one-time-field hidden" id="includeOneTimeField" title="When checked, currently-pending one-time report subjects are included in the printed/downloaded report too">
 
               <span class="include-one-time-label"><input type="checkbox" id="includeOneTimeCheckbox"> Include one-time reports</span>
 
@@ -6743,7 +6795,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             <button class="print-pending-button hidden" id="printPendingButton" type="button" title="Print a paper-friendly list of pending Monthly and Quarterly reports, as on today">🖨 Print pending status</button>
 
-            <button class="print-pending-button hidden" id="saveJpegButton" type="button" title="Download the same pending status report as a JPEG image">📷 Save as JPEG</button>
+            <button class="print-pending-button hidden" id="saveJpegButton" type="button" title="Download the same pending status report as a JPEG image">📷 Save as JPEG</button></div></details>
 
           </div>
 
@@ -15546,6 +15598,7 @@ function adgbAlignPreviewLayout(){
       $('#saveJpegButton')?.classList.toggle('hidden',!isAdmin);
 
       $('#includeOneTimeField')?.classList.toggle('hidden',!isAdmin);
+      const exportMenu=$('#adgbMatrixExportMenu');if(exportMenu){exportMenu.classList.toggle('hidden',!isAdmin);if(!isAdmin)exportMenu.open=false;}
 
 
 

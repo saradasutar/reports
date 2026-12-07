@@ -476,6 +476,29 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
   assert.notEqual(await responsivePage.locator('#v22ClearFilters').evaluate(el=>getComputedStyle(el).minHeight),'44px');
  }finally{await responsivePage.close();}
  console.log('V63 container-width, laptop layout, mobile touch and print isolation checks passed.');
+ const compactMatrix=await browser.newPage({viewport:{width:1440,height:900}});
+ try{
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const css=html.match(/<style id="adgb-compact-report-toolbar">([\s\S]*?)<\/style>/)?.[1];assert(css);
+  const section=html.slice(html.indexOf('<section class="matrix-section"'),html.indexOf('id="matrixContent"'));
+  await compactMatrix.setContent('<body class="v22-home"><div class="adgb-shell">'+section+'</div></section></div></body>');
+  await compactMatrix.addStyleTag({content:'.matrix-section{container-type:inline-size;container-name:adgb-report-area;width:980px}.adgb-kind-filter,.filter-buttons{display:flex}.hidden{display:none!important}'+css});
+  const grid=compactMatrix.locator('#v25FilterArea'),types=compactMatrix.locator('.adgb-kind-filter'),status=compactMatrix.locator('.filter-buttons');
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateAreas),'"types status" "fields fields"');
+  assert(Math.abs((await types.boundingBox()).y-(await status.boundingBox()).y)<10);
+  assert.equal(await compactMatrix.locator('#adgbMatrixExportMenu').isVisible(),false);
+  await compactMatrix.locator('#adgbMatrixExportMenu').evaluate(el=>{el.classList.remove('hidden');el.querySelectorAll('.hidden').forEach(x=>x.classList.remove('hidden'));});
+  await compactMatrix.locator('#adgbMatrixExportMenu summary').click();
+  assert.equal(await compactMatrix.locator('#printPendingButton').isVisible(),true);
+  assert.equal(await compactMatrix.locator('#includeOneTimeCheckbox').evaluate(el=>getComputedStyle(el).width),'16px');
+  await compactMatrix.locator('#adgbMatrixExportMenu summary').click();
+  assert.equal(await compactMatrix.locator('#printPendingButton').isVisible(),false);
+  await compactMatrix.locator('.matrix-section').evaluate(el=>el.style.width='600px');
+  assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateAreas),'"types" "status" "fields"');
+  await compactMatrix.setViewportSize({width:390,height:844});await compactMatrix.locator('.matrix-section').evaluate(el=>el.style.width='360px');
+  assert.equal(await compactMatrix.locator('#adgbMatrixExportMenu summary').evaluate(el=>getComputedStyle(el).minHeight),'44px');
+ }finally{await compactMatrix.close();}
+ console.log('Compact report toolbar: horizontal filters, export disclosure and mobile touch checks passed.');
 
  const palettePage=await browser.newPage({viewport:{width:1440,height:900}});
  try{
