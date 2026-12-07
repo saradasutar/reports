@@ -5788,6 +5788,12 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 #adgbRichNoticeLines .adgb-rich-line input[type=text]{width:100%;min-height:39px;border:1px solid #cbd8e5;border-radius:7px;padding:8px 10px}
 #adgbRichNoticeLines .adgb-rich-line input[type=color]{width:42px;height:38px;padding:2px;border:1px solid #ccd8e4;border-radius:7px;background:#fff;cursor:pointer}
 #adgbRichNoticeLines .adgb-rich-line button{min-height:34px;border:1px solid #f0c5c8;border-radius:7px;background:#fff1f2;color:#a52d3a;font-size:20px;font-weight:800;cursor:pointer}
+/* Consolidated notice studio: compact secondary actions */
+#adgbNoticeAdmin .adgb-notice-more{position:relative;display:inline-flex;align-items:center}
+#adgbNoticeAdmin .adgb-notice-more summary{cursor:pointer;color:#23496b;font-size:11px;padding:6px 8px;border:1px solid #d7c99f;border-radius:6px;background:#fff}
+#adgbNoticeAdmin .adgb-notice-more[open]{display:flex;gap:4px;flex-wrap:wrap}
+#adgbNoticeAdmin .adgb-notice-saved-actions{align-items:center;flex-wrap:wrap}
+#adgbNoticeCleanup{color:#9a3412!important}
 /* V83 compact colour themes */
 .adgb-notice-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:8px 0}
 .adgb-notice-themes button{background:#fff;border:1px solid #cbd9e5;border-radius:7px;padding:7px;cursor:pointer;text-align:left;color:#284866;display:grid;gap:4px}
@@ -7028,10 +7034,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         <nav class="adgb-notice-studio-nav" aria-label="Noticeboard workspace"><button type="button" data-notice-studio="list" aria-pressed="true">Saved notices</button><button type="button" data-notice-studio="compose" aria-pressed="false">Write / edit</button><button type="button" data-notice-studio="appearance" aria-pressed="false">Appearance &amp; movement</button></nav><p id="adgbNoticeStudioState" class="adgb-notice-studio-state" aria-live="polite">Load notices to get started.</p>
         <div data-notice-studio-pane="list">
-        <div class="adgb-insights-toolbar"><button id="adgbNoticeAdminLoad" type="button">Load notices and settings</button><button id="adgbNoticeNew" type="button">＋ New notice</button><label>Status <select id="adgbNoticeStatusFilter"><option value="all">All notices</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="disabled">Disabled</option></select></label><label>Find notice <input type="search" id="adgbNoticeSearch" placeholder="Search message or office"></label><label>Audience <select id="adgbNoticeAudienceFilter"><option value="all">All audiences</option><option value="ALL">General notices</option></select></label><label>Sort <select id="adgbNoticeSort"><option value="startAsc">Earliest start</option><option value="startDesc">Latest start</option><option value="endAsc">Ending soonest</option></select></label><button type="button" id="adgbNoticeExport">Export filtered notices CSV (admin)</button></div>
+        <div class="adgb-insights-toolbar"><button id="adgbNoticeAdminLoad" type="button">Load notices and settings</button><button id="adgbNoticeNew" type="button">＋ New notice</button><label>Status <select id="adgbNoticeStatusFilter"><option value="all">All notices</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="disabled">Disabled</option></select></label><label>Find notice <input type="search" id="adgbNoticeSearch" placeholder="Search message or office"></label><label>Audience <select id="adgbNoticeAudienceFilter"><option value="all">All audiences</option><option value="ALL">General notices</option></select></label><label>Sort <select id="adgbNoticeSort"><option value="startDesc">Latest start</option><option value="startAsc">Earliest start</option><option value="endAsc">Ending soonest</option></select></label><button type="button" id="adgbNoticeClearFilters">Clear filters</button><button type="button" id="adgbNoticeExport">Export CSV</button><button type="button" id="adgbNoticeCleanup" disabled>Remove expired notices</button></div>
 
         <div id="adgbNoticeLaneManagers" class="adgb-notice-studio-nav" role="group" aria-label="Filter saved notices by starting row">
-          <button type="button" data-notice-lane-filter="1" aria-pressed="true">Line 1 · Upper <small id="adgbNoticeLaneCount1">0 notices</small></button>
+          <button type="button" data-notice-lane-filter="all" aria-pressed="true">Both lines</button><button type="button" data-notice-lane-filter="1" aria-pressed="false">Line 1 · Upper <small id="adgbNoticeLaneCount1">0 notices</small></button>
           <button type="button" data-notice-lane-filter="2" aria-pressed="false">Line 2 · Lower <small id="adgbNoticeLaneCount2">0 notices</small></button>
         </div>
         <p id="adgbNoticeLaneFilterHint" class="adgb-notice-lane-filter-hint">Showing saved notices for Line 1 only. Line 2 notices are managed separately.</p>
@@ -12047,7 +12053,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     let adgbNoticeFeed_=null,adgbNoticeFeedToken_='',adgbNoticeLastFetch_=0,adgbNoticeBusy_=false,adgbNoticePaused_=[false,false],adgbNoticeForceQueued_=false;
 
-    let adgbNoticeAdminLaneFilter_='1';
+    let adgbNoticeAdminLaneFilter_='all';
     let adgbNoticeAdminRows_=[],adgbNoticeEditId_='',adgbNoticeAdminLoaded_=false,adgbNoticePreviewSpeed_=null,adgbNoticePreviewLane1Speed_=null,adgbNoticePreviewLane2Speed_=null,adgbNoticePreviewLane2Delay_=null,adgbNoticePreviewLane1Mode_=null,adgbNoticePreviewLane2Mode_=null,adgbNoticePreviewStyle_=null,adgbNoticeSavedSettings_=null,adgbNoticeDraftFormSnapshot_=null;
 
     function adgbNoticeStatus_(message){const el=document.getElementById('adgbNoticeAdminStatus');if(el)el.textContent=message;}
@@ -12418,9 +12424,9 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     function adgbRichUpdateSamples_(){
       const rows=[...document.querySelectorAll('#adgbRichNoticeLines .adgb-rich-line')],style=adgbNoticeStyleFromForm_(),first=Number(document.getElementById('adgbNoticeLane')?.value)===2?1:0;
       rows.forEach((row,index)=>{
-        const line=adgbRichRowValue_(row),sample=row.querySelector('.adgb-rich-sample'),status=row.querySelector('.adgb-rich-status'),bg=line.bg==='none'?style.backgroundColor:line.bg,fg=line.color||style.textColor;
+        const line=adgbRichRowValue_(row),sample=row.querySelector('.adgb-rich-sample'),status=row.querySelector('.adgb-rich-status'),laneStyle=adgbNoticeLaneResolved_(style,(first+index)%2),bg=line.bg==='none'?laneStyle.backgroundColor:line.bg,fg=line.color||laneStyle.textColor;
         row.querySelector('[data-rich-lane]').textContent='Message '+(index+1)+' · Line '+((first+index)%2+1);
-        sample.style.backgroundColor=style.backgroundColor;sample.style.color=style.textColor;sample.replaceChildren(adgbRichTextNode_({...line,text:line.text||'Sample notice'},style.textColor,style.backgroundColor));
+        sample.style.backgroundColor=laneStyle.backgroundColor;sample.style.color=laneStyle.textColor;sample.replaceChildren(adgbRichTextNode_({...line,text:line.text||'Sample notice'},laneStyle.textColor,laneStyle.backgroundColor));
         const ratio=adgbNoticeContrast_(fg,bg);status.textContent=ratio>=4.5?'Readable colour combination':'Low contrast — readable text will be used on display.';
       });
       const add=document.getElementById('adgbRichNoticeAdd');if(add)add.disabled=rows.length>=2||!rows[0]?.querySelector('input[type=text]').value.trim();
@@ -12905,8 +12911,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       }else{
         const nowMs=Date.now();
         (Array.isArray(adgbNoticeAdminRows_)?adgbNoticeAdminRows_:[]).filter(item=>{
-          const from=String(item.start||'').replace(' ','T'),to=String(item.end||'').replace(' ','T');
-          return item.enabled!==false&&from&&to&&new Date(from).getTime()<=nowMs&&new Date(to).getTime()>nowMs;
+          const from=adgbNoticeMinute_(item.start),to=adgbNoticeMinute_(item.end);
+          return item.enabled!==false&&from&&to&&new Date(from+':00+05:30').getTime()<=nowMs&&new Date(to+':00+05:30').getTime()>nowMs;
         }).forEach(item=>{
           const lane=Number(item.lane)===2?1:0;
           String(item.text||'').split(/\r\n|\n|\r/).map(x=>x.trim()).filter(Boolean).forEach((line,index)=>{
@@ -12966,7 +12972,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const enabled=document.getElementById('adgbNoticeEnabled');
 
-      if(text)text.value='';if(target)target.value='ALL';if(lane)lane.value=adgbNoticeAdminLaneFilter_;
+      if(text)text.value='';if(target)target.value='ALL';if(lane)lane.value=adgbNoticeAdminLaneFilter_==='2'?'2':'1';
 
       if(start)start.value=adgbNoticeTimeIST_();
 
@@ -13169,16 +13175,67 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
+    let adgbNoticeMutationBusy_=false;
+    function adgbNoticeLaneMatches_(notice,filter){return filter==='all'||(Number(notice.lane)===2?'2':'1')===filter;}
+    function adgbNoticeMinute_(value){
+      const s=String(value||'').slice(0,16).replace(' ','T');
+      if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s))return '';
+      const d=new Date(s+':00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,16)===s?s:'';
+    }
+    function adgbNoticeCleanupEligible_(notice,now=adgbNoticeTimeIST_()){
+      const from=adgbNoticeMinute_(notice.start),until=adgbNoticeMinute_(notice.end);
+      return !!(from&&until&&until>from&&until<=now);
+    }
+    function adgbNoticeRecordKey_(x){return JSON.stringify([String(x.id),x.text,x.lane,x.target,x.start,x.end,x.enabled,x.updatedAt||'']);}
+    function adgbNoticeQuickPayload_(item,action,now=adgbNoticeTimeIST_()){
+      const start=adgbNoticeMinute_(item.start),end=adgbNoticeMinute_(item.end);
+      if(!start||!end||end<=start)throw Error('Invalid saved schedule. Edit the notice first.');
+      const next={id:String(item.id),text:String(item.text||''),lane:Number(item.lane)===2?2:1,target:item.target,start,end,enabled:item.enabled===true};
+      if(action==='toggle'){
+        if(!next.enabled&&end<=now)throw Error('This notice has expired. Edit its schedule before enabling it.');
+        next.enabled=!next.enabled;
+      }else if(action==='extend'){
+        if(!next.enabled||end<=now)throw Error('Only active or scheduled notices can be extended. Edit the schedule first.');
+        const date=new Date(end+':00Z');date.setUTCDate(date.getUTCDate()+7);next.end=date.toISOString().slice(0,16);
+      }else throw Error('Unknown notice action.');
+      return next;
+    }
+    async function adgbNoticeManageAction_(action,ids){
+      if(adgbNoticeMutationBusy_||!adgbNoticeAdminLoaded_||!isRecognizedAsAdmin())return;
+      const originals=ids.map(id=>adgbNoticeAdminRows_.find(x=>String(x.id)===String(id))).filter(Boolean);
+      if(!originals.length)return;
+      if(action==='cleanup'&&originals.some(x=>!adgbNoticeCleanupEligible_(x)))return;
+      if(adgbNoticeDraftChanged_()){adgbNoticeStatus_('Save or reset your unsaved notice draft before changing saved notices.');return;}
+      const label=action==='cleanup'?'Permanently remove '+originals.length+' expired notice(s) matching the current filters?':action==='delete'?'Permanently delete this notice?':action==='toggle'?(originals[0].enabled?'Disable':'Enable')+' this notice?':'Extend the end date by 7 days?';
+      if(!window.confirm(label))return;
+      adgbNoticeMutationBusy_=true;adgbNoticeRenderRows_();let completed=0;
+      try{
+        await adgbNoticeAdminRequest_({operation:'list'});
+        for(const old of originals){
+          const fresh=adgbNoticeAdminRows_.find(x=>String(x.id)===String(old.id));
+          if(!fresh||adgbNoticeRecordKey_(fresh)!==adgbNoticeRecordKey_(old))throw Error('A saved notice changed. Reload and review before retrying.');
+          if(action==='cleanup'&&!adgbNoticeCleanupEligible_(fresh))throw Error('A notice is no longer expired. Review before retrying.');
+          const removing=action==='cleanup'||action==='delete',payload=removing?{operation:'delete',id:String(fresh.id)}:{operation:'save',notice:adgbNoticeQuickPayload_(fresh,action)};
+          const result=await adgbNoticeAdminRequest_(payload),returned=result.notices.find(x=>String(x.id)===String(fresh.id));
+          if(removing?!!returned:!returned||returned.enabled!==payload.notice.enabled||adgbNoticeMinute_(returned.end)!==payload.notice.end)throw Error('Requested change was not confirmed.');
+          completed++;
+        }
+        if(originals.some(x=>String(x.id)===String(adgbNoticeEditId_)))adgbNoticeResetForm_();
+        adgbNoticeStatus_(completed+' notice(s) updated successfully.');
+      }catch(error){adgbNoticeStatus_(completed+' confirmed. Remaining changes stopped: '+(error.message||'Request failed')+'. Reload before retrying.');}
+      finally{adgbNoticeMutationBusy_=false;adgbNoticeRenderRows_();}
+    }
     function adgbNoticeState_(notice){
 
       if(notice.enabled!==true)return 'disabled';
 
       const now=adgbNoticeTimeIST_();
 
-      const from=String(notice.start||'').slice(0,16);
+      const from=adgbNoticeMinute_(notice.start);
 
-      const until=String(notice.end||'').slice(0,16);
+      const until=adgbNoticeMinute_(notice.end);
 
+      if(!from||!until||until<=from)return 'disabled';
       if(from>now)return 'scheduled';
 
       if(until<=now)return 'expired';
@@ -13200,7 +13257,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const sort=String(document.getElementById('adgbNoticeSort')?.value||'startAsc');
 
       const allRows=adgbNoticeAdminRows_.map(x=>({...x,noticeState:adgbNoticeState_(x)}));
-      const rows=allRows.filter(x=>(Number(x.lane)===2?'2':'1')===adgbNoticeAdminLaneFilter_);
+      const rows=allRows.filter(x=>adgbNoticeLaneMatches_(x,adgbNoticeAdminLaneFilter_));
+      document.querySelector('[data-notice-lane-filter="all"]')?.setAttribute('aria-pressed',String(adgbNoticeAdminLaneFilter_==='all'));
       [1,2].forEach(lane=>{
         const count=document.getElementById('adgbNoticeLaneCount'+lane);
         const panel=document.querySelector('[data-lane-panel="'+lane+'"]');
@@ -13211,7 +13269,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         if(tab)tab.setAttribute('aria-pressed',String(lane)===adgbNoticeAdminLaneFilter_?'true':'false');
       });
       const laneHint=document.getElementById('adgbNoticeLaneFilterHint');
-      if(laneHint)laneHint.textContent='Showing notices starting on Line '+adgbNoticeAdminLaneFilter_+'. A two-message notice can appear on both rows.';
+      if(laneHint)laneHint.textContent=adgbNoticeAdminLaneFilter_==='all'?'Showing notices for both starting rows.':'Showing notices starting on Line '+adgbNoticeAdminLaneFilter_+'. A two-message notice can appear on both rows.';
 
       const summary=document.getElementById('adgbNoticeSummary');
 
@@ -13223,13 +13281,14 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         (audienceFilter==='all'||x.target===audienceFilter)&&
 
-        (!query||(String(x.text||'')+' '+String(x.target||'')+' '+String(state.offices.find(o=>String(o.id)===String(x.target))?.name||'')).toLowerCase().includes(query)))
+        (!query||(adgbRichParse_(x.text).map(line=>line.text).join(' ')+' '+String(x.target||'')+' '+String(state.offices.find(o=>String(o.id)===String(x.target))?.name||'')).toLowerCase().includes(query)))
 
         .sort((a,b)=>(sort==='startDesc'?b.start.localeCompare(a.start):sort==='endAsc'?a.end.localeCompare(b.end):a.start.localeCompare(b.start))||String(a.id).localeCompare(String(b.id)));
 
       const visible=document.getElementById('adgbNoticeFilteredCount');
 
-      if(visible)visible.textContent=selected.length+' of '+rows.length+' notices shown · filtering does not delete or change notices.';
+      if(visible)visible.textContent=selected.length+' of '+rows.length+' notices shown · '+allRows.length+' saved in total.';
+      const cleanup=document.getElementById('adgbNoticeCleanup'),eligible=selected.filter(x=>adgbNoticeCleanupEligible_(x));if(cleanup){cleanup.disabled=adgbNoticeMutationBusy_||!adgbNoticeAdminLoaded_||!eligible.length;cleanup.textContent='Remove expired ('+eligible.length+')';}
 
       if(all)all.innerHTML=selected.map(x=>
 
@@ -13241,11 +13300,13 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         '<div class="adgb-notice-saved-actions"><button type="button" data-adgb-edit-notice="'+escapeAttr(x.id)+'">Edit</button>'+
 
-        '<button type="button" data-adgb-duplicate-notice="'+escapeAttr(x.id)+'">Duplicate draft</button>'+
+        '<button type="button" data-adgb-quick-toggle="'+escapeAttr(x.id)+'" '+(adgbNoticeMutationBusy_?'disabled':'')+'>'+(x.enabled?'Disable':'Enable')+'</button>'+
+        (x.noticeState==='active'||x.noticeState==='scheduled'?'<button type="button" data-adgb-quick-extend="'+escapeAttr(x.id)+'" '+(adgbNoticeMutationBusy_?'disabled':'')+'>Extend 7 days</button>':'')+
+        '<details class="adgb-notice-more"><summary>More</summary><button type="button" data-adgb-duplicate-notice="'+escapeAttr(x.id)+'">Duplicate draft</button>'+
 
         '<button type="button" data-adgb-copy-notice="'+escapeAttr(x.id)+'">Copy text</button>'+
 
-        '<button type="button" data-adgb-delete-notice="'+escapeAttr(x.id)+'">Delete</button></div></div>').join('')||
+        '<button type="button" data-adgb-delete-notice="'+escapeAttr(x.id)+'">Delete</button></details></div></div>').join('')||
 
         '<p class="adgb-insights-count">No notices match this status. Choose All notices or create a new notice.</p>';
 
@@ -13259,13 +13320,13 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const q=String(document.getElementById('adgbNoticeSearch')?.value||'').trim().toLowerCase();
 
-      return adgbNoticeAdminRows_.filter(x=>(Number(x.lane)===2?'2':'1')===adgbNoticeAdminLaneFilter_&&
+      return adgbNoticeAdminRows_.filter(x=>adgbNoticeLaneMatches_(x,adgbNoticeAdminLaneFilter_)&&
 
         (filter==='all'||adgbNoticeState_(x)===filter)&&
 
         (audience==='all'||String(x.target)===audience)&&
 
-        (!q||(String(x.text||'')+' '+String(x.target||'')+' '+String(state.offices.find(o=>String(o.id)===String(x.target))?.name||'')).toLowerCase().includes(q)));
+        (!q||(adgbRichParse_(x.text).map(line=>line.text).join(' ')+' '+String(x.target||'')+' '+String(state.offices.find(o=>String(o.id)===String(x.target))?.name||'')).toLowerCase().includes(q)));
 
     }
 
@@ -13440,6 +13501,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     async function adgbNoticeSave_(){
 
       const button=document.getElementById('adgbNoticeSave');
+      if(adgbNoticeMutationBusy_||button?.disabled)return;
 
       if(!isRecognizedAsAdmin()){
 
@@ -13518,6 +13580,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     async function adgbNoticeSettingsSave_(){
 
       const button=document.getElementById('adgbNoticeSaveSettings');
+      if(adgbNoticeMutationBusy_||button?.disabled)return;
 
       const status=document.getElementById('adgbNoticeAppearanceStatus');
 
@@ -13649,6 +13712,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       el.textContent=(draft?'Notice draft has unsaved changes. ':'')+(style?'Appearance has unsaved changes. ':'')+(!draft&&!style?'No unsaved changes.':'');
     }
     function adgbNoticeStudioNavigate_(pane){
+      if(adgbNoticeMutationBusy_)return false;
       if(adgbNoticeStudioPane_==='appearance'&&pane!=='appearance'&&adgbNoticeSavedSettings_&&JSON.stringify(adgbNoticeCaptureControls_())!==JSON.stringify(adgbNoticeSavedSettings_)){
         if(!window.confirm('Discard unsaved appearance changes? Cancel to stay and save them.'))return false;
         adgbNoticeApplySavedControls_(adgbNoticeSavedSettings_);
@@ -13760,13 +13824,15 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       document.getElementById('adgbNoticeSort')?.addEventListener('change',adgbNoticeRenderRows_);
 
       document.getElementById('adgbNoticeExport')?.addEventListener('click',adgbNoticeExportFiltered_);
+      document.getElementById('adgbNoticeClearFilters')?.addEventListener('click',()=>{document.getElementById('adgbNoticeStatusFilter').value='all';document.getElementById('adgbNoticeAudienceFilter').value='all';document.getElementById('adgbNoticeSearch').value='';adgbNoticeAdminLaneFilter_='all';adgbNoticeRenderRows_();});
+      document.getElementById('adgbNoticeCleanup')?.addEventListener('click',()=>adgbNoticeManageAction_('cleanup',adgbNoticeFiltered_().filter(x=>adgbNoticeCleanupEligible_(x)).map(x=>x.id)));
 
       document.getElementById('adgbNoticeOneDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(1));
 
       document.getElementById('adgbNoticeSevenDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(7));
       document.getElementById('adgbNoticeThirtyDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(30));
 
-      document.getElementById('adgbNoticeAdminLoad')?.addEventListener('click',adgbNoticeAdminLoad_);
+      document.getElementById('adgbNoticeAdminLoad')?.addEventListener('click',()=>{if(!adgbNoticeMutationBusy_)adgbNoticeAdminLoad_();});
 
       const noticePanelToggle=document.getElementById('adgbNoticePanelToggle');
 
@@ -13792,7 +13858,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       laneManager?.addEventListener('click',event=>{
         const tab=event.target.closest('[data-notice-lane-filter]');
         if(tab){
-          adgbNoticeAdminLaneFilter_=String(Number(tab.getAttribute('data-notice-lane-filter'))===2?2:1);
+          adgbNoticeAdminLaneFilter_=tab.dataset.noticeLaneFilter==='all'?'all':String(Number(tab.dataset.noticeLaneFilter)===2?2:1);
           adgbNoticeRenderRows_();
         }
       });
@@ -13830,6 +13896,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         const copy=event.target.closest('[data-adgb-copy-notice]');
 
         const del=event.target.closest('[data-adgb-delete-notice]');
+        const toggle=event.target.closest('[data-adgb-quick-toggle]'),extend=event.target.closest('[data-adgb-quick-extend]');
+        if(adgbNoticeMutationBusy_)return;
+        if(toggle){await adgbNoticeManageAction_('toggle',[toggle.dataset.adgbQuickToggle]);return;}
+        if(extend){await adgbNoticeManageAction_('extend',[extend.dataset.adgbQuickExtend]);return;}
 
         if(copy){
 
@@ -13913,17 +13983,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         }
 
-        if(del){
-
-          if(del.dataset.confirm!=='yes'){del.dataset.confirm='yes';del.textContent='Confirm deletion';return;}
-
-          del.disabled=true;
-
-          try{await adgbNoticeAdminRequest_({operation:'delete',id:del.getAttribute('data-adgb-delete-notice')});adgbNoticeResetForm_();adgbNoticeStatus_('Notice deleted.');}
-
-          catch(error){adgbNoticeStatus_('Delete failed: '+(error.message||'Connection failed'));del.disabled=false;}
-
-        }
+        if(del){await adgbNoticeManageAction_('delete',[del.getAttribute('data-adgb-delete-notice')]);}
 
       });
 

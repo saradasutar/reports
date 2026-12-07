@@ -274,6 +274,15 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(themes,{count:6,unchanged:true,preserved:true,paired:true,shared:true,contrast:true,unknown:true});
  console.log('V83 colour themes, legacy compatibility and settings preservation checks passed.');
+ const finalNotice=await h.page.evaluate(()=>{
+  const now='2026-12-07T10:00',item={id:'synthetic',text:'Message',lane:2,target:'ALL',start:'2026-12-01T00:00',end:'2026-12-08T10:00',enabled:true,updatedAt:'old'};
+  const disabled=adgbNoticeQuickPayload_(item,'toggle',now),extended=adgbNoticeQuickPayload_(item,'extend',now);
+  const expired={...item,end:'2026-12-07T10:00'},bad={...item,end:'2026-02-30T10:00'};
+  let rejected=false;try{adgbNoticeQuickPayload_({...expired,enabled:false},'toggle',now);}catch{rejected=true;}
+  return {disabled:disabled.enabled===false,extended:extended.end==='2026-12-15T10:00',preserved:extended.id===item.id&&extended.text===item.text&&extended.lane===2&&extended.target==='ALL'&&extended.start===item.start&&item.enabled===true,expired:adgbNoticeCleanupEligible_(expired,now),activeExcluded:!adgbNoticeCleanupEligible_(item,now),invalidExcluded:!adgbNoticeCleanupEligible_(bad,now),rejected,both:adgbNoticeLaneMatches_(item,'all')&&!adgbNoticeLaneMatches_(item,'1'),changed:adgbNoticeRecordKey_(item)!==adgbNoticeRecordKey_({...item,updatedAt:'new'}),singleCleanup:document.querySelectorAll('#adgbNoticeCleanup').length===1};
+ });
+ assert.deepEqual(finalNotice,{disabled:true,extended:true,preserved:true,expired:true,activeExcluded:true,invalidExcluded:true,rejected:true,both:true,changed:true,singleCleanup:true});
+ console.log('Consolidated notice studio: safe quick actions, expired-only cleanup and stale-record checks passed.');
 
  // V67: exercise actual office filtering and pending aggregation without live writes.
  const optimisation=await h.page.evaluate(()=>{
