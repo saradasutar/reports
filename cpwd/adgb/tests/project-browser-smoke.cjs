@@ -324,6 +324,16 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(workspacePrefs,{icons:true,hidden:true,labels:true,sections:['v22OfficeProgress'],validated:['v22OfficeProgress']});
  console.log('Master sidebar modes, accessible labels and remembered dashboard sections checks passed.');
+ const scrutiny=require('../master-review-v1.js');
+ const reviewRows=[{key:'a',status:'RECEIVED',reviewable:true},{key:'b',status:'ACCEPTED',reviewable:true},{key:'c',status:'RECEIVED',reviewable:false}];
+ assert(scrutiny.eligible(reviewRows,['a'],'ACCEPTED'));
+ assert(scrutiny.eligible(reviewRows,['a','b'],'UNDER_SCRUTINY'));
+ assert(!scrutiny.eligible(reviewRows,['a','b'],'COMPILED'));
+ assert(!scrutiny.eligible(reviewRows,['c'],'ACCEPTED'));
+ assert(!scrutiny.eligible(reviewRows,['missing'],'ACCEPTED'));
+ assert(!scrutiny.eligible(reviewRows,[],'ACCEPTED'));
+ assert.equal(await h.page.locator('#adgbRegisterPanel #adgbMasterScrutiny').count(),1);
+ console.log('Master scrutiny selection, transition and workspace placement tests passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);

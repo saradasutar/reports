@@ -27,3 +27,6 @@
  body.v22-home.adgb-sidebar-icons:not(.ux21-wide) #adgbMoreTools span{display:none!important}
  body.v22-home.adgb-sidebar-icons:not(.ux21-wide) .adgb-sidebar-foot{justify-content:center;padding:6px!important}
 }
+
+@media screen{#adgbMasterScrutiny[hidden],#adgbMasterReviewBatch[hidden]{display:none!important}#adgbMasterReviewRows td[data-review-stage=ACCEPTED],#adgbMasterReviewRows td[data-review-stage=COMPILED]{color:#166534;background:#edf8f0}#adgbMasterReviewRows td[data-review-stage=CORRECTION_REQUIRED]{color:#a32135;background:#fff0f1}#adgbMasterReviewRows td[data-review-stage=UNDER_SCRUTINY]{color:#8a510a;background:#fff5db}#adgbMasterReviewRows input[type=checkbox]{width:16px;height:16px;accent-color:#185b96}#adgbMasterReviewStatus{font-size:12px;color:#314e65}#adgbMasterReviewHistory .adgb-master-review-event{border:1px solid #d6e1eb;border-radius:6px;padding:7px;margin:5px 0;font-size:12px}#adgbMasterScrutiny input{min-height:34px;max-width:100%;box-sizing:border-box}#adgbMasterReviewRemark{width:230px}}
+@media print{#adgbMasterScrutiny{display:none!important}}

@@ -1,0 +1,41 @@
+/* Revision-bound administrator review. No cached official records or implicit writes. */
+(()=>{
+'use strict';
+const stages={RECEIVED:'Received',UNDER_SCRUTINY:'Under scrutiny',CORRECTION_REQUIRED:'Correction required',ACCEPTED:'Accepted',COMPILED:'Compiled'};
+const transitions={RECEIVED:['UNDER_SCRUTINY','CORRECTION_REQUIRED','ACCEPTED'],UNDER_SCRUTINY:['CORRECTION_REQUIRED','ACCEPTED'],CORRECTION_REQUIRED:['UNDER_SCRUTINY','ACCEPTED'],ACCEPTED:['UNDER_SCRUTINY','COMPILED'],COMPILED:['UNDER_SCRUTINY']};
+function eligible(rows,selected,action){const picked=rows.filter(r=>selected.includes(r.key));return picked.length>0&&picked.length===selected.length&&picked.length<=20&&picked.every(r=>r.reviewable===true&&transitions[r.status]?.includes(action));}
+if(typeof module==='object'&&module.exports){module.exports={eligible};return;}
+const $=id=>document.getElementById(id),node=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;};
+let rows=[],selection=new Set(),loaded=false,inFlight=false,epoch=0,scope='',uncertain=false;
+function auth(){try{return !!window.ADGB_AUTH?.token&&isRecognizedAsAdmin()&&adgbFeatureAllowedClient_('reviewWorkspace');}catch{return false;}}
+function current(){return auth()&&scope===adgbV40Scope_();}
+function status(s){$('adgbMasterReviewStatus').textContent=s;}
+function clear(){epoch++;scope='';rows=[];selection.clear();loaded=false;uncertain=false;inFlight=false;$('adgbMasterReviewRows').replaceChildren();$('adgbMasterReviewHistory').replaceChildren();$('adgbMasterReviewRemark').value='';$('adgbMasterReviewBatch').hidden=true;status('Load to check backend compatibility and current submissions.');}
+function sync(){const root=$('adgbMasterScrutiny');if(!root)return;root.hidden=!auth();if(!auth()||scope&&scope!==adgbV40Scope_()){clear();root.open=false;}}
+function update(){const action=$('adgbMasterReviewAction').value;$('adgbMasterReviewApply').disabled=inFlight||uncertain||!loaded||!current()||!eligible(rows,[...selection],action)||(action==='CORRECTION_REQUIRED'&&!$('adgbMasterReviewRemark').value.trim());$('adgbMasterReviewLoad').disabled=inFlight;$('adgbMasterReviewClear').disabled=inFlight;$('adgbMasterReviewAction').disabled=inFlight;$('adgbMasterReviewRemark').disabled=inFlight;}
+function render(){
+ const host=$('adgbMasterReviewRows');host.replaceChildren();$('adgbMasterReviewBatch').hidden=!loaded||!current();if(!loaded||!current()){update();return;}
+ const q=$('adgbMasterReviewSearch').value.trim().toLowerCase(),filter=$('adgbMasterReviewFilter').value;
+ const visible=rows.filter(r=>(!filter||r.status===filter)&&(!q||(r.subject+' '+r.office).toLowerCase().includes(q)));
+ const counts=node('p',visible.length+' of '+rows.length+' submitted revisions · '+selection.size+' selected (maximum 20; selections remain across filters).');host.append(counts);
+ const table=node('table');table.className='adgb-register-table';const head=node('thead'),tr=node('tr');['Select','Report','Office','Review stage','Remark','Revision history'].forEach(x=>tr.append(node('th',x)));head.append(tr);table.append(head);const body=node('tbody');
+ for(const r of visible){const line=node('tr'),td=node('td'),box=node('input');box.type='checkbox';box.checked=selection.has(r.key);box.disabled=inFlight||uncertain||!r.reviewable||(!box.checked&&selection.size>=20);box.setAttribute('aria-label','Select '+r.subject+' — '+r.office);box.onchange=()=>{if(box.checked&&selection.size<20)selection.add(r.key);else selection.delete(r.key);render();};td.append(box);line.append(td,node('td',r.subject+(r.physical?' · physical':'')),node('td',r.office));
+ const stage=node('td',r.reviewable?(stages[r.status]||'Unknown'):'Unverified revision');stage.dataset.reviewStage=r.status;line.append(stage,node('td',r.remark||'—'));const h=node('td'),b=node('button','History');b.type='button';b.disabled=inFlight||!adgbFeatureAllowedClient_('auditTrail');b.onclick=()=>history(r);h.append(b);line.append(h);body.append(line);}
+ table.append(body);host.append(table);if(!visible.length)host.append(node('p','No matching submitted revisions.'));update();
+}
+async function call(payload){const r=await postToBackend({action:'adminMasterReview',sessionToken:scope,...payload});if(!r?.ok)throw Error(r?.message||'Review operation not confirmed.');return r;}
+async function load(){if(!auth()||inFlight)return;clear();scope=adgbV40Scope_();const generation=epoch;inFlight=true;update();status('Loading current revisions…');try{const r=await call({operation:'LIST'});if(generation!==epoch||!current())return;if(r.reviewVersion!==1||!Array.isArray(r.rows))throw Error('Compatible Master 34.2 backend required.');rows=r.rows;loaded=true;status('Verified backend response · '+r.cycle+' · select one or more revisions to review.');}catch(e){if(generation===epoch&&current())status('Unable to load scrutiny: '+(e.message||'Check backend compatibility.'));}finally{if(generation===epoch){inFlight=false;render();}}}
+async function apply(){
+ const action=$('adgbMasterReviewAction').value,remark=$('adgbMasterReviewRemark').value.trim(),keys=[...selection];if(inFlight||uncertain||!current()||!loaded||!eligible(rows,keys,action)||(action==='CORRECTION_REQUIRED'&&!remark))return;
+ if(!confirm('Apply '+stages[action]+' to '+keys.length+' selected submission revision(s)? This records an official review; uploaded reports are unchanged.'))return;
+ const generation=epoch,requestId=crypto.randomUUID().replaceAll('-',''),items=rows.filter(r=>selection.has(r.key)).map(r=>({key:r.key,revision:r.revision,status:action}));
+ inFlight=true;render();status('Saving confirmed review batch…');try{const r=await call({operation:'APPLY',requestId,confirm:true,items,remark});if(generation!==epoch||!current())return;if(!Array.isArray(r.rows)||r.changed!==items.length)throw Error('Incomplete confirmation.');rows=r.rows;selection.clear();$('adgbMasterReviewRemark').value='';status(r.changed+' review changes confirmed.');}catch(e){if(generation===epoch&&current()){uncertain=true;status('Review not confirmed: '+(e.message||'Unknown outcome')+' Reload current submissions before attempting another change.');}}finally{if(generation===epoch){inFlight=false;render();}}
+}
+async function history(row){
+ if(inFlight||!current())return;const generation=epoch;inFlight=true;render();const host=$('adgbMasterReviewHistory');host.replaceChildren();status('Loading revision history…');
+ try{const r=await call({operation:'HISTORY',position:row.position});if(generation!==epoch||!current())return;host.append(node('h3',row.subject+' — '+row.office+' · recent revisions'));for(const v of r.submissions||[]){const group=node('div');group.className='adgb-master-review-event';group.append(node('strong',v.submissionStatus+' · '+(v.submittedAt?new Date(v.submittedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Unknown time')));for(const e of v.reviews||[])group.append(node('p',(stages[e.status]||e.status)+' · '+e.actor+' · '+new Date(e.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+(e.remark?' · '+e.remark:'')));host.append(group);}status('History loaded · up to 30 current-cycle events per report position.');}catch(e){if(generation===epoch&&current())status('History unavailable: '+(e.message||''));}finally{if(generation===epoch){inFlight=false;render();}}
+}
+function init(){if(!$('adgbMasterScrutiny'))return;$('adgbMasterReviewLoad').onclick=load;$('adgbMasterReviewApply').onclick=apply;$('adgbMasterReviewClear').onclick=()=>{selection.clear();render();};for(const id of ['adgbMasterReviewSearch','adgbMasterReviewFilter'])$(id).addEventListener('input',render);for(const id of ['adgbMasterReviewAction','adgbMasterReviewRemark'])$(id).addEventListener('input',update);window.addEventListener('adgb-auth-changed',()=>{clear();sync();});window.addEventListener('adgb-access-changed',sync);window.addEventListener('adgb-v22-data',sync);sync();}
+window.ADGBMasterReview=Object.freeze({sync,busy:()=>inFlight});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

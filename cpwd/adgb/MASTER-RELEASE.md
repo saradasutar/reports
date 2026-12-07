@@ -39,3 +39,7 @@ User-supplied V33 Code.gs already contains V81 lane colours and V29–V33 regist
 ## Workspace preference extension
 
 Added optional icon-only desktop rail alongside existing expanded/hidden modes, accessible navigation labels, opt-in remembered expanded sections, and an opt-in role-based opening page (administrator actions, recognised office role pending, otherwise regular reports). Local browser preferences only; no records, office identifiers, session tokens or access changes stored. This addresses the remaining presentation parts of items 2, 4 and 6, but does not implement drag-and-drop layouts or server-side workflow configuration.
+
+## Master 34.2 — regular-report scrutiny
+
+Adds administrator-only, revision-bound scrutiny in the Submission Register. Received, Under scrutiny, Correction required, Accepted and Compiled confirmation are distinct from the existing upload status. Bulk review supports up to 20 exact revisions with all transitions validated before appending one batch event; a corrected re-upload requires a new review. The existing Submissions and Current_Status tables remain untouched. Recent submission and review history is available with audit permission. Requires private Master 34.2 Code.gs and authenticated integration validation. This addresses parts of items 8–10; it does not implement bulk deadline/office changes, auto compilation, office-side correction notifications or new template/calendar automation. No triggers or auto emails.
