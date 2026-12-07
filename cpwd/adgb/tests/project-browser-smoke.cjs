@@ -267,6 +267,12 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  });
  assert.deepEqual(noticeStudio,{list:['list'],compose:['compose'],appearance:['appearance'],oneNew:true,noDuplicateNew:true,oneEditor:true,rawHidden:true,uniqueSettings:true});
  console.log('V82 notice studio single editor and exclusive panes checks passed.');
+ const noticeLocation=await h.page.evaluate(()=>{
+  const workspace=document.getElementById('adgbNoticeAdmin'),control=document.getElementById('adgbControlPanel'),entry=document.querySelector('.adgb-side-nav [data-adgb-nav="notices"]');
+  return {standalone:!control.contains(workspace)&&workspace.classList.contains('adgb-insights-panel'),oneEntry:document.querySelectorAll('.adgb-side-nav [data-adgb-nav="notices"]').length===1,initialHidden:workspace.hidden,adminOnlyMarkup:entry.hasAttribute('data-adgb-notice-entry'),oldToggleGone:!document.getElementById('adgbNoticePanelToggle'),singleEditor:document.querySelectorAll('#adgbNoticeText').length===1};
+ });
+ assert.deepEqual(noticeLocation,{standalone:true,oneEntry:true,initialHidden:true,adminOnlyMarkup:true,oldToggleGone:true,singleEditor:true});
+ console.log('Dedicated Noticeboard sidebar workspace checks passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);

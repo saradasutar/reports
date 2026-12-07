@@ -30,9 +30,9 @@ function connect(){
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-adgb-nav]');if(!canUse(b))return;
   const nav=b.dataset.adgbNav;
-  if(['dashboard','matrix','pending','recent','analytics','actions','register','archive','health','control'].includes(nav))reports();
+  if(['dashboard','matrix','pending','recent','analytics','actions','register','archive','health','control','notices'].includes(nav))reports();
   if(nav==='recent'){const details=$('#v22Activity');if(details)details.open=true;const activity=$('#adgbRecentActivity'),toggle=$('#adgbRecentToggle');if(activity?.hidden&&toggle)toggle.click();}
-  if(['dashboard','matrix','pending'].includes(nav)){for(const id of ['adgbArchivePanel','adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel','adgbHealthPanel']){const p=document.getElementById(id);if(p)p.hidden=true;}}
+  if(['dashboard','matrix','pending'].includes(nav)){for(const id of ['adgbArchivePanel','adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel','adgbHealthPanel','adgbNoticeAdmin']){const p=document.getElementById(id);if(p)p.hidden=true;}}
   if(nav==='matrix'||nav==='dashboard')setFilter('all');
  },true);
  for(const [selector,filter] of [['.stat-card.total','all'],['.stat-card.submitted','submitted'],['.stat-card.pending','pending']]){

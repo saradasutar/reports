@@ -6408,6 +6408,16 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 }
 @media print{#adgbMatrixExportMenu{display:none!important}}
 </style>
+<style id="adgb-notice-workspace">
+@media screen{
+ body.v22-home.v22-home .adgb-side-nav [data-adgb-nav="notices"]:not([hidden]){border:1px solid #cbd9e5;background:#f3f7fb;color:#254b70}
+ body.v22-home.v22-home .adgb-side-nav [data-adgb-nav="notices"].active:not([hidden]){background:#185b96;color:#fff}
+ body.v22-home.v22-home #adgbNoticeAdmin.adgb-insights-panel{margin:8px 0;padding:10px;border:1px solid #d4e0eb;border-radius:9px;background:#fff;min-width:0}
+ body.v22-home.v22-home #adgbNoticeAdmin .adgb-insights-heading{padding:4px 0 8px;gap:8px}
+ body.v22-home.v22-home #adgbNoticeAdmin .adgb-insights-heading h2{font-size:19px;line-height:1.25}
+}
+@media print{#adgbNoticeAdmin{display:none!important}}
+</style>
 </head>
 
 
@@ -6481,6 +6491,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         
 
         <div class="v22-nav-caption" aria-hidden="true">MANAGEMENT &amp; TOOLS</div>
+<button type="button" class="adgb-nav-item" data-adgb-nav="notices" data-adgb-notice-entry hidden aria-controls="adgbNoticeAdmin">▣ <span>Noticeboard</span></button>
 <button type="button" class="adgb-nav-item" data-adgb-nav="control" data-adgb-control-entry hidden>⚙ <span>Settings</span></button>
 <button type="button" id="adgbMoreTools" class="adgb-nav-more" aria-expanded="false" aria-controls="adgbAdvancedNav">＋ More tools <span aria-hidden="true">⌄</span></button>
 
@@ -7076,11 +7087,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       <p class="adgb-insights-count">Saved settings apply to everyone after refresh. Administrator Control Centre access cannot be disabled. An account must still pass its existing server-side login and per-action permission checks.</p>
 
-      <div class="adgb-control-notice-wrap"><button type="button" id="adgbNoticePanelToggle" class="adgb-notice-panel-toggle" aria-expanded="false" aria-controls="adgbNoticeAdmin"><span><strong>📢 Noticeboard management</strong><small>Simple multiline notices · schedule · preview · publish · manage saved notices</small></span><b id="adgbNoticePanelChevron">＋ Open manager</b></button>
+    </section>
 
-<section id="adgbNoticeAdmin" class="adgb-notice-admin" hidden aria-label="Administrator moving notice board settings">
+<section id="adgbNoticeAdmin" class="adgb-notice-admin adgb-insights-panel" hidden aria-labelledby="adgbNoticeWorkspaceTitle">
 
-        <div class="adgb-compliance-heading"><div><h3>Noticeboard studio</h3><p>One workspace for notices, appearance and movement. Times are in IST.</p></div></div>
+        <div class="adgb-insights-heading"><div><h2 id="adgbNoticeWorkspaceTitle">Noticeboard</h2><p>Administrator workspace · saved notices, editing and appearance · IST</p></div><button type="button" id="adgbNoticeWorkspaceClose">Back to reports</button></div>
 
         <p id="adgbNoticeAdminStatus" class="adgb-insights-count" aria-live="polite">Load notices to manage the schedule and office visibility.</p>
 
@@ -7196,10 +7207,6 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
           <button id="adgbNoticeSaveSettings" type="button">Save notice appearance &amp; pending settings</button>
 
         </div>
-
-      </section>
-
-      </div>
 
     </section>
 
@@ -10024,7 +10031,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     }
     function adgbOpenArchive(){
       if(!adgbArchiveAllowed_()){showToast('Administrator archive access is required.','error');return;}
-      ['adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel'].forEach(id=>{const el=adgbArchiveEl_(id);if(el)el.hidden=true;});
+      ['adgbRegisterPanel','adgbAnalyticsPanel','adgbActionPanel','adgbControlPanel','adgbNoticeAdmin'].forEach(id=>{const el=adgbArchiveEl_(id);if(el)el.hidden=true;});
       adgbInsightsView='';const panel=adgbArchiveEl_('adgbArchivePanel');panel.hidden=false;
       const input=adgbArchiveEl_('adgbArchiveMonth');input.max=adgbArchiveShiftMonth_(adgbCurrentCycleKeyIST(),-1);
       if(!input.value||input.value>input.max)input.value=input.max;
@@ -10150,6 +10157,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const adminActive=isRecognizedAsAdmin()&&!!window.ADGB_AUTH?.token;
 
       if(control){control.hidden=!adminActive;}
+      const noticeEntry=document.querySelector('[data-adgb-notice-entry]');if(noticeEntry)noticeEntry.hidden=!adminActive||enabled.notices===false;
+      const noticePanel=document.getElementById('adgbNoticeAdmin');if(noticePanel&&(!adminActive||enabled.notices===false))noticePanel.hidden=true;
 
       const controlPanel=document.getElementById('adgbControlPanel');
 
@@ -11468,7 +11477,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     }
 
     function adgbOpenInsights(view){
-      if(['control','health'].includes(view)&&(!window.ADGB_AUTH?.token||!isRecognizedAsAdmin()))return;
+      if(['control','health','notices'].includes(view)&&(!window.ADGB_AUTH?.token||!isRecognizedAsAdmin()))return;
+      if(view==='notices'&&!adgbFeatureAllowedClient_('notices'))return;
       const feature=adgbFeatureNav_[view];if(feature&&!adgbFeatureAllowedClient_(feature))return;
       adgbInsightsView=view;
 
@@ -11485,12 +11495,13 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const control=document.getElementById('adgbControlPanel');if(control)control.hidden=view!=='control';
 
       const health=document.getElementById('adgbHealthPanel');if(health)health.hidden=view!=='health';
+      const notice=document.getElementById('adgbNoticeAdmin');if(notice)notice.hidden=view!=='notices';
 
       adgbRefreshInsights();
 
       if(view==='control')adgbOverviewRender_();
 
-      (view==='register'?reg:view==='actions'?actions:view==='control'?document.getElementById('adgbControlPanel'):view==='health'?document.getElementById('adgbHealthPanel'):ana)?.scrollIntoView({block:'start',behavior:'smooth'});
+      (view==='register'?reg:view==='actions'?actions:view==='control'?document.getElementById('adgbControlPanel'):view==='health'?document.getElementById('adgbHealthPanel'):view==='notices'?notice:ana)?.scrollIntoView({block:'start',behavior:'smooth'});
 
     }
 
@@ -12108,6 +12119,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     let adgbNoticeAdminLaneFilter_='all';
     let adgbNoticeAdminRows_=[],adgbNoticeEditId_='',adgbNoticeAdminLoaded_=false,adgbNoticePreviewSpeed_=null,adgbNoticePreviewLane1Speed_=null,adgbNoticePreviewLane2Speed_=null,adgbNoticePreviewLane2Delay_=null,adgbNoticePreviewLane1Mode_=null,adgbNoticePreviewLane2Mode_=null,adgbNoticePreviewStyle_=null,adgbNoticeSavedSettings_=null,adgbNoticeDraftFormSnapshot_=null;
 
+    let adgbNoticeAdminScope_='';
     function adgbNoticeStatus_(message){const el=document.getElementById('adgbNoticeAdminStatus');if(el)el.textContent=message;}
 
     function adgbNoticeContrast_(foreground,background='#fff7cc'){
@@ -13526,7 +13538,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         throw Error('Administrator session token is missing. Sign out and sign in again, then reload notices.');
 
+      const scope=adgbV40Scope_();
       const res=await postToBackend({action:'adminNoticeBoardManage',securityCode:credential,...payload});
+      if(scope!==adgbV40Scope_()||!isRecognizedAsAdmin())throw Error('Administrator session changed. Sign in and reload notices.');
+      adgbNoticeAdminScope_=scope;
 
       if(!res?.ok)throw Error(res?.message||'Notice request was rejected by the backend.');
 
@@ -13886,25 +13901,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       document.getElementById('adgbNoticeAdminLoad')?.addEventListener('click',()=>{if(!adgbNoticeMutationBusy_)adgbNoticeAdminLoad_();});
 
-      const noticePanelToggle=document.getElementById('adgbNoticePanelToggle');
-
-      noticePanelToggle?.addEventListener('click',async()=>{
-
-        const panel=document.getElementById('adgbNoticeAdmin');if(!panel)return;
-
-        const opening=panel.hidden;
-
-        panel.hidden=!opening;
-
-        noticePanelToggle.setAttribute('aria-expanded',opening?'true':'false');
-
-        const label=document.getElementById('adgbNoticePanelChevron');if(label)label.textContent=opening?'－ Close manager':'＋ Open manager';
-
-        if(opening&&!adgbNoticeAdminLoaded_)await adgbNoticeAdminLoad_();
-
-        if(opening)panel.scrollIntoView({behavior:'smooth',block:'start'});
-
-      });
+      document.getElementById('adgbNoticeWorkspaceClose')?.addEventListener('click',()=>document.querySelector('.adgb-side-nav [data-adgb-nav="matrix"]')?.click());
 
       const laneManager=document.getElementById('adgbNoticeLaneManagers');
       laneManager?.addEventListener('click',event=>{
@@ -14885,6 +14882,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         document.getElementById('adgbAnalyticsPanel').hidden=true;
 
         document.getElementById('adgbActionPanel').hidden=true;
+        const notice=document.getElementById('adgbNoticeAdmin');if(notice)notice.hidden=true;
 
         document.getElementById('top')?.scrollIntoView({block:'start',behavior:'smooth'});
 
@@ -14931,6 +14929,16 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       document.querySelectorAll('[data-adgb-nav]').forEach(btn=>btn.addEventListener('click',()=>{
 
         const nav=btn.getAttribute('data-adgb-nav');
+        if(nav==='notices'){
+          if(!isRecognizedAsAdmin()||!window.ADGB_AUTH?.token||!adgbFeatureAllowedClient_('notices'))return;
+          document.body.classList.remove('adgb-important-links-active');const links=document.getElementById('adgbImportantLinksPanel');if(links)links.hidden=true;
+          document.querySelectorAll('.adgb-nav-item').forEach(b=>b.classList.toggle('active',b.dataset.adgbNav==='notices'));
+          adgbOpenInsights('notices');
+          if(!adgbNoticeAdminLoaded_||adgbNoticeAdminScope_!==adgbV40Scope_())void adgbNoticeAdminLoad_();
+          return;
+        }
+        const noticeWorkspace=document.getElementById('adgbNoticeAdmin');if(noticeWorkspace)noticeWorkspace.hidden=true;
+        if(adgbInsightsView==='notices')adgbInsightsView='';
         if(nav==='importantLinks'){
           document.querySelectorAll('.adgb-nav-item').forEach(b=>b.classList.toggle('active',b===btn));
           document.body.classList.add('adgb-important-links-active');
@@ -15029,7 +15037,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const health=document.querySelector('[data-adgb-health-entry]');
 
       if(control)control.hidden=!authorized;
-
+      const noticeEntry=document.querySelector('[data-adgb-notice-entry]');if(noticeEntry)noticeEntry.hidden=!authorized||!adgbFeatureAllowedClient_('notices');
+      const noticeWorkspace=document.getElementById('adgbNoticeAdmin');if(noticeWorkspace&&(!authorized||!adgbFeatureAllowedClient_('notices')))noticeWorkspace.hidden=true;
       if(health)health.hidden=!authorized;
 
       // V71: Settings has its own entry; never reopen More tools against the user's choice.
@@ -15041,6 +15050,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     window.addEventListener('adgb-auth-changed',()=>{
 
       adgbAdminNavRefresh_();
+      if(adgbNoticeAdminScope_!==adgbV40Scope_()||!isRecognizedAsAdmin()){
+        adgbNoticeAdminLoaded_=false;adgbNoticeAdminRows_=[];adgbNoticeAdminScope_='';adgbNoticeSavedSettings_=null;adgbNoticePreviewStyle_=null;adgbNoticeLaneStyleSupported_=false;
+        const workspace=document.getElementById('adgbNoticeAdmin');if(workspace)workspace.hidden=true;
+        adgbNoticeResetForm_();adgbRichRenderEditor_();adgbNoticeRenderRows_();adgbNoticeStudioShow_('list');adgbNoticeStatus_('Load notices for this administrator session.');
+      }
       if(adgbV75SettingsScope_!==String(window.ADGB_AUTH?.token||'')){
         adgbFeatureManageReady_=false;
         const rows=document.getElementById('adgbControlRows');if(rows)rows.innerHTML='<tr><td colspan="5">Reload settings for this session.</td></tr>';
@@ -19675,8 +19689,8 @@ function renderAdminSubjects(){
   </script>
 
 <script src="adgb-8cpc-consolidated.js?v=1.50.0"></script>\n<script src="portal-ux-v201.js?v=36.1.1"></script>
-<script src="portal-clean-v22.js?v=26.0.0"></script>
-<script src="portal-intelligent-v23.js?v=69.0.0"></script>
+<script src="portal-clean-v22.js?v=26.1.0"></script>
+<script src="portal-intelligent-v23.js?v=69.1.0"></script>
 </body>
 
 </html> 
