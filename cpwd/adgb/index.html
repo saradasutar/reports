@@ -5788,6 +5788,21 @@ body.adgb-important-links-active .adgb-side-nav [data-adgb-nav="importantLinks"]
 #adgbRichNoticeLines .adgb-rich-line input[type=text]{width:100%;min-height:39px;border:1px solid #cbd8e5;border-radius:7px;padding:8px 10px}
 #adgbRichNoticeLines .adgb-rich-line input[type=color]{width:42px;height:38px;padding:2px;border:1px solid #ccd8e4;border-radius:7px;background:#fff;cursor:pointer}
 #adgbRichNoticeLines .adgb-rich-line button{min-height:34px;border:1px solid #f0c5c8;border-radius:7px;background:#fff1f2;color:#a52d3a;font-size:20px;font-weight:800;cursor:pointer}
+/* V82 one notice studio: only one pane and editor at a time */
+#adgbNoticeAdmin [data-notice-studio-pane][hidden],#adgbNoticeAdmin textarea[hidden]{display:none!important}
+.adgb-notice-studio-nav{display:flex;gap:6px;flex-wrap:wrap;padding:5px;border:1px solid #d5e1ef;background:#f3f7fc;border-radius:8px;margin:8px 0}
+.adgb-notice-studio-nav button{flex:1 1 auto;min-height:35px;border:1px solid #c4d5e5;background:#fff;color:#23496b;border-radius:6px;padding:7px 10px;font-weight:800;cursor:pointer}
+.adgb-notice-studio-nav button[aria-pressed=true]{background:#174b78;color:#fff;border-color:#174b78}
+.adgb-notice-studio-nav small{display:block;font-size:10px;font-weight:500;margin-top:2px}
+.adgb-notice-studio-state{font-size:11px;color:#53697e;margin:5px 0}
+.adgb-notice-advanced{border:1px solid #d6e0ea;border-radius:8px;padding:9px;margin:8px 0}
+.adgb-notice-advanced>summary{font-weight:800;cursor:pointer;color:#244b70;padding:3px 0}
+.adgb-notice-theme-preview{display:flex;align-items:center;gap:10px;border:1px solid #c8d8e7;border-radius:8px;padding:8px;color:#23496b}
+.adgb-notice-theme-preview>strong{font-size:11px;flex:none}
+.adgb-notice-theme-preview>div{flex:1;min-width:0;display:grid;gap:3px}
+.adgb-notice-theme-preview>div>div{padding:5px 8px;border-radius:4px;overflow-wrap:anywhere}
+#adgbNoticeAdmin .adgb-notice-form,#adgbNoticeAdmin .adgb-notice-pending-config{margin:8px 0}
+@media(max-width:550px){.adgb-notice-studio-nav button{font-size:11px;padding:6px}.adgb-notice-theme-preview{align-items:flex-start}}
 /* V80 independent notice message designer */
 #adgbRichNoticeLines .adgb-rich-line{grid-template-columns:minmax(0,1fr)!important;gap:7px;padding:12px}
 #adgbRichNoticeLines .adgb-rich-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#174a79;font-size:13px}
@@ -6999,40 +7014,36 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
 <section id="adgbNoticeAdmin" class="adgb-notice-admin" hidden aria-label="Administrator moving notice board settings">
 
-        <div class="adgb-compliance-heading"><div><h3>Moving Notice Board — Administrator</h3><p>Red text on light yellow · scheduled in India time · targeted to authorized offices</p></div></div>
+        <div class="adgb-compliance-heading"><div><h3>Noticeboard studio</h3><p>One workspace for notices, appearance and movement. Times are in IST.</p></div></div>
 
         <p id="adgbNoticeAdminStatus" class="adgb-insights-count" aria-live="polite">Load notices to manage the schedule and office visibility.</p>
 
-        <div class="adgb-insights-toolbar"><button id="adgbNoticeAdminLoad" type="button">Load notices and settings</button><button id="adgbNoticeNew" type="button">New notice</button><label>Status <select id="adgbNoticeStatusFilter"><option value="all">All notices</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="disabled">Disabled</option></select></label><label>Find notice <input type="search" id="adgbNoticeSearch" placeholder="Search message or office"></label><label>Audience <select id="adgbNoticeAudienceFilter"><option value="all">All audiences</option><option value="ALL">General notices</option></select></label><label>Sort <select id="adgbNoticeSort"><option value="startAsc">Earliest start</option><option value="startDesc">Latest start</option><option value="endAsc">Ending soonest</option></select></label><button type="button" id="adgbNoticeExport">Export filtered notices CSV (admin)</button></div>
+        <nav class="adgb-notice-studio-nav" aria-label="Noticeboard workspace"><button type="button" data-notice-studio="list" aria-pressed="true">Saved notices</button><button type="button" data-notice-studio="compose" aria-pressed="false">Write / edit</button><button type="button" data-notice-studio="appearance" aria-pressed="false">Appearance &amp; movement</button></nav><p id="adgbNoticeStudioState" class="adgb-notice-studio-state" aria-live="polite">Load notices to get started.</p>
+        <div data-notice-studio-pane="list">
+        <div class="adgb-insights-toolbar"><button id="adgbNoticeAdminLoad" type="button">Load notices and settings</button><button id="adgbNoticeNew" type="button">＋ New notice</button><label>Status <select id="adgbNoticeStatusFilter"><option value="all">All notices</option><option value="active">Active now</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="disabled">Disabled</option></select></label><label>Find notice <input type="search" id="adgbNoticeSearch" placeholder="Search message or office"></label><label>Audience <select id="adgbNoticeAudienceFilter"><option value="all">All audiences</option><option value="ALL">General notices</option></select></label><label>Sort <select id="adgbNoticeSort"><option value="startAsc">Earliest start</option><option value="startDesc">Latest start</option><option value="endAsc">Ending soonest</option></select></label><button type="button" id="adgbNoticeExport">Export filtered notices CSV (admin)</button></div>
 
-        <div id="adgbNoticeLaneManagers" class="adgb-notice-lane-managers" role="group" aria-label="Choose which notice line to manage">
-          <section class="adgb-notice-lane-manager is-selected" data-lane-panel="1">
-            <div class="adgb-notice-lane-manager-head"><div><strong>Line 1 · Upper ticker</strong><small>Manage only notices displayed in the upper row</small></div><span id="adgbNoticeLaneCount1" class="adgb-notice-lane-count">0 notices</span></div>
-            <div class="adgb-notice-lane-manager-actions"><button type="button" data-notice-lane-filter="1" aria-pressed="true">Manage Line 1</button><button type="button" data-notice-new-lane="1">＋ New Line 1 notice</button></div>
-          </section>
-          <section class="adgb-notice-lane-manager" data-lane-panel="2">
-            <div class="adgb-notice-lane-manager-head"><div><strong>Line 2 · Lower ticker</strong><small>Manage only notices displayed in the lower row</small></div><span id="adgbNoticeLaneCount2" class="adgb-notice-lane-count">0 notices</span></div>
-            <div class="adgb-notice-lane-manager-actions"><button type="button" data-notice-lane-filter="2" aria-pressed="false">Manage Line 2</button><button type="button" data-notice-new-lane="2">＋ New Line 2 notice</button></div>
-          </section>
+        <div id="adgbNoticeLaneManagers" class="adgb-notice-studio-nav" role="group" aria-label="Filter saved notices by starting row">
+          <button type="button" data-notice-lane-filter="1" aria-pressed="true">Line 1 · Upper <small id="adgbNoticeLaneCount1">0 notices</small></button>
+          <button type="button" data-notice-lane-filter="2" aria-pressed="false">Line 2 · Lower <small id="adgbNoticeLaneCount2">0 notices</small></button>
         </div>
         <p id="adgbNoticeLaneFilterHint" class="adgb-notice-lane-filter-hint">Showing saved notices for Line 1 only. Line 2 notices are managed separately.</p>
         <div id="adgbNoticeSummary" class="adgb-notice-summary" aria-live="polite"></div><p id="adgbNoticeFilteredCount" class="adgb-insights-count" aria-live="polite"></p>
 
-        <div id="adgbNoticeSavedList" class="adgb-notice-saved-list"></div>
+        <div id="adgbNoticeSavedList" class="adgb-notice-saved-list"></div></div>
 
-        <div class="adgb-notice-form">
+        <div class="adgb-notice-form" data-notice-studio-pane="compose" hidden>
 
-          <h4 class="adgb-notice-step">1. Write your notice</h4><p class="adgb-notice-simple-help">Enter one or two lines. Each line moves in its own ticker row, starting from the selected Moving line. A two-line notice fills both rows; use a separate notice to add another message to a chosen row.</p>
+          <h4 class="adgb-notice-step">Write and style your notice</h4><p class="adgb-notice-simple-help">Choose the starting row, type a message and select its colours. Add a second message if required, then set the audience and schedule.</p>
 
-          <label class="adgb-notice-plain-label">Notice text <textarea id="adgbNoticeText" maxlength="220" rows="4" placeholder="Example:\nImportant announcement\nAll offices must submit the report by 5 PM."></textarea></label>
+          <textarea id="adgbNoticeText" maxlength="220" hidden aria-hidden="true" tabindex="-1"></textarea>
 
-          <details id="adgbRichNoticeEditor" class="adgb-rich-notice-editor" open><summary><strong>Notice designer · independent text colours and highlights</strong></summary><small>Choose a palette colour or any custom colour for each message. The first message uses the selected Moving line, the second uses the other row. Highlight is optional.</small>
+          <div id="adgbRichNoticeEditor" class="adgb-rich-notice-editor"><strong>Notice designer · text and highlights</strong><small>Choose a palette colour or any custom colour for each message. The first message uses the selected Moving line, the second uses the other row. Highlight is optional.</small>
 
             <div id="adgbRichNoticeLines"></div>
 
             <button type="button" id="adgbRichNoticeAdd">+ Add message on the other line</button>
 
-          </details><p id="adgbNoticeTextCounter" class="adgb-notice-charcount">0 / 220 characters</p><p id="adgbNoticeDraftStatus" class="adgb-notice-draft-status" aria-live="polite">New notice · not published</p>
+          </div><p id="adgbNoticeTextCounter" class="adgb-notice-charcount">0 / 220 characters</p><p id="adgbNoticeDraftStatus" class="adgb-notice-draft-status" aria-live="polite">New notice · not published</p>
 
           <div class="adgb-notice-form-grid">
 
@@ -7056,23 +7067,24 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
             <div class="adgb-notice-preview-ticker adgb-notice-preview-two-lanes"><strong>NOTICE</strong><div class="adgb-notice-preview-lanes"><div id="adgbNoticePreviewLane1" class="adgb-notice-preview-lane">—</div><div id="adgbNoticePreviewLane2" class="adgb-notice-preview-lane">—</div></div></div>
 
-            <div id="adgbNoticePreviewAudience" class="adgb-notice-preview-audience"></div>
+            <details><summary>Check office visibility</summary><div id="adgbNoticePreviewAudience" class="adgb-notice-preview-audience"></div></details>
 
             <p class="adgb-notice-preview-help">Audience preview is based on the selected form settings. Actual delivery is restricted by the backend and portal access rules. Office pending counts are a separate setting.</p>
 
           </section>
 
-          <div class="adgb-insights-toolbar"><button id="adgbNoticeSave" type="button">Save scheduled notice</button><button id="adgbNoticeCancel" type="button">Reset form</button><button id="adgbNoticeOneDay" type="button">Set 24-hour period</button><button id="adgbNoticeSevenDay" type="button">Set 7-day period</button></div>
+          <div class="adgb-insights-toolbar"><button id="adgbNoticeSave" type="button">Save scheduled notice</button><button id="adgbNoticeCancel" type="button">Reset form</button><button id="adgbNoticeOneDay" type="button">24 hours</button><button id="adgbNoticeSevenDay" type="button">7 days</button><button id="adgbNoticeThirtyDay" type="button">30 days</button></div>
 
         </div>
 
-        <div class="adgb-notice-pending-config">
+        <div class="adgb-notice-pending-config" data-notice-studio-pane="appearance" hidden>
+          <div class="adgb-notice-theme-preview" aria-label="Appearance preview"><strong>NOTICE</strong><div><div id="adgbNoticeThemePreview1">Line 1 · Report submission reminder</div><div id="adgbNoticeThemePreview2">Line 2 · Important information and links</div></div></div><p class="adgb-notice-simple-help">Preview only until you save appearance settings.</p>
 
-          <label class="adgb-notice-check"><input id="adgbNoticePendingEnabled" type="checkbox"> Include live office-wise pending counts in moving strip</label>
+          <details class="adgb-notice-advanced"><summary>Office pending-count settings</summary><label class="adgb-notice-check"><input id="adgbNoticePendingEnabled" type="checkbox"> Include live office-wise pending counts in moving strip</label>
 
-          <p>Office users see only their own office count; administrators see selected offices. Guests/viewers do not receive office-specific counts.</p>
+          <p>Office users see only their own office count; administrators see selected offices. Guests/viewers do not receive office-specific counts.</p><div id="adgbNoticeOfficeChecks" class="adgb-notice-office-checks"></div></details>
 
-          <h4 class="adgb-notice-step">Two-line movement controls</h4><p class="adgb-notice-simple-help">Each saved notice is assigned to Line 1 or Line 2. Both lines move independently. Set the same speed and zero delay for simultaneous movement.</p>
+          <details class="adgb-notice-advanced"><summary>Movement, speed and fixed display</summary><h4 class="adgb-notice-step">Two-line movement controls</h4><p class="adgb-notice-simple-help">Each saved notice is assigned to Line 1 or Line 2. Both lines move independently. Set the same speed and zero delay for simultaneous movement.</p>
 
           <label class="adgb-notice-speed-label" for="adgbNoticeLane1Speed">Line 1 speed: <strong id="adgbNoticeLane1SpeedLabel">Normal (5/10)</strong></label><input id="adgbNoticeLane1Speed" type="range" min="1" max="10" step="1" value="5" aria-label="Line 1 movement speed">
 
@@ -7088,7 +7100,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
             <label>Line 1 display mode<select id="adgbNoticeLane1Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Upper row: scroll continuously or remain visible.</small></label>
             <label>Line 2 display mode<select id="adgbNoticeLane2Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Lower row: independent of Line 1.</small></label>
           </div>
-          <h4 class="adgb-notice-step">Shared board appearance</h4><p class="adgb-notice-simple-help">Background and typography apply to both rows; the notice designer above can override text and highlight per message.</p><div class="adgb-notice-style-grid">
+          </details><h4 class="adgb-notice-step">Shared defaults</h4><p class="adgb-notice-simple-help">Background and typography apply to both rows; the notice designer above can override text and highlight per message.</p><div class="adgb-notice-style-grid">
 
             <label>Background <select id="adgbNoticeBackgroundMode" aria-label="Moving notice background"><option value="solid">Coloured background</option><option value="transparent">No Background (transparent)</option></select><input type="color" id="adgbNoticeBackgroundColor" value="#fff7cc" aria-label="Moving notice background colour"></label>
 
@@ -7122,8 +7134,6 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
           <p id="adgbNoticeContrast" class="adgb-notice-contrast" role="status" aria-live="polite">Text contrast: readable on light yellow.</p>
 
           <p>Speed, text colour, font size and boldness apply to scheduled notices and permitted office pending counts. Preview changes locally, then save them for all authorized viewers.</p>
-
-          <div id="adgbNoticeOfficeChecks" class="adgb-notice-office-checks"></div>
 
           <div class="adgb-notice-appearance-actions">
 
@@ -12145,6 +12155,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const current=adgbNoticeCaptureControls_(),saved=adgbNoticeSavedSettings_;
 
       const differs=JSON.stringify(current)!==JSON.stringify(saved);
+      adgbNoticeStudioState_();
 
       el.dataset.dirty=differs?'yes':'no';
 
@@ -12209,7 +12220,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const label=document.getElementById('adgbNoticeFontSizeLabel');if(label)label.textContent=style.fontSize+'px';
 
       ['adgbNoticePreviewLane1','adgbNoticePreviewLane2'].forEach((id,index)=>{
-        const preview=document.getElementById(id),row=adgbNoticeLaneResolved_(style,index),sample=document.getElementById('adgbNoticeLaneStyleSample'+(index+1));
+        const preview=document.getElementById(id),row=adgbNoticeLaneResolved_(style,index),sample=document.getElementById('adgbNoticeLaneStyleSample'+(index+1)),theme=document.getElementById('adgbNoticeThemePreview'+(index+1));
+        if(theme){theme.style.backgroundColor=row.backgroundColor;theme.style.color=row.textColor;theme.style.fontSize=style.fontSize+'px';theme.style.fontWeight=String(style.fontWeight);}
         if(preview){preview.style.color=row.textColor;preview.style.backgroundColor=row.backgroundColor;preview.style.fontSize=style.fontSize+'px';preview.style.fontWeight=String(style.fontWeight);}
         if(sample){sample.style.backgroundColor=row.backgroundColor;sample.style.color=row.textColor;}
       });
@@ -12834,6 +12846,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       if(!isRecognizedAsAdmin())return;
 
       adgbNoticeDraftIndicator_();
+      adgbNoticeStudioState_();
 
       const source=document.getElementById('adgbNoticeText');if(source&&!adgbRichCompiling_&&source.value!==adgbRichRenderedValue_)adgbRichRenderEditor_();
       const draftText=String(source?.value||'').trim();
@@ -13168,7 +13181,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         if(tab)tab.setAttribute('aria-pressed',String(lane)===adgbNoticeAdminLaneFilter_?'true':'false');
       });
       const laneHint=document.getElementById('adgbNoticeLaneFilterHint');
-      if(laneHint)laneHint.textContent='Showing saved notices for Line '+adgbNoticeAdminLaneFilter_+' only. '+(adgbNoticeAdminLaneFilter_==='1'?'Line 2':'Line 1')+' notices are managed separately.';
+      if(laneHint)laneHint.textContent='Showing notices starting on Line '+adgbNoticeAdminLaneFilter_+'. A two-message notice can appear on both rows.';
 
       const summary=document.getElementById('adgbNoticeSummary');
 
@@ -13190,7 +13203,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(all)all.innerHTML=selected.map(x=>
 
-        '<div class="adgb-notice-saved"><div><span class="adgb-notice-state" data-state="'+escapeAttr(x.noticeState)+'">'+escapeHtml(x.noticeState.toUpperCase())+'</span> <strong>'+escapeHtml(x.text)+'</strong><div><small>'+
+        '<div class="adgb-notice-saved"><div><span class="adgb-notice-state" data-state="'+escapeAttr(x.noticeState)+'">'+escapeHtml(x.noticeState.toUpperCase())+'</span> <strong>'+escapeHtml(adgbRichParse_(x.text).map(line=>line.text).join(' · '))+'</strong><div><small>'+
 
         escapeHtml(x.target==='ALL'?'All permitted viewers':state.offices.find(o=>o.id===x.target)?.name||x.target)+' · Line '+(Number(x.lane)===2?'2':'1')+' · '+
 
@@ -13325,6 +13338,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       document.getElementById('adgbNoticeFontSize').value=String(Number.isInteger(styleSize)&&styleSize>=12&&styleSize<=24?styleSize:17);
 
       document.getElementById('adgbNoticeFontWeight').value=String(styleWeight===700?700:900);
+      document.getElementById('adgbNoticeLane1Mode').value=settings.lane1Mode==='static'?'static':'moving';document.getElementById('adgbNoticeLane2Mode').value=settings.lane2Mode==='static'?'static':'moving';
+      adgbNoticePreviewLane1Mode_=null;adgbNoticePreviewLane2Mode_=null;
 
       adgbNoticePreviewSpeed_=null;adgbNoticePreviewLane1Speed_=null;adgbNoticePreviewLane2Speed_=null;adgbNoticePreviewLane2Delay_=null;
 
@@ -13448,7 +13463,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(button){button.disabled=true;button.textContent=adgbNoticeEditId_?'Updating…':'Saving…';}
 
-      try{await adgbNoticeAdminRequest_({operation:'save',notice});adgbNoticeResetForm_();adgbNoticeStatus_('Scheduled notice saved successfully. Only authorized viewers will see it during its selected period.');}
+      try{await adgbNoticeAdminRequest_({operation:'save',notice});adgbNoticeResetForm_();adgbNoticeStudioShow_('list');adgbNoticeStatus_('Scheduled notice saved successfully. Only authorized viewers will see it during its selected period.');}
 
       catch(error){adgbNoticeStatus_('Notice NOT saved: '+(error.message||'Connection failed'));}
 
@@ -13587,6 +13602,29 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
     }
 
+    let adgbNoticeStudioPane_='list';
+    function adgbNoticeStudioShow_(pane){
+      if(!['list','compose','appearance'].includes(pane))return;
+      adgbNoticeStudioPane_=pane;
+      document.querySelectorAll('[data-notice-studio-pane]').forEach(el=>el.hidden=el.dataset.noticeStudioPane!==pane);
+      document.querySelectorAll('[data-notice-studio]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.noticeStudio===pane)));
+      if(pane==='compose')adgbNoticePreview_();
+      if(pane==='appearance'&&adgbNoticeAdminLoaded_)adgbNoticeStylePreview_();
+      adgbNoticeStudioState_();
+    }
+    function adgbNoticeStudioState_(){
+      const el=document.getElementById('adgbNoticeStudioState');if(!el)return;
+      const draft=adgbNoticeDraftFormSnapshot_&&adgbNoticeDraftChanged_();
+      const style=adgbNoticeSavedSettings_&&JSON.stringify(adgbNoticeCaptureControls_())!==JSON.stringify(adgbNoticeSavedSettings_);
+      el.textContent=(draft?'Notice draft has unsaved changes. ':'')+(style?'Appearance has unsaved changes. ':'')+(!draft&&!style?'No unsaved changes.':'');
+    }
+    function adgbNoticeStudioNavigate_(pane){
+      if(adgbNoticeStudioPane_==='appearance'&&pane!=='appearance'&&adgbNoticeSavedSettings_&&JSON.stringify(adgbNoticeCaptureControls_())!==JSON.stringify(adgbNoticeSavedSettings_)){
+        if(!window.confirm('Discard unsaved appearance changes? Cancel to stay and save them.'))return false;
+        adgbNoticeApplySavedControls_(adgbNoticeSavedSettings_);
+      }
+      adgbNoticeStudioShow_(pane);return true;
+    }
     function adgbNoticeInit_(){
 
       const audience=document.getElementById('adgbNoticeTarget');
@@ -13598,6 +13636,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       adgbNoticeResetForm_();
 
       adgbRichInit_();
+      document.querySelectorAll('[data-notice-studio]').forEach(el=>el.addEventListener('click',()=>adgbNoticeStudioNavigate_(el.dataset.noticeStudio)));
+      adgbNoticeStudioShow_('list');
 
       ['adgbNoticeText','adgbNoticeLane','adgbNoticeTarget','adgbNoticeStart','adgbNoticeEnd','adgbNoticeEnabled'].forEach(id=>{
 
@@ -13720,6 +13760,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       document.getElementById('adgbNoticeOneDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(1));
 
       document.getElementById('adgbNoticeSevenDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(7));
+      document.getElementById('adgbNoticeThirtyDay')?.addEventListener('click',()=>adgbNoticeSetDuration_(30));
 
       document.getElementById('adgbNoticeAdminLoad')?.addEventListener('click',adgbNoticeAdminLoad_);
 
@@ -13745,18 +13786,6 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const laneManager=document.getElementById('adgbNoticeLaneManagers');
       laneManager?.addEventListener('click',event=>{
-        const add=event.target.closest('[data-notice-new-lane]');
-        if(add){
-          const lane=String(Number(add.getAttribute('data-notice-new-lane'))===2?2:1);
-          adgbNoticeAdminLaneFilter_=lane;
-          adgbNoticeResetForm_();
-          const picker=document.getElementById('adgbNoticeLane');if(picker)picker.value=lane;
-          adgbNoticeDraftFormSnapshot_=adgbNoticeDraftForm_();
-          adgbNoticeRenderRows_();adgbNoticePreview_();
-          document.getElementById('adgbNoticeText')?.focus();
-          document.querySelector('.adgb-notice-form')?.scrollIntoView({behavior:'smooth',block:'start'});
-          return;
-        }
         const tab=event.target.closest('[data-notice-lane-filter]');
         if(tab){
           adgbNoticeAdminLaneFilter_=String(Number(tab.getAttribute('data-notice-lane-filter'))===2?2:1);
@@ -13777,7 +13806,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       };
 
-      document.getElementById('adgbNoticeNew')?.addEventListener('click',discardNoticeDraft);
+      document.getElementById('adgbNoticeNew')?.addEventListener('click',()=>{
+        if(adgbNoticeDraftChanged_()&&!window.confirm('Discard unsaved notice edits and start a new notice?'))return;
+        adgbNoticeResetForm_();adgbNoticeStudioShow_('compose');document.querySelector('#adgbRichNoticeLines input[type=text]')?.focus();
+      });
 
       document.getElementById('adgbNoticeCancel')?.addEventListener('click',discardNoticeDraft);
 
@@ -13801,7 +13833,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           if(!item)return;
 
-          try{await navigator.clipboard.writeText(String(item.text||''));
+          try{await navigator.clipboard.writeText(adgbRichParse_(item.text).map(line=>line.text).join('\n'));
 
             adgbNoticeStatus_('Notice text copied. No notice was changed.');}
 
@@ -13839,7 +13871,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           adgbNoticeStatus_('Copied as a NEW DISABLED draft, with a fresh 24-hour period. Review and explicitly save to publish.');
 
-          document.getElementById('adgbNoticeText').focus();
+          adgbNoticeStudioShow_('compose');document.querySelector('#adgbRichNoticeLines input[type=text]')?.focus();
 
           return;
 
@@ -13873,7 +13905,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           adgbNoticePreview_();
 
-          document.getElementById('adgbNoticeText')?.focus();
+          adgbNoticeStudioShow_('compose');document.querySelector('#adgbRichNoticeLines input[type=text]')?.focus();
 
         }
 
