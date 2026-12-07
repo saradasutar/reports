@@ -31,3 +31,7 @@ Scope: report submission and information collection only. No HR. Existing produc
 | 25 | Modular architecture | New isolated read-only reporting module, CSS and regression tests; further backend modular migration must preserve production scripts. |
 
 Release gates: syntactic checks; isolated browser tests; packaged route/assets tests; production sync; authenticated read-only acceptance; separately verify any backend-changing work in a test deployment before promoting. Never replace an unknown newer production Code.gs with an older file. No automatic official messages, data deletions or schema migrations as part of this release.
+
+## Master backend 34.1 compatibility
+
+User-supplied V33 Code.gs already contains V81 lane colours and V29–V33 registry, scoped access, builder, collection and revision-bound main-office confirmation handlers. The private candidate is provided separately; never publish private Apps Script configuration in this repository. New changes persist independent moving/static modes, use a coherent locked notice read, allow an expected configuration digest on notice writes, and expose an administrator-only code capability inventory. The frontend enables persistent mode controls only when the response confirms support and supplies the digest when available. Code presence is not proof of authenticated live integration. Project.gs remains unchanged; no automatic triggers added.

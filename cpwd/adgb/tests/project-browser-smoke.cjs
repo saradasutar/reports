@@ -304,6 +304,12 @@ async function fixture(browser,origin,kind,role='ADMIN',mobile=false){
  assert(master.brief(mm,'December','2026-12-07').includes('Closed without submission: 1'));
  assert.equal(master.model(rows,'2026-02-30').total,0);
  console.log('Master reporting intelligence: closed positions, valid dates, metadata and draft scope verified.');
+ const compatibility=await h.page.evaluate(()=>{
+   const transparent=adgbNoticeLaneResolved_({backgroundColor:'#fff7cc',textColor:'#003366',laneStyles:[{backgroundColor:'transparent',textColor:'#003366'}]},0);
+   return {transparent:transparent.backgroundColor,capabilityButton:document.querySelectorAll('#adgbMasterBackendCheck').length,modeSupport:document.querySelectorAll('#adgbNoticeModeSupport').length};
+ });
+ assert.deepEqual(compatibility,{transparent:'transparent',capabilityButton:1,modeSupport:1});
+ console.log('Master backend compatibility control and transparent row checks passed.');
  const themes=await h.page.evaluate(()=>{
    const original={backgroundColor:'#ffffff',textColor:'#111827',lane1Speed:3,lane2Speed:7,lane2Delay:12,showPending:true,pendingOfficeIds:['A'],fontSize:19,fontWeight:700};
    const both=adgbNoticeThemeSettings_(original,'classic',true),shared=adgbNoticeThemeSettings_(original,'classic',false);

@@ -6926,7 +6926,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       <div class="adgb-insights-heading"><div><h2 id="adgbControlTitle">⚙ Reporting settings</h2><p>Manage offices, collection projects and feature availability · existing permissions remain in force</p></div><button type="button" data-adgb-close-insights>✕ Close</button></div>
 
       <nav class="adgb-notice-studio-nav" aria-label="Settings workspace"><button type="button" data-master-settings-tab="configuration" aria-pressed="true">Office &amp; projects</button><button type="button" data-master-settings-tab="permissions" aria-pressed="false">Permissions &amp; features</button><button type="button" data-master-settings-tab="overview" aria-pressed="false">Reporting overview</button></nav>
-      <div data-master-settings-pane="configuration"><div id="adgbV72ManagementLinks" class="adgb-v75-management" aria-label="Reporting configuration"><a href="./office-directory.html"><strong>Office directory</strong><small>Manage office names, hierarchy and assignments in the existing directory</small></a><a href="./information-projects.html"><strong>Collection projects</strong><small>Open project setup, forms and office-specific collection links</small></a></div><p class="adgb-insights-count">Use the existing office directory or project workspace to manage reporting structures. Changes to permissions are in the next tab.</p><div class="adgb-v75-management"><a href="./reporting-guide-v20.html"><strong>Operating guide</strong><small>Reporting, compilation, recovery and backup guidance</small></a><a href="./8cpc.html?view=projects"><strong>Project centre</strong><small>Existing project configuration and operational tools</small></a></div></div>
+      <div data-master-settings-pane="configuration"><div id="adgbV72ManagementLinks" class="adgb-v75-management" aria-label="Reporting configuration"><a href="./office-directory.html"><strong>Office directory</strong><small>Manage office names, hierarchy and assignments in the existing directory</small></a><a href="./information-projects.html"><strong>Collection projects</strong><small>Open project setup, forms and office-specific collection links</small></a></div><p class="adgb-insights-count">Use the existing office directory or project workspace to manage reporting structures. Changes to permissions are in the next tab.</p><div class="adgb-v75-management"><a href="./reporting-guide-v20.html"><strong>Operating guide</strong><small>Reporting, compilation, recovery and backup guidance</small></a><a href="./8cpc.html?view=projects"><strong>Project centre</strong><small>Existing project configuration and operational tools</small></a></div><details class="adgb-notice-advanced"><summary>Backend compatibility</summary><p class="adgb-insights-count" id="adgbMasterBackendStatus" role="status" aria-live="polite">Check the deployed Apps Script version and supported modules. No report data is changed.</p><button type="button" id="adgbMasterBackendCheck">Check backend compatibility</button><div id="adgbMasterBackendResults"></div></details></div>
       <div data-master-settings-pane="overview" hidden><section id="adgbAdminOverview" class="adgb-admin-overview" aria-label="Administrator current-cycle overview">
 
         <div class="adgb-overview-head"><strong>Current-cycle overview</strong><span id="adgbOverviewStatus">Waiting for data</span></div>
@@ -7188,7 +7188,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
           <div class="adgb-notice-speed-ends"><span>Slow / no delay</span><span>Fast / 30 sec</span></div>
 
-          <input id="adgbNoticeSpeed" type="hidden" value="5"><span id="adgbNoticeSpeedLabel" hidden>Normal (5/10)</span>
+          <p id="adgbNoticeModeSupport" class="adgb-notice-simple-help" aria-live="polite">Load notice settings to check display-mode compatibility.</p><input id="adgbNoticeSpeed" type="hidden" value="5"><span id="adgbNoticeSpeedLabel" hidden>Normal (5/10)</span>
 
           <div class="adgb-notice-mode-grid">
             <label>Line 1 display mode<select id="adgbNoticeLane1Mode"><option value="moving">Moving ticker</option><option value="static">Constant / fixed notice</option></select><small>Upper row: scroll continuously or remain visible.</small></label>
@@ -11525,6 +11525,20 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       }
       return true;
     }
+    async function adgbMasterBackendCheck_(){
+      const button=document.getElementById('adgbMasterBackendCheck'),status=document.getElementById('adgbMasterBackendStatus'),host=document.getElementById('adgbMasterBackendResults');
+      if(!button||!status||!host||!adgbMasterAuthorized_('control')||button.disabled)return;
+      const scope=adgbV40Scope_();button.disabled=true;host.replaceChildren();status.textContent='Checking deployed backend…';
+      try{
+        const result=await postToBackend({action:'adminMasterCapabilities',sessionToken:scope});
+        if(scope!==adgbV40Scope_()||!adgbMasterAuthorized_('control'))return;
+        if(!result?.ok||!result.masterVersion||!result.capabilities)throw Error('Master backend capability check unavailable.');
+        status.textContent='Master '+result.masterVersion+' · '+(result.scope||'Code availability only');
+        const labels={noticeRowColours:'Independent notice colours',noticeDisplayModes:'Independent display modes',noticeRevisionGuard:'Notice conflict protection',reportHistory:'Submission history',officeReviews:'Office reviews',projectCalendar:'Project calendar',recurringProjects:'Recurring projects',approvedReminderPreview:'Approved reminder preview',bulkDraftImport:'Bulk draft import',organisationRegistry:'Organisation registry',scopedAccess:'Scoped access',templateBuilder:'Template builder',collection:'Collection',mainOfficeConfirmation:'Main office confirmation',backupHealth:'Backup health'};
+        const list=document.createElement('ul');for(const [key,label] of Object.entries(labels)){const li=document.createElement('li');li.textContent=label+' — '+(result.capabilities[key]===true?'Code present':'Not reported');list.append(li);}host.append(list);
+      }catch(error){if(scope===adgbV40Scope_())status.textContent='Compatibility not confirmed. Deploy the Master Code.gs candidate only after reviewing its deployment instructions.';}
+      finally{button.disabled=false;}
+    }
     function adgbMasterSettingsTab_(tab){
       if(!['overview','configuration','permissions'].includes(tab))return;
       const root=document.getElementById('adgbControlPanel');if(!root)return;
@@ -12177,7 +12191,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     let adgbNoticeAdminLaneFilter_='all';
     let adgbNoticeAdminRows_=[],adgbNoticeEditId_='',adgbNoticeAdminLoaded_=false,adgbNoticePreviewSpeed_=null,adgbNoticePreviewLane1Speed_=null,adgbNoticePreviewLane2Speed_=null,adgbNoticePreviewLane2Delay_=null,adgbNoticePreviewLane1Mode_=null,adgbNoticePreviewLane2Mode_=null,adgbNoticePreviewStyle_=null,adgbNoticeSavedSettings_=null,adgbNoticeDraftFormSnapshot_=null;
 
-    let adgbNoticeAdminScope_='';
+    let adgbNoticeAdminScope_='',adgbNoticeRevision_='',adgbNoticeModeSupported_=false;
     function adgbNoticeStatus_(message){const el=document.getElementById('adgbNoticeAdminStatus');if(el)el.textContent=message;}
 
     function adgbNoticeContrast_(foreground,background='#fff7cc'){
@@ -12205,7 +12219,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
     let adgbNoticeLaneStyleSupported_=false;
     function adgbNoticeLaneResolved_(style,index){
       const row=style.laneStyles?.[index]||{},shared=String(style.backgroundColor||'#fff7cc');
-      const background=/^#[0-9a-f]{6}$/i.test(row.backgroundColor||'')?row.backgroundColor:shared;
+      const background=/^(transparent|#[0-9a-f]{6})$/i.test(row.backgroundColor||'')?row.backgroundColor:shared;
       const requested=/^#[0-9a-f]{6}$/i.test(row.textColor||'')?row.textColor:String(style.textColor||'#bd1726');
       const textColor=adgbNoticeContrast_(requested,background)>=4.5?requested:(adgbNoticeContrast_('#111827',background)>=4.5?'#111827':'#ffffff');
       return {backgroundColor:background,textColor};
@@ -13517,6 +13531,9 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       const settings=result.settings||{};
       adgbNoticeLaneStyleSupported_=Array.isArray(settings.laneStyles)&&settings.laneStyles.length===2;adgbNoticeLaneApply_(settings);
+      adgbNoticeModeSupported_=['moving','static'].includes(settings.lane1Mode)&&['moving','static'].includes(settings.lane2Mode);
+      for(const id of ['adgbNoticeLane1Mode','adgbNoticeLane2Mode'])document.getElementById(id).disabled=!adgbNoticeModeSupported_;
+      document.getElementById('adgbNoticeModeSupport').textContent=adgbNoticeModeSupported_?'Independent display modes are supported by the deployed backend.':'Deploy the updated Master Code.gs to save independent moving/fixed modes. Current notices remain available.';
 
       const checkbox=document.getElementById('adgbNoticePendingEnabled');
 
@@ -13597,7 +13614,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
         throw Error('Administrator session token is missing. Sign out and sign in again, then reload notices.');
 
       const scope=adgbV40Scope_();
-      const res=await postToBackend({action:'adminNoticeBoardManage',securityCode:credential,...payload});
+      const res=await postToBackend({action:'adminNoticeBoardManage',securityCode:credential,...payload,...(payload.operation!=='list'&&adgbNoticeRevision_?{expectedRevision:adgbNoticeRevision_}:{})});
       if(scope!==adgbV40Scope_()||!isRecognizedAsAdmin())throw Error('Administrator session changed. Sign in and reload notices.');
       adgbNoticeAdminScope_=scope;
 
@@ -13605,6 +13622,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       if(!Array.isArray(res.notices))throw Error('Notice backend returned an invalid notice list. Check the deployed backend version.');
 
+      adgbNoticeRevision_=/^[a-f0-9]{64}$/i.test(String(res.revision||''))?String(res.revision):'';
       adgbNoticeRenderAdmin_(res);
 
       await adgbNoticeLoad_(true);
@@ -13759,14 +13777,17 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
         say('Saving both lane speeds, start delay, appearance and pending-display settings…');
 
+        const requestedModes={lane1Mode:String(document.getElementById('adgbNoticeLane1Mode').value||'moving'),lane2Mode:String(document.getElementById('adgbNoticeLane2Mode').value||'moving')};
+        const verifyModes=adgbNoticeModeSupported_;
         const result=await adgbNoticeAdminRequest_({
 
           operation:'settings',showPending,pendingOfficeIds,
 
-          scrollSpeed:lane1Speed,lane1Speed,lane2Speed,lane2Delay,lane1Mode:String(document.getElementById('adgbNoticeLane1Mode').value||'moving'),lane2Mode:String(document.getElementById('adgbNoticeLane2Mode').value||'moving'),...style
+          scrollSpeed:lane1Speed,lane1Speed,lane2Speed,lane2Delay,...(verifyModes?requestedModes:{}),...style
 
         });
 
+        if(verifyModes&&Object.keys(requestedModes).some(k=>result.settings?.[k]!==requestedModes[k]))throw Error('Backend did not confirm the requested display modes. Reload settings.');
         if(style.laneStyles&&JSON.stringify(result.settings?.laneStyles)!==JSON.stringify(style.laneStyles))throw Error('Backend did not confirm the requested row colours. Reload settings and check the V81 backend.');
         adgbNoticeSavedSettings_=adgbNoticeCaptureControls_();
 
@@ -14794,6 +14815,8 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       adgbFeatureInit_();
       document.querySelectorAll('[data-master-settings-tab]').forEach(el=>el.addEventListener('click',()=>adgbMasterSettingsTab_(el.dataset.masterSettingsTab)));
       adgbMasterSettingsTab_('configuration');
+      document.getElementById('adgbMasterBackendCheck')?.addEventListener('click',adgbMasterBackendCheck_);
+      window.addEventListener('adgb-auth-changed',()=>{document.getElementById('adgbMasterBackendResults')?.replaceChildren();const status=document.getElementById('adgbMasterBackendStatus');if(status)status.textContent='Check the deployed Apps Script version for this administrator session.';});
 
       adgbNoticeInit_();
 
@@ -15122,7 +15145,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       adgbAdminNavRefresh_();
       if(adgbNoticeAdminScope_!==adgbV40Scope_()||!isRecognizedAsAdmin()){
-        adgbNoticeAdminLoaded_=false;adgbNoticeAdminRows_=[];adgbNoticeAdminScope_='';adgbNoticeSavedSettings_=null;adgbNoticePreviewStyle_=null;adgbNoticeLaneStyleSupported_=false;
+        adgbNoticeAdminLoaded_=false;adgbNoticeAdminRows_=[];adgbNoticeAdminScope_='';adgbNoticeRevision_='';adgbNoticeModeSupported_=false;adgbNoticeSavedSettings_=null;adgbNoticePreviewStyle_=null;adgbNoticeLaneStyleSupported_=false;
         const workspace=document.getElementById('adgbNoticeAdmin');if(workspace)workspace.hidden=true;
         adgbNoticeResetForm_();adgbRichRenderEditor_();adgbNoticeRenderRows_();adgbNoticeStudioShow_('list');adgbNoticeStatus_('Load notices for this administrator session.');
       }
