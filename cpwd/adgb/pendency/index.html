@@ -165,7 +165,7 @@ function captionText(short){
  return ['*'+d.cfg.name+'*','*ZERO OVERDUE MISSION • RTI & PG*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
  '━━━━━━━━━━━━━━━━━━','📋 *'+d.rows.length+' pending*  |  🔴 *'+od+' overdue*','🟢 '+(d.rows.length-od)+' within limit  |  🟠 '+soon+' due within 3 days','━━━━━━━━━━━━━━━━━━','',
  ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
- ...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
+ ...(verified(d)&&!short?priorityLines(d):[]),...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
  ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
  '', '🎯 *Our common goal: Zero overdue.*','Please prioritise overdue and near-due cases, ensuring timely and complete replies.', ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
@@ -198,7 +198,7 @@ async function copyCaption(){
  try{await navigator.clipboard.writeText($('caption').textContent);$('hint').textContent='Caption copied.'}
  catch{const s=getSelection();s.selectAllChildren($('caption'));$('hint').textContent='Choose Copy on the highlighted caption.'}
 }
-let layout=window.matchMedia?.('(max-width:760px)').matches?'Mobile':'Executive',detail=false
+let layout='Executive',detail=false
 function awards(d,rows){
  if(!verified(d))return [['Awaiting verification','Confirm all office returns']]
  const top=Math.max(0,...rows.map(r=>-r.delta))
@@ -208,10 +208,127 @@ function awards(d,rows){
  add('Zero pendency',rows.filter(r=>!r.n))
  add('All pending within limit',rows.filter(r=>r.n&&!r.o))
  if(top)add('Most improved · '+top+' fewer overdue',rows.filter(r=>r.delta===-top))
- add('Zero overdue at both reviews',streak)
+ const prior=previousReview(d),older=prior&&previousReview(prior)
+ if(older)add('Zero overdue at 3 consecutive reviews',streak.filter(r=>!count(older,older.rows.filter(x=>x[0]===r.name))))
  return lines.length?lines:[['Next milestone','Zero overdue in every office']]
 }
+function onePage(d,m=false){
+ const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),prev=previousReview(d),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
+ const W=1560,T=370,B=112+37*L,F=T+B+12,M=89+39*(L+1),H=F+M+55
+ const navy='#102f52',white='#ffffff',blue='#0a56a3',red='#bd2542',green='#00785d',amber='#a55100',muted='#486079',gold='#ffda74'
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-label="RTI and PG pendency by office"><defs>'
+ ;[['ocean','#082753','#0765ad'],['sky','#075298','#1288be'],['sea','#005a78','#009675'],['violet','#522293','#9538ac']].forEach(([id,a,b])=>s+='<linearGradient id="'+id+'"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>')
+ s+='<linearGradient id="golden"><stop stop-color="#e68d00"/><stop offset=".45" stop-color="#ffea76"/><stop offset="1" stop-color="#ee9900"/></linearGradient></defs>'
+ const box=(x,y,w,h,c,r=0,edge='none')=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'" stroke="'+edge+'"/>'
+ const text=(x,y,v,z=22,c=navy,anchor='start',weight=700,w=1500)=>{let size=Math.min(z,w/Math.max(1,String(v).length*.565));s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+c+'">'+esc(v)+'</text>'}
+ const mid=(x,y,v,z,c,w)=>text(x,y,v,z,c,'middle',700,w)
+ const panel=(x,y,w,h,title,fill)=>{box(x,y,w,h,white,16,'#cddae7');box(x,y,w,52,fill,15);box(x,y+30,w,22,fill);text(x+20,y+35,title,m?28:25,white)}
+ const tap=(x,y,w,h,i,k)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" pointer-events="all" data-office="'+i+'" data-kind="'+k+'" style="cursor:pointer"/>'}
+ const symbols=["<g fill=\"#bd7b0b\"><path id=\"leaf\" d=\"M27 85Q5 70 9 38Q6 64 29 82M11 51Q0 43 6 34Q13 42 11 51M12 61Q0 56 2 47Q11 51 12 61M16 70Q4 69 3 60Q13 61 16 70M23 79Q10 81 8 73Q18 72 23 79M32 85Q20 91 15 83Q24 79 32 85M12 57Q10 47 18 44Q19 52 12 57M16 68Q12 57 20 54Q22 61 16 68M23 77Q17 69 23 64Q28 70 23 77\"/></g><use xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"#leaf\" transform=\"translate(100) scale(-1 1)\" fill=\"#bd7b0b\"/>\n<path d=\"M31 24H15Q16 49 37 48M69 24H85Q84 49 63 48\" fill=\"none\" stroke=\"#d18a0a\" stroke-width=\"6\"/>\n<path d=\"M46 53H54V66L63 73H37L46 66Z\" fill=\"#db9008\"/><path d=\"M26 17H74Q73 57 50 60Q27 57 26 17Z\" fill=\"url(#golden)\" stroke=\"#c17b08\" stroke-width=\"2\"/><rect x=\"23\" y=\"12\" width=\"54\" height=\"7\" rx=\"3\" fill=\"#f6ad10\"/><path d=\"M50 23L54 31L63 32L56 39L58 48L50 43L42 48L44 39L37 32L46 31Z\" fill=\"#985006\"/><rect x=\"32\" y=\"72\" width=\"36\" height=\"15\" rx=\"3\" fill=\"#17394b\"/><rect x=\"39\" y=\"76\" width=\"22\" height=\"7\" fill=\"#ffcc54\"/>", "<g transform=\"translate(0 7)\" stroke=\"#134c9c\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M9 26V12H39L47 20H87V72H9Z\" fill=\"#78bdff\"/><path d=\"M18 60V25H81V60Z\" fill=\"#fff\"/><path d=\"M27 33H70M27 41H58\" stroke=\"#76a7da\"/><path d=\"M9 79L17 46H95L87 79Z\" fill=\"#236bd0\"/></g><path d=\"M33 64H70\" stroke=\"#e5f6ff\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "<g stroke=\"#c02540\" stroke-width=\"5\" stroke-linecap=\"round\"><path d=\"M50 6V15M18 16L25 24M7 40L15 42M82 16L75 24M93 40L85 42\"/><path d=\"M20 74L24 47A26 26 0 0 1 76 47L80 74Z\" fill=\"#ef3749\"/></g><path d=\"M31 53Q31 36 43 33\" stroke=\"#ff9397\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M50 37V53M50 63V64\" stroke=\"white\" stroke-width=\"7\" stroke-linecap=\"round\"/><rect x=\"11\" y=\"73\" width=\"78\" height=\"14\" rx=\"5\" fill=\"#4a263a\"/>", "<path d=\"M24 17Q24 38 45 50Q24 62 24 83H76Q76 62 55 50Q76 38 76 17Z\" fill=\"#fffaf0\" stroke=\"#9a500b\" stroke-width=\"4\"/><path d=\"M32 32H68L52 49V68L69 79H31L48 68V49Z\" fill=\"#ec9306\"/><g fill=\"#a05510\"><rect x=\"16\" y=\"8\" width=\"68\" height=\"11\" rx=\"5\"/><rect x=\"16\" y=\"81\" width=\"68\" height=\"11\" rx=\"5\"/></g>"]
+ const fade=(id,a,b)=>{s+='<defs><linearGradient id="'+id+'" x2="1" y2="0.7"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>';return 'url(#'+id+')'}
+ const dot=(x,y,r,c)=>s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ const path=(x,y,p,c,k=1)=>s+='<path transform="translate('+x+' '+y+') scale('+k+')" d="'+p+'" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+ const ico=(x,y,i,k)=>s+='<g transform="translate('+x+' '+y+') scale('+k+')">'+symbols[i]+'</g>'
+ const card=(x,y,w,h,fill)=>{box(x,y+3,w,h,'#d4e0ec',14);box(x,y,w,h,fill,14)}
+ box(0,0,W,H,'#edf3f9');box(0,0,W,102,'url(#ocean)')
+ path(29,14,'M2 9L12 3L22 9ZM4 12V19M9 12V19M15 12V19M20 12V19M2 22H22',gold,3)
+ text(121,39,d.cfg.name,26,white,'start',700,940);text(119,84,'RTI & PG pendency review',43,gold)
+ text(1528,36,statusOf(d),20,gold,'end');text(1528,79,d.date.split('-').reverse().join(' • '),32,white,'end')
+ ;['#ff942d',white,'#0aab71'].forEach((c,i)=>box(i*520,100,520,5,c))
+ const paths=['M5 2H14L20 8V22H5ZM14 2V8H20M9 12H16M9 16H14','M12 3V21M7 21H17M3 7L12 5L21 7M5 7L1 15Q5 19 9 15ZM19 7L15 15Q19 19 23 15Z','M3 4H21V17H11L5 22V17H3ZM7 9H17M7 13H13','M3 9L10 3V8Q21 8 21 21Q18 14 10 14V19Z','M2 6H9L12 9H22V20H2ZM3 13H21','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17']
+ const cw=1460/6
+ ;[...labels,'Total pending'].forEach((l,k)=>{
+ const a=k===5?d.rows:d.rows.filter(r=>r[2]===l),x=20+k*(cw+12),c=k===5?white:colors[k],o=count(d,a)
+ card(x,119,cw,104,k===5?'url(#ocean)':white)
+ path(x+13,132,paths[k],c,1.05)
+ text(x+47,153,l,22,c,'start',700,cw-54);text(x+14,207,a.length,51,c)
+ box(x+cw-140,175,126,32,o?'#ffe7eb':'#dbf6ec',9)
+ mid(x+cw-77,198,o+' overdue',19,o?red:green)
+ tap(x,119,cw,104,-1,k)})
+ const oldest=a=>a.reduce((v,r)=>Math.max(v,age(d,r)),0)
+ const old=oldest(d.rows),peak=Math.max(0,...rows.map(r=>r.o)),clear=rows.filter(r=>!r.n),valid=verified(d)
+ const leaders=[clear,rows.filter(r=>r.n===max),rows.filter(r=>peak&&r.o===peak),rows.filter(r=>n&&oldest(r.a)===old)]
+ const champion=valid&&clear.length
+ const groupName=a=>a.map(r=>r.name).join(' & ')||'None'
+ const types=[...new Set(d.rows.filter(r=>age(d,r)===old).map(r=>r[2]))]
+ ;[champion?'ZERO PENDENCY':valid?'ZERO OVERDUE':'DRAFT','MOST PENDING','MOST OVERDUE','OLDEST PENDING CASE'].forEach((l,j)=>{
+ const x=20+j*383,group=!j&&!champion?rows.filter(r=>!r.o):leaders[j],c=[white,'#114f9c','#a51b3a','#88430a'][j]
+ card(x,237,371,120,fade('g'+j,['#00684f','#edf6ff','#fff0f1','#fff7e6'][j],['#00916c','#cce5ff','#ffd6db','#ffe1aa'][j]))
+ text(x+17,266,l,18,j?c:gold)
+ let name=!j&&!valid?'Review pending':groupName(group)
+ text(x+16,307,name,32,c,'start',700,239)
+ let desc=[!valid?'Verify all offices':champion?'All 5 categories clear':group.length?'All cases within time':'Target for all offices', (n?max:0)+' cases'+(group.length>1?' each':''),peak+' cases'+(group.length>1?' each':''),n?old+' days · '+(types.length===1?types[0]:'Multiple categories'):'No open cases'][j]
+ text(x+17,341,desc,21,c,'start',700,259)
+ if(j===1&&n||j===2&&peak||j===3&&n||!j&&valid&&group.length)ico(x+(j?270:251),j?251:241,j,j?.9:1.13)
+ if(group.length===1&&(j||valid))tap(x,237,371,120,group[0].i,5)
+ })
+  const bw=m?910:752
+ panel(20,T,bw,B,'Pending cases by office','url(#sky)')
+ const a0=m?267:211,barW=m?438:349
+ ;[['Overdue',red],['Due in 0–3 days','#e09519'],['Due later',green]].forEach(([v,c],j)=>{let x=40+(m?[0,150,353]:[0,132,324])[j];box(x,T+71,15,15,c,3);text(x+21,T+85,v,m?21:18,navy)})
+ mid(a0+barW+45,T+85,'Total',19,muted);mid(a0+barW+132,T+85,'Overdue %',17,muted)
+ rows.forEach((r,i)=>{
+ let y=T+103+i*(m?60:37),x=a0
+ text(39,y+(m?33:21),r.name,m?27:21,navy,'start',700,a0-52)
+ box(x,y,barW,m?44:28,'#ebf1f6',5)
+ ;[r.o,r.u,r.safe].forEach((v,j)=>{if(!v)return;let w=barW*v/max;box(x,y,w,m?44:28,[red,'#efa922',green][j]);if(w>=28)mid(x+w/2,y+(m?31:21),v,m?25:19,j===1?navy:white,w-2);x+=w})
+ mid(a0+barW+45,y+(m?32:21),r.n,m?28:23,navy);mid(a0+barW+132,y+(m?32:21),rateText(r.rate),m?26:21,r.o?red:green)
+ tap(20,y,bw,31,r.i,5)
+ })
+ const ax=m?20:788,ay=m?F+M+16:T,aw=m?446:386,ah=m?296:B
+ panel(ax,ay,aw,ah,'Age in days','url(#sea)')
+ const ageCounts=[0,10,21,31,61,91].map((v,i,a)=>d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length)
+ ageCounts.forEach((v,k)=>{let y=ay+68+k*(ah-74)/6
+ text(ax+18,y+22,['0–9','10–20','21–30','31–60','61–90','91+'][k],m?22:20)
+ box(ax+99,y+3,aw-163,20,'#e8eef4',6)
+ if(v)box(ax+99,y+3,(aw-163)*v/Math.max(1,...ageCounts),20,['#008671','#48a57c','#edaf29','#e47b27','#ca3748','#82122a'][k],5)
+ text(ax+aw-20,y+22,v,23,navy,'end')})
+
+ panel(1190,T,350,B,'Within time limit','url(#sea)')
+ const cy=T+52+(B-118)/2,rad=Math.min(82,(B-145)/2)
+ dot(1365,cy,rad+13,n?red:'#d4e0ec')
+ if(n)s+='<circle cx="1365" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+green+'" stroke-width="26" stroke-dasharray="'+(2*Math.PI*rad*(n-od)/n)+' '+(2*Math.PI*rad)+'" transform="rotate(-90 1365 '+cy+')"/>'
+ dot(1365,cy,rad-12,white);mid(1365,cy+3,n?rateText((n-od)/n):'—',33,navy,rad*1.8);mid(1365,cy+27,'of pending',17,muted,rad*1.7)
+ dot(1212,T+B-50,7,green);text(1227,T+B-43,(n-od)+' within time',19,green)
+ dot(1384,T+B-50,7,red);text(1398,T+B-43,od+' overdue',19,red)
+ mid(1365,T+B-13,soon+' due within 3 days',21,amber)
+ const xs=[40,286,415,533,660,863,1048,1169,1314,1460]
+ box(20,F,1520,51,'url(#ocean)',12);box(20,F+30,1520,21,'url(#ocean)')
+ text(40,F+34,'Office comparison',26,white)
+ const high=d.rows.filter(r=>age(d,r)>60).length
+ text(1518,F+33,high+' pending over 60 days   •   '+ageCounts[5]+' over 90 days',21,gold,'end')
+ box(20,F+51,1520,38,'#dce9f5')
+ ;['Office',...labels,'Total','Overdue','Oldest case','Within time'].forEach((l,i)=>text(xs[i],F+77,l,20,navy,i?'middle':'start'))
+ ;[...rows,{name:'Region',a:d.rows,i:-1,n,o:od}].forEach((r,i)=>{
+ const y=F+89+i*39,last=i===L,days=oldest(r.a),pct=r.n?rateText(1-r.o/r.n):valid?'Clear':'—'
+ box(20,y,1520,39,last?navy:valid&&!r.n?'#daf5e9':i%2?'#eff5fc':white)
+ if(!last){dot(42,y+19,6,!valid?muted:r.o?red:green);tap(21,y,214,38,r.i,5)}
+ text(57,y+27,r.name,22,last?white:navy,'start',700,174)
+ ;[...labels.map(l=>r.a.filter(a=>a[2]===l).length),r.n,r.o,r.n?days+' days':'—',pct].forEach((v,j)=>{
+ const x=xs[j+1]
+ if(j===8&&!last)box(x-53,y+4,106,31,!valid?'#e4edf6':!r.o?'#c6f2e0':'#e0eaf6',10)
+ mid(x,y+27,v,22,last?white:j===8?(!r.o&&valid?green:navy):j===7?(days>90?red:days>60?amber:navy):!v?muted:j===6?red:colors[j]||navy)
+ if(j<6&&v)tap(x-48,y,96,38,r.i,j)
+ })
+ })
+ box(0,H-49,W,49,'#08254b')
+ text(27,H-17,'MISSION ZERO OVERDUE',21,gold)
+ let notes=awards(d,rows).filter(([l])=>!l.startsWith('Zero pendency')).map(a=>a.join(' — '))
+ text(W-25,H-17,notes.join('    •    ')||'Keep all offices free of overdue cases',21,white,'end',700,1180)
+ return (s+'</svg>').replaceAll('id="leaf"','id="leaf"')
+}
+function priorityLines(d){
+ const a=comparison(d),list=[]
+ if(d.rows.length)for(const [name,fn,unit] of [['Most pending',r=>r.n,''],['Most overdue',r=>r.o,''],['Oldest case',r=>r.a.reduce((v,x)=>Math.max(v,age(d,x)),0),' days']]){
+ const v=Math.max(...a.map(fn)),g=a.filter(r=>fn(r)===v)
+ if(v||name==='Oldest case')list.push(name+' — '+g.map(r=>r.name).join(' & ')+' ('+v+unit+(g.length>1?' each':'')+')')
+ }
+ return list
+}
+
 function graphic(d,m=false){
+ if(!m)return onePage(d)
+
  const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),prev=previousReview(d),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
  const W=m?950:1560,B=118+L*(m?60:43),M=144+(L+1)*(m?58:43),T=m?394:246,F=T+B+16,H=m?F+M+16+296+16+300+65:Math.max(F+M+65,1040)
  const navy='#102f52',white='#ffffff',blue='#0a56a3',red='#bd2542',green='#00785d',amber='#a55100',muted='#486079',gold='#ffda74'
