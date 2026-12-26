@@ -26,22 +26,20 @@ const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</b
 function render(n=0){
  if(n!==4)generation++
  if(busy)return
- if(office&&[1,2,3].includes(n))return
- if(n===0&&tab!==3&&shown.live)shown=liveReport
  tab=n
- $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Share','Case register'].map((t,i)=>office&&[1,2,3].includes(i)?'':btn(t,i===0?'syncRegister(null,0)':'render('+i+')',i===n?'on':i===5?'go':'')).join('')
- $('notice').textContent=bound?'Private register • Select Dashboard to refresh totals.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Office alerts'].map((t,i)=>btn(t,'render('+i+')',i===n?'on':'')).join('')
+ $('notice').textContent=bound?'Private spreadsheet • Only published reports are saved.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  $('report').hidden=n!==0
  $('panel').innerHTML=''
- if(!n){dashboard();if(bound&&!state.cfg)$('report').innerHTML='<section><h3>Start your private register</h3>'+btn('Configure offices and limits','render(1)','go')+'</section>';if(shown.live&&state.cases.some(c=>c.flag))$('notice').textContent+=' Review import conflicts in Case register before circulating.'}
+ if(!n)dashboard()
  if(n===1)setup()
  if(n===2)editor()
  if(n===3)$('panel').innerHTML='<section><h3>Published reports</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
- if(n===4)share();if(n===5){shown=liveReport;openCases()}
+ if(n===4)share()
 }
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
-function statusOf(d){if(d.live&&bound)return verified(d)?'CURRENT':'REVIEW';return d.demo?'DEMO':historyList.includes(d)?(bound?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
+function statusOf(d){return d.demo?'DEMO':historyList.includes(d)?(bound?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
 function groups(d){return names(d.cfg).map(name=>[name,d.rows.filter(r=>r[0]===name)])}
 let sortMode='priority'
 function comparison(d){
@@ -74,9 +72,11 @@ function tableDashboard(){
  <p class="note">Review limits in days · ${labels.map((l,k)=>l+' '+d.cfg.limits[k]).join(' / ')}</p>
  <details class="tools"><summary>Age of pending cases</summary>${[0,10,21,31,61,91].map((v,i,a)=>'<p>'+(i===5?'91+':v+'–'+(a[i+1]-1))+' days · '+d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length+'</p>').join('')}</details>`
 }
+const noted=new WeakSet()
+function toggleNote(i,on){if(on)noted.add(shown.rows[i]);else noted.delete(shown.rows[i])}
 function inspectRows(i,k){
  const d=shown,a=(i<0?d.rows:groups(d)[i][1]).filter(r=>k===5||k===6&&late(d,r)||k===7&&dueSoon(d,r)||k===8&&!late(d,r)&&!dueSoon(d,r)||r[2]===labels[k]).sort((a,b)=>age(d,b)-age(d,a))
- $('details').innerHTML='<h3>'+a.length+' pending · oldest first</h3><input placeholder="Search division or reference" oninput="filterCases(this.value)"><div id="results">'+a.map(r=>'<p class="'+(late(d,r)?'red':'')+'">'+esc(r.join(' · '))+' · '+age(d,r)+' days</p>').join('')+'</div>'
+ $('details').innerHTML='<h3>'+a.length+' pending · oldest first</h3><p>Optional ticks are personal notes until refresh. They do not change totals or notify anyone.</p><input placeholder="Search division or reference" oninput="filterCases(this.value)"><div id="results">'+a.map(r=>'<p class="'+(late(d,r)?'red':'')+'">'+esc(r.join(' · '))+' · '+age(d,r)+' days<br><label style="color:#06624f"><input type="checkbox" onchange="toggleNote('+d.rows.indexOf(r)+',this.checked)" '+(noted.has(r)?'checked':'')+'> Disposed on official site / by office</label></p>').join('')+'</div>'
  $('dlg').showModal()
 }
 function filterCases(v){for(let p of $('results').children)p.hidden=!p.textContent.toLowerCase().includes(v.toLowerCase())}
@@ -90,8 +90,8 @@ function setup(){
  <label>One main office per line. Separate divisions with |</label><textarea rows="7" id="units">${esc(c.units.join('\n'))}</textarea>
  <div class="row">${labels.map((l,i)=>'<label>'+l+' <input type="number" min="1" style="width:76px" id="l'+i+'" value="'+c.limits[i]+'"></label>').join('')}</div>
  <p>Review limits in days are examples. Confirm the applicable limits before use.</p>
- <div class="row"><button class="go" onclick="startNew()">Start blank register</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
- <section><h3>Private installation</h3><p>1. Create a blank Google Sheet. Restrict access to trusted editors.</p><p>2. In Extensions → Apps Script, replace the empty Code.gs and create an HTML file named index. Paste the corresponding files below. Save and run installRegister_ in the editor. Keep this blank sheet as your master template. Make a copy before adding data.</p><p>3. Assign Workspace emails in OfficeAccess. Deploy as a web app restricted to your domain, executing as the owner. Open the deployment and use Start blank register. Publish a verified report to retain the configuration.</p><p>For another office, install the two files in a new private workbook. Import the exported setup, change the name and divisions, then start blank. Never copy a populated spreadsheet.</p>
+ <div class="row"><button class="go" onclick="startNew()">Start blank report</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
+ <section><h3>Private installation</h3><p>1. Create a blank Google Sheet. Restrict access to trusted editors.</p><p>2. In Extensions → Apps Script, replace the empty Code.gs and create an HTML file named index. Paste the corresponding files below. Save and reload the sheet. Keep this blank sheet as your master template. Make a copy before adding data.</p><p>3. Choose Pendency → Open dashboard. Authorise access and use Start blank report. Publish a verified report to retain the configuration.</p><p>For another office, make a copy of the original blank template with its attached script. Import the exported setup, change the name and divisions, then start blank. Never copy a populated spreadsheet.</p>
  Use Code.gs and index.html from the integration package.</section>`
 }
 function config(){
@@ -105,16 +105,16 @@ async function loadConfig(el){try{const c=JSON.parse(await el.files[0].text());$
 function startNew(){
  const cfg=config();if(!cfg)return
  if(historyList.length&&bound&&cfg.name!==historyList[0].cfg.name)return alert('Install another region in a new sheet.')
- if(state.cfg&&bound)return alert('Use Enter / import to update this register. Start a fresh workbook for another region.');if(!draft.demo&&!confirm('Clear this draft? Saved snapshots remain available.'))return
+ if(!draft.demo&&!confirm('Clear this draft? Saved snapshots remain available.'))return
  shown=draft={cfg,date:today(),rows:[]};render(2)
 }
 function editor(){
- if(draft.demo){$('panel').innerHTML='<section>Start a blank register to import cases. '+btn('Set up blank register','render(1)')+'</section>';return}
+ if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank register','render(1)')+'</section>';return}
  $('panel').innerHTML=`<section><h3>${esc(draft.cfg.name)} · Draft</h3><label>Report date <input type=date id=day value="${draft.date}"></label>
  <div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
  <textarea id=raw rows=10 wrap=off>${esc(draft.rows.map(r=>r.join('\t')).join('\n'))}</textarea>
- <div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Merge into register</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
+ <div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
  divisions();$('raw').oninput=$('day').oninput=review; review()
 }
 function divisions(){$('division').innerHTML=draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
@@ -135,7 +135,7 @@ function parse(){
 }
 function review(){
  try{const d=parse(),prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[3].toUpperCase()===r[3].toUpperCase()))
- $('review').innerHTML='<p class=red>'+esc(missing.length?'Omitted cases stay open until disposed — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
+ $('review').innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Verify before removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
  }catch(e){$('review').textContent=e.message}
 }
 function preview(){try{draft=shown=parse();render()}catch(e){alert(e.message)}}
@@ -146,8 +146,9 @@ function publish(){
  if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return, including nil returns.')
  d.verifiedOffices=names(d.cfg)
  d.verifiedCategories=labels.slice()
- if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Omitted cases stay open. Confirm all returns and limits.'))return
- syncRegister({op:"import",data:d},0)
+ if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
+ const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+ if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
  }catch(e){alert(e.message)}
 }
 // All sharing output is aggregate only; use the selected snapshot and its configured limits.
@@ -157,38 +158,54 @@ function previousReview(d){
  if(d.demo)return null
  return historyList.slice().reverse().filter(x=>!x.demo&&verified(x)&&x.date<d.date&&x.cfg.name===d.cfg.name&&JSON.stringify(x.cfg.units)===JSON.stringify(d.cfg.units)&&JSON.stringify(x.cfg.limits)===JSON.stringify(d.cfg.limits)).sort((a,b)=>b.date.localeCompare(a.date)).at(0)||null
 }
-function verified(d){if(d.conflicts)return false;if(d.live)return !!state.cfg&&!state.cases.some(c=>c.flag);return d.demo||historyList.includes(d)&&Array.isArray(d.verifiedOffices)&&names(d.cfg).every(n=>d.verifiedOffices.includes(n))&&labels.every(l=>d.verifiedCategories?.includes(l))}
+function verified(d){return d.demo||historyList.includes(d)&&Array.isArray(d.verifiedOffices)&&names(d.cfg).every(n=>d.verifiedOffices.includes(n))&&labels.every(l=>d.verifiedCategories?.includes(l))}
 function captionText(short){
  const d=shown,od=count(d,d.rows),soon=upcoming(d,d.rows),g=groups(d),prev=previousReview(d)
  const clear=g.filter(([n,a])=>!a.length).map(([n])=>n),on=g.filter(([n,a])=>a.length&&!count(d,a)).map(([n])=>n)
  const delta=prev?od-count(prev,prev.rows):null
  const trend=delta===null?'':delta<0?'📉 Overdue reduced by '+(-delta)+' since '+prev.date:delta>0?'↗ Overdue increased by '+delta+' since '+prev.date:'Overdue unchanged since '+prev.date
- return ['*'+d.cfg.name+'*','*ZERO OVERDUE MISSION • RTI & PG*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
+ return ['*'+d.cfg.name+'*','*RTI & PG • Pendency reminder*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
  '━━━━━━━━━━━━━━━━━━','📋 *'+d.rows.length+' pending*  |  🔴 *'+od+' overdue*','🟢 '+(d.rows.length-od)+' within limit  |  🟠 '+soon+' due within 3 days','━━━━━━━━━━━━━━━━━━','',
  ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
  ...(verified(d)&&d.rows.length?['','*PRIORITY ATTENTION*',...priorityLines(d)]:[]),...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
  ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
- '', '🎯 *Our common goal: Zero overdue.*','Please prioritise overdue and near-due cases, ensuring timely and complete replies.', ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
+ '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there. For physical appeals, use the existing office procedure. No update is required on this dashboard.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b>Office group</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Share the performance snapshot</h3><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="chooseOffice()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>a.length?'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>':'').join('')}</select></label><p>Choose an office for a text-only reminder. Select the recipient in WhatsApp. Offices can optionally reply with disposed counts. Only the next report updates the figures.</p><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
- <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p>
- <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></div>
+ <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
+ <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></span></div>
  <p id=hint role=status></p></section></div>`
  changeCaption(true);changeFormat(layout)
+}
+function officeAlert(d,i){
+ const [name,a]=groups(d)[i],o=count(d,a),u=upcoming(d,a),old=Math.max(0,...a.map(r=>age(d,r)))
+ const lines=labels.map(l=>{const items=a.filter(r=>r[2]===l);return items.length?l+' — '+items.length+(count(d,items)?' ('+count(d,items)+' overdue)':''):''}).filter(Boolean)
+ return ['*'+d.cfg.name+'*','*'+name+' • RTI & PG reminder*','As on '+d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','📋 *'+a.length+' pending*','🔴 '+o+' overdue  |  🟠 '+u+' due within 3 days','⏳ Oldest pending — '+old+' days','',...lines,'',...(o||u?['Please prioritise overdue cases and those due within three days.']:[]),'Please complete disposal on the respective official portals. Follow the existing office procedure for physical appeals.','No update is required on this dashboard.', '',replyLink(d,i),...(d.demo?['','Sample data only.']:[])].join('\n')
+}
+function chooseOffice(){
+ const i=Number($('targetOffice').value),single=i>=0
+ for(const id of ['groupOptions','reportOptions','shot'])$(id).hidden=single
+ $('shot').style.display=single?'none':''
+ $('audience').textContent=single?groups(shown)[i][0]:'All offices'
+ if(!single){$('hint').textContent='';changeCaption(true);return}
+ shareCaption=officeAlert(shown,i)
+ $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
+ $('hint').textContent='Only this office’s totals are included. No case numbers are shared.'
 }
 let shareCaption=''
 function changeCaption(short){
  shareCaption=captionText(short);$('caption').textContent=shareCaption; $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
-function textShare(){if(!verified(shown)){alert('Verify all returns and resolve import conflicts before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
+function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(){
- if(!verified(shown)){alert('Verify all returns and resolve import conflicts before sharing.');return}
+ if(Number($('targetOffice').value)>=0)return textShare()
+ if(!verified(shown)){alert('Verify and publish before sharing.');return}
  try{
  if(!$('shot').src.startsWith('data:image/jpeg'))return;const bytes=Uint8Array.from(atob($('shot').src.split(',')[1]),v=>v.charCodeAt(0))
  const files=[new File([bytes],'Pendency-'+shown.date+'.jpg',{type:'image/jpeg'})]
@@ -415,7 +432,7 @@ function graphic(d,m=false){
 }
 function setView(mode){detail=mode==='Details';if(!detail)layout=mode;dashboard()}
 function dashboard(){
- const tools='<div class="row tools switches">'+btn('Case register','render(5)','go')+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
+ const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
  else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Open Details for sorting and previous-review figures.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
@@ -438,122 +455,48 @@ async function changeFormat(mode){
  $('selectMode').value=layout
  try{const url=await makeImage(mode==='Mobile');if(id===generation&&$('shot')){$('shot').src=url;$('hint').textContent=''}}catch{if($('hint'))$('hint').textContent='Image unavailable. Use Print A4.'}
 }
-function ledger_(events){
- const cases=new Map(),history=[]
- let approval=true,cfg
- for(const e of events){
-  if(e.op==='policy'){approval=e.value;continue}
-  if(e.op==='import'){
-   cfg=e.data.cfg
-   for(const r of e.data.rows){
-    const id=r[3].trim().toUpperCase(),old=cases.get(id)
-    if(!old)cases.set(id,{row:r,status:'Pending',log:[{by:e.by,at:e.at,op:'Added'}]})
-    else if(old.status==='Disposed'||old.status==='Reported'||old.row[0]!==r[0]||old.row[2]!==r[2]){
-     old.flag=r;old.log.push({op:'Import conflict',by:e.by,at:e.at})
-    }else if(JSON.stringify(old.row)!==JSON.stringify(r)){
-     old.log.push({op:'Updated from import',at:e.at,by:e.by,ref:old.row.join(' / ')})
-     old.row=r
-    }
-   }
-   history.push({...e.data,conflicts:[...cases.values()].some(c=>c.flag),rows:[...cases.values()].filter(x=>x.status!=='Disposed').map(x=>x.row)})
-   continue
-  }
-  const c=cases.get(e.id)
-  if(e.op==='dispose')c.status=e.review?'Reported':'Disposed'
-  if(e.op==='approve')c.status='Disposed'
-  if(e.op==='reopen')c.status='Reopened'
-  if(e.op!=='dispose')delete c.flag
-  c.log.push(e)
+function replyLink(d,i=-1){
+ const hash=new URLSearchParams({date:d.date})
+ if(i>=0&&names(base).includes(names(d.cfg)[i]))hash.set('office',names(d.cfg)[i])
+ if(d.demo)hash.set('demo','1')
+ return 'Optional • After disposal, reply ✅ in the group or prepare a short update here\nhttps://saradasutar.github.io/reports/cpwd/adgb/pendency/#reply?'+hash
+}
+function replyPage(params){
+ const date=params.get('date')||'',sample=params.has('demo'),office=params.get('office')
+ if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date)))return render()
+ $('tabs').innerHTML='';$('report').hidden=true
+ $('notice').textContent=sample?'DEMO • Sample reminder':'RTI & PG • Optional WhatsApp reply'
+ $('panel').innerHTML=`<section style="max-width:520px;margin:4vh auto;padding:20px"><small>REMINDER • ${date.split('-').reverse().join('.')}</small><h2>✓ Disposed on the official site?</h2><p>Reply only after disposal. For physical appeals, follow your office procedure.</p>
+ <label>Office<br><input id="unitReply" maxlength="65" list="offices" placeholder="Choose or type office" style="width:100%" value="${names(base).includes(office)?esc(office):''}"></label>
+ <datalist id="offices">${names(base).map(n=>'<option value="'+esc(n)+'"></option>').join('')}</datalist>
+ <p>Enter only the number disposed in each category.</p>
+ ${labels.map((l,i)=>'<label class="row" style="justify-content:space-between;margin:6px 0">'+l+'<input type="number" inputmode="numeric" style="width:84px" id="qty'+i+'" min="0" max="9999" placeholder="0"></label>').join('')}
+ <div style="background:#e0f7ed;border-radius:10px;padding:14px;white-space:pre-wrap" id="previewReply" aria-live="polite"></div>
+ <p><button class="go" id="sendReply" disabled>Reply via WhatsApp</button> <button id="copyReply" disabled>Copy reply</button></p>
+ <small>Select the original group in WhatsApp and review before sending. This optional reply does not change the report. No case numbers are included.</small></section>`
+ function refresh(){
+ const text=replyText(date,sample)
+ $('previewReply').textContent=text||'Enter your office and at least one disposal count.'
+ $('sendReply').disabled=$('copyReply').disabled=!text
+ $('sendReply').onclick=()=>{if(text)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')}
+ $('copyReply').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('copyReply').textContent='Copied'}catch{prompt('Copy this reply',text)}}
+ $('copyReply').textContent='Copy reply'
  }
- return {cases:[...cases.values()],cfg,history,approval,version:events.length}
+ $('panel').oninput=refresh;refresh()
 }
-function command_(s,p,office,by,date,at){
- const op=p.op
- if(s.version!==p.version)throw Error('The register changed. Refresh and try again.')
- if(op==='policy'&&!office&&typeof p.value==='boolean')return {op,value:p.value,at,by}
- if(op==='import'&&!office){
-  const d=p.data
-  if(s.cfg&&!s.history[0]?.demo&&JSON.stringify(d.cfg)!==JSON.stringify(s.cfg))throw Error('Use the current configuration or a new register.')
-  if(!s.history[0]?.demo&&(d.date<(s.history.at(-1)?.date||'')||d.date>date))throw Error('Check the report date.')
-  return {op,data:d,at,by}
- }
- const c=s.cases.find(x=>x.row[3].trim().toUpperCase()===p.id)
- if(!c||office&&office!==c.row[0])throw Error('Case unavailable.')
- const entry={op,id:p.id,by,at}
- if(op==='dispose'&&['Pending','Reopened'].includes(c.status)&&!c.flag){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!Number.isFinite(Date.parse(p.date))||new Date(p.date).toISOString().slice(0,10)!==p.date||p.date<c.row[4]||p.date>date)throw Error('Check disposal date.')
-  if(typeof p.ref!=='string'||!p.ref.trim()||p.ref.length>150)throw Error('Enter a disposal reference.')
-  return {...entry,date:p.date,ref:p.ref.trim(),review:!!office&&s.approval}
- }
- if(office)throw Error('Only an administrator can perform this action.')
- if(op==='approve'&&c.status==='Reported'&&!c.flag)return entry
- if((op==='reopen'&&['Disposed','Reported'].includes(c.status)||op==='resolve'&&c.flag)&&typeof p.ref==='string'&&p.ref.trim()&&p.ref.length<=250)return {...entry,ref:p.ref.trim()}
- throw Error('Check status and enter a reason.')
+function replyText(date,sample){
+ const office=$('unitReply').value.trim(),values=labels.map((l,i)=>$('qty'+i))
+ if(!office||values.some(x=>x.validity?.badInput||!/^\d{0,4}$/.test(x.value)))return ''
+ const total=values.reduce((n,x)=>n+Number(x.value),0)
+ if(!total)return ''
+ return (sample?'DEMO • Sample reply\n':'')+'✅ *'+office+'* • '+total+' disposed\n'+labels.flatMap((l,i)=>+values[i].value?[l+' — '+Number(values[i].value)]:[]).join(' | ')+'\nAgainst reminder dated '+date.split('-').reverse().join('.')
 }
-let state,liveReport,office='',filter='Open',journal=[],searchTerm='',activeOffice=''
-function receive(s,n){
- state=s;office=s.office;historyList=s.history
- const cfg=s.cfg||base,rows=s.cases.filter(c=>c.status!=='Disposed').map(c=>c.row)
- liveReport={cfg,rows,date:s.day,demo:!bound,live:true}
- shown=liveReport
- draft={cfg:structuredClone(cfg),date:s.day,rows:[]}
- busy=false;$('panel').inert=false;render(n)
+function startPage(){
+ const hash=window.location?.hash||''
+ $('panel').oninput=null
+ if(hash.startsWith('#reply?'))return replyPage(new URLSearchParams(hash.slice(7)))
+ render(['#share','#cases'].includes(hash)?4:0)
 }
-function syncRegister(p=null,n=5){
- if(p)p.version=state.version
- if(bound){
-  busy=true;$('panel').inert=true
-  google.script.run.withSuccessHandler(s=>receive(s,n)).withFailureHandler(e=>{busy=false;$('panel').inert=false;$('notice').textContent=e.message;alert(e.message)}).registerRequest(p)
- }else{
-  try{
-   if(p){
-    const entry=command_(state,p,office,office||'Demo admin',state.day,new Date().toISOString())
-    if(p.op==='import'&&journal[0].data.demo)journal=[]
-    journal.push(entry)
-   }
-   const s=ledger_(journal)
-   if(office){s.cases=s.cases.filter(x=>x.row[0]===office);s.cfg={...s.cfg,units:s.cfg.units.filter(u=>u.split('|')[0]===office)};s.history=[]}
-   receive({...s,day:journal[0].data.demo?demo.date:today(),office},n)
-  }catch(e){alert(e.message)}
- }
-}
-function simulate(v){office=v;activeOffice='';filter='Open';searchTerm='';syncRegister()}
-function openCases(){
- const rows=state.cases,asked=rows.filter(c=>c.status==='Reported').length,closed=rows.filter(c=>c.status==='Disposed').length,flags=rows.filter(c=>c.flag).length
- const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
- $('panel').innerHTML=`<header><div><small>${esc(office||'Regional administrator')} · ${state.day}</small><h1>Case register</h1></div>${btn('Refresh','syncRegister()')}</header>
- <section><div class="row">${!bound?'<label>Try a role <select id=role onchange="simulate(this.value)"><option value="">Admin</option>'+opts(names(journal[0].data.cfg))+'</select></label>':''}
- ${!office?'<label><input type=checkbox '+(state.approval?'checked':'')+' onchange="syncRegister({op:&quot;policy&quot;,value:this.checked})"> Require approval for new office disposals</label>':''}</div>
- <p>${rows.length-closed} pending · ${asked} awaiting approval · ${closed} disposed · ${flags} conflicts</p>
- <div class=row>${['Open','Reported','Disposed','Conflicts','All'].map(v=>btn(v,"filter='"+v+"';openCases()",filter===v?'on':'')).join('')}</div>
- <div class=row><select aria-label="Office" id=unitFilter onchange="activeOffice=this.value;caseList()"><option value="">All assigned offices</option>${opts(names(liveReport.cfg))}</select><input type=search id=findCase placeholder="Registration or division" value="${esc(searchTerm)}" oninput="searchTerm=this.value;caseList()"></div>
- <small>Reported cases remain pending until approved. Record disposal only after the response has been issued.</small></section><div id=caseList></div>`
- if(!bound)$('role').value=office
- $('unitFilter').value=activeOffice;caseList()
-}
-function caseList(){
- $('caseList').innerHTML=state.cases.map((c,i)=>({...c,i})).filter(c=>(!activeOffice||activeOffice===c.row[0])&&c.row.join(' ').toLowerCase().includes(searchTerm.toLowerCase())&&(filter==='All'||(filter==='Open'?c.status!=='Disposed':filter==='Conflicts'?c.flag:c.status===filter))).sort((a,b)=>a.row[4].localeCompare(b.row[4])).map(c=>{
- const r=c.row,i=c.i,act=(name,op)=>btn(name,"act("+i+",'"+op+"')",op==='dispose'||op==='approve'?'go':'')
- return `<section style="border-left:5px solid ${c.status==='Disposed'?'#00816a':c.flag||late(liveReport,r)?'#b82748':'#18599f'}"><div class="row split"><strong>${esc(r[3])}</strong><b>${c.status==='Reported'?'Awaiting approval':c.status}</b></div>
- <p>${esc(r.slice(0,3).join(' · '))} · Received ${r[4]}${c.status==='Disposed'?'':' · '+age(liveReport,r)+' days'+(late(liveReport,r)?' · Overdue':'')}</p>
- ${c.flag?'<p class=red>Import conflict. '+(office?'Contact your administrator.':'Incoming row — '+esc(c.flag.join(' / ')))+'</p>':''}
- <div class=row>${!c.flag&&['Pending','Reopened'].includes(c.status)?act(office&&state.approval?'Report disposal':'Mark disposed','dispose'):''}
- ${!office&&c.flag?act('Keep existing record','resolve'):''}
- ${!office&&!c.flag&&c.status==='Reported'?act('Approve disposal','approve'):''}
- ${!office&&['Reported','Disposed'].includes(c.status)?act(c.status==='Disposed'?'Reopen':'Return to office','reopen'):''}</div>
- <details><summary>Case history · ${c.log.length}</summary>${c.log.slice().reverse().map(e=>'<p>'+esc([e.op==='dispose'?(e.review?'Reported':'Disposed'):e.op,e.date,e.ref,e.by,e.at].filter(Boolean).join(' · '))+'</p>').join('')}</details></section>`
- }).join('')||'<section>No cases match this selection.</section>'
-}
-function act(i,op){
- const c=state.cases[i],r=c.row,entry=c.log.at(-1)
- $('details').innerHTML=`<form id=caseForm><h3>${esc(r[3])} · ${esc(r[2])}</h3><p>${esc(r[0])} / ${esc(r[1])}</p>
- ${op==='dispose'?'<label>Disposal date <input type=date required min="'+r[4]+'" max="'+state.day+'" value="'+state.day+'" id=closedDay></label><p><label>Reply or disposal reference <input id=reason required maxlength=150></label></p>':op==='approve'?'<p>Confirm the reported disposal after checking the reference.</p>':'<label>Reason <input id=reason required maxlength=250></label>'}
- ${op==='approve'?'<p>'+esc(c.log.filter(e=>e.op==='dispose').at(-1).date+' · '+c.log.filter(e=>e.op==='dispose').at(-1).ref)+'</p>':''}
- <button class=go>Confirm ${({dispose:office&&state.approval?'report':'disposal',approve:'approval',resolve:'existing record',reopen:'return to pending'})[op]}</button></form>`
- $('caseForm').onsubmit=e=>{e.preventDefault();const p={op,id:r[3].trim().toUpperCase(),date:$('closedDay')?.value||'',ref:$('reason')?.value||''};$('dlg').close();syncRegister(p)}
- $('dlg').showModal()
-}
-if(bound){$('notice').textContent='Checking office access…';syncRegister(null,0)}
-else{journal=[{op:'import',data:demo,by:'Demo admin',at:demo.date}];syncRegister(null,window.location?.hash==='#share'?4:window.location?.hash==='#cases'?5:0)}
 
+if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
