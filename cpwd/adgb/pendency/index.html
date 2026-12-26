@@ -295,7 +295,7 @@ function graphic(d,m=false){
 }
 function setView(mode){detail=mode==='Details';if(!detail)layout=mode;dashboard()}
 function dashboard(){
- const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView(\''+l+'\')",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
+ const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
  else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Open Details for sorting and previous-review figures.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
