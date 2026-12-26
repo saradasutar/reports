@@ -6,8 +6,8 @@
 #report{font-variant-numeric:tabular-nums}header .tools button{border:0}header .tools button:not(.go){color:#173958}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.totals button{border:0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;padding:9px 15px}.totals button:hover{box-shadow:inset 0 0 0 2px currentColor}.totals button:nth-child(1){background:#dbe9fb}.totals button:nth-child(2){background:#ffe1e6}.totals button:nth-child(3){background:#ffedca}.totals button:nth-child(4){background:#d4f4e9}.split{justify-content:space-between}.key,.note{font-size:13px;color:#445970;margin:7px 0}.key b{margin-right:14px;color:#b3263f}.key b:nth-child(2){color:#9d5400}.key b:nth-child(3){color:#087460}.track{display:flex;background:#dae4ef;height:7px;border-radius:4px;overflow:hidden;max-width:260px;margin:3px 0}.track i{height:100%}.compare td,.compare th,#matrix td,#matrix th{padding:5px 8px}.compare td:first-child{width:31%}td button:hover{color:white}.v6{color:#b3263f}.v7{color:#945000}.v5{font-weight:750}.recognition{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#d5f2e8;color:#075e50;border-radius:8px}.compare td,.compare th,#matrix td,#matrix th{overflow-wrap:anywhere}tfoot td{color:white!important}#report td button{white-space:normal;overflow-wrap:anywhere}#report td:first-child button{text-align:left}
 @media screen and (max-width:700px){.totals{gap:4px}.totals button{display:block;padding:6px 1px;font-size:11px}.totals strong{font-size:25px}.compare td,.compare th,#matrix td,#matrix th{padding:5px 1px;font-size:11px}.compare td:first-child{width:24%}.compare td button{font-size:12px}.key,.note{font-size:11px}.key b{margin-right:6px}.split .row{gap:3px}.split button{font-size:11px;padding:7px 5px}header{flex-wrap:wrap}.recognition{font-size:12px;gap:4px}#matrix th:first-child{width:22%}}
 @media print{header{padding:7px 12px}header h1{font-size:20px;margin:1px}header,section,.totals{margin:4px 0}.compare td,.compare th,#matrix td,#matrix th{padding:2px 7px}.totals button{padding:4px 9px}.totals strong{font-size:23px}.track{height:4px;margin:1px 0}h3{font-size:15px;margin:0}.note,.key{margin:3px 0;font-size:11px}.recognition{font-size:12px;padding:4px}}
-</style>
-<main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main>
+#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} </style>
+<main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main><div id="paper"></div>
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
 <script>
 'use strict'
@@ -24,6 +24,7 @@ const late=(d,r)=>age(d,r)>d.cfg.limits[labels.indexOf(r[2])]
 const count=(d,rows)=>rows.filter(r=>late(d,r)).length
 const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</button>'
 function render(n=0){
+ if(n!==4)generation++
  if(busy)return
  tab=n
  $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Share'].map((t,i)=>btn(t,'render('+i+')',i===n?'on':'')).join('')
@@ -51,7 +52,7 @@ function comparison(d){
 }
 const rateText=r=>r===null?'—':(100*r).toFixed(1).replace(/\.0$/,'')+'%'
 const changeText=x=>x===null?'—':x<0?'↓ '+(-x):x>0?'↑ '+x:'0'
-function dashboard(){
+function tableDashboard(){
  const d=shown,rows=comparison(d),prev=previousReview(d),n=d.rows.length,o=count(d,d.rows),u=upcoming(d,d.rows),max=Math.max(1,...rows.map(r=>r.n))
  const parts=r=>[r.o,r.u,r.safe].map((v,i)=>'<i style="background:'+['#c73548','#e79b20','#129179'][i]+';width:'+v/max*100+'%"></i>').join('')
  const link=(v,i,k)=>v?btn(v,'inspectRows('+i+','+k+')'):'0'
@@ -164,19 +165,20 @@ function captionText(short){
  return ['*'+d.cfg.name+'*','*ZERO OVERDUE MISSION • RTI & PG*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
  '━━━━━━━━━━━━━━━━━━','📋 *'+d.rows.length+' pending*  |  🔴 *'+od+' overdue*','🟢 '+(d.rows.length-od)+' within limit  |  🟠 '+soon+' due within 3 days','━━━━━━━━━━━━━━━━━━','',
  ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
- ...(trend?['',trend]:[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
+ ...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
  ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
  '', '🎯 *Our common goal: Zero overdue.*','Please prioritise overdue and near-due cases, ensuring timely and complete replies.', ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
 function share(){
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b>Office group</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Share the performance snapshot</h3><p>Both tables follow the selected dashboard order. Tap the image to return to the dashboard.</p>
+ $('paper').innerHTML=graphic(shown,false)
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b>Office group</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ <section><h3>Share the performance snapshot</h3><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Both tables follow the selected dashboard order. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p>
  <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></div>
  <p id=hint role=status></p></section></div>`
- $('shot').src=jpg(true);changeCaption(true)
+ changeCaption(true);changeFormat(layout)
 }
 function changeCaption(short){
  $('caption').textContent=captionText(short)
@@ -186,7 +188,7 @@ function textShare(){if(!verified(shown)){alert('Verify and publish before shari
 async function sendImage(){
  if(!verified(shown)){alert('Verify and publish before sharing.');return}
  try{
- const bytes=Uint8Array.from(atob($('shot').src.split(',')[1]),v=>v.charCodeAt(0))
+ if(!$('shot').src.startsWith('data:image/jpeg'))return;const bytes=Uint8Array.from(atob($('shot').src.split(',')[1]),v=>v.charCodeAt(0))
  const files=[new File([bytes],'Pendency-'+shown.date+'.jpg',{type:'image/jpeg'})]
  if(!navigator.canShare?.({files}))throw Error()
  await navigator.share({files,text:$('caption').textContent})
@@ -196,56 +198,125 @@ async function copyCaption(){
  try{await navigator.clipboard.writeText($('caption').textContent);$('hint').textContent='Caption copied.'}
  catch{const s=getSelection();s.selectAllChildren($('caption'));$('hint').textContent='Choose Copy on the highlighted caption.'}
 }
-function jpg(preview=false){
- const d=shown,g=comparison(d),prev=previousReview(d),n=d.rows.length,o=count(d,d.rows),u=upcoming(d,d.rows),max=Math.max(1,...g.map(r=>r.n))
- const c=document.createElement('canvas'),W=1440,H=1060+g.length*169
- c.width=W;c.height=H
- const x=c.getContext('2d'),navy='#102f4d',blue='#184c82',red='#b3263f',amber='#9d5400',green='#04735f',grey='#506479',white='#ffffff'
- const rect=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)}
- const t=(v,a,b,size,col=navy,w=1300,align='left',weight=700)=>{x.fillStyle=col;x.textAlign=align;x.font=weight+' '+size+'px Arial';x.fillText(String(v),a,b,w)}
- const mid=(v,a,b,size,col,w)=>t(v,a,b,size,col,w,'center')
- rect(0,0,W,H,white);rect(0,0,W,202,navy);rect(0,197,W,5,'#f2b447')
- t(d.cfg.name,46,58,36,'#b9d6ef',1010);t(statusOf(d),1392,57,30,'#ffd47c',330,'right')
- t('RTI & PG pendency',44,148,74,white,930);t(d.date.split('-').reverse().join('.'),1392,145,44,white,392,'right')
- ;[['PENDING',n,navy,'#e9f0f9'],['OVERDUE',o,red,'#ffebee'],['DUE SOON',u,amber,'#fff1d9'],['DUE LATER',n-o-u,green,'#def5ee']].forEach(([l,v,col,bg],i)=>{const a=40+342*i;rect(a,225,332,148,bg);mid(l,a+166,270,31,col,310);mid(v,a+166,351,75,col,300)})
- t('Deadline position',43,445,48);t('Due soon = today through the next 3 days',1396,444,30,grey,810,'right',500)
- rect(40,473,1360,67,navy)
- const cols=prev?[540,717,902,1088,1285]:[605,820,1040,1272]
- t('Office',63,518,32,white)
- ;['Pending','Overdue','Due soon','Overdue %',...(prev?['Change']:[])].forEach((l,k)=>mid(l,cols[k],518,31,white,173))
- g.forEach((r,i)=>{
- const y=540+i*102
- rect(40,y,1360,102,i%2?'#eff4f9':'#fafbfd')
- t(r.name,62,y+49,38,navy,376)
- rect(62,y+68,370,14,'#dfe7ef')
- let a=62
- ;[r.o,r.u,r.safe].forEach((v,k)=>{const w=370*v/max;rect(a,y+68,w,14,['#c73548','#e79b20','#129179'][k]);a+=w})
- ;[r.n,r.o,r.u,rateText(r.rate),...(prev?[changeText(r.delta)]:[])].forEach((v,k)=>mid(v,cols[k],y+66,43,[navy,r.o?red:grey,r.u?amber:grey,r.o?red:grey,r.delta<0?green:r.delta>0?red:grey][k],165))
+let layout=window.matchMedia?.('(max-width:760px)').matches?'Mobile':'Executive',detail=false
+function awards(d,rows){
+ if(!verified(d))return [['Awaiting verification','Confirm all office returns']]
+ const top=Math.max(0,...rows.map(r=>-r.delta))
+ const streak=rows.filter(r=>!r.o&&previousReview(d)&&r.delta===0)
+ const lines=[]
+ const add=(title,list)=>{if(list.length)lines.push([title,list.map(r=>r.name).join(' · ')])}
+ add('Zero pendency',rows.filter(r=>!r.n))
+ add('All pending within limit',rows.filter(r=>r.n&&!r.o))
+ if(top)add('Most improved · '+top+' fewer overdue',rows.filter(r=>r.delta===-top))
+ add('Zero overdue at both reviews',streak)
+ return lines.length?lines:[['Next milestone','Zero overdue in every office']]
+}
+function graphic(d,m=false){
+ const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),prev=previousReview(d),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
+ const W=m?950:1560,B=118+L*(m?60:43),M=144+(L+1)*(m?58:43),T=m?394:246,F=T+B+16,H=m?F+M+16+296+16+300+65:Math.max(F+M+65,1040)
+ const navy='#102f52',white='#ffffff',blue='#0a56a3',red='#bd2542',green='#00785d',amber='#a55100',muted='#486079',gold='#ffda74'
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-label="RTI and PG pendency by office"><defs>'
+ ;[['ocean','#082753','#0765ad'],['sky','#075298','#1288be'],['sea','#005a78','#009675'],['violet','#522293','#9538ac']].forEach(([id,a,b])=>s+='<linearGradient id="'+id+'"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>')
+ s+='</defs>'
+ const box=(x,y,w,h,c,r=0,edge='none')=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'" stroke="'+edge+'"/>'
+ const text=(x,y,v,z=22,c=navy,anchor='start',weight=700,w=1500)=>{let size=Math.min(z,w/Math.max(1,String(v).length*.565));s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+c+'">'+esc(v)+'</text>'}
+ const mid=(x,y,v,z,c,w)=>text(x,y,v,z,c,'middle',700,w)
+ const panel=(x,y,w,h,title,fill)=>{box(x,y,w,h,white,16,'#cddae7');box(x,y,w,52,fill,15);box(x,y+30,w,22,fill);text(x+20,y+35,title,m?28:25,white)}
+ const tap=(x,y,w,h,i,k)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent" data-office="'+i+'" data-kind="'+k+'" style="cursor:pointer"/>'}
+ box(0,0,W,H,'#eef4fa');box(0,0,W,105,'url(#ocean)')
+ s+='<path d="M0 0h110L0 94Z" fill="#0b80cc"/><path d="M0 0h58L0 50Z" fill="#51b9ff"/>'
+ text(92,42,d.cfg.name,m?26:29,white,'start',700,W-405);text(92,86,'RTI & PG pendency review',m?38:43,gold)
+ text(W-30,39,statusOf(d),24,gold,'end');text(W-30,81,d.date.split('-').reverse().join('.'),30,white,'end')
+ const cols=m?3:6,cw=(W-40-(cols-1)*12)/cols
+ ;[...labels,'Total pending'].forEach((l,k)=>{
+ const a=k===5?d.rows:d.rows.filter(r=>r[2]===l),x=20+k%cols*(cw+12),y=120+Math.floor(k/cols)*133,c=k===5?green:colors[k]
+ box(x,y,cw,m?122:110,[ '#deedff','#eee7ff','#d9f5f1','#fff0d5','#f8e6ff','#dcf4df'][k],13)
+ box(x+3,y+12,6,m?98:86,c,3)
+ text(x+20,y+35,l,m?26:22,c,'start',700,cw-30);text(x+19,y+(m?99:90),a.length,m?56:48,c)
+ text(x+cw-14,y+(m?93:86),count(d,a)+' overdue',m?23:19,count(d,a)?red:green,'end',700,cw*.55)
+ tap(x,y,cw,110,-1,k)
  })
- let y=540+102*g.length
- rect(40,y,1360,70,'#dce8f3');t('Region',62,y+48,36)
- ;[n,o,u,rateText(n?o/n:null),...(prev?[changeText(o-count(prev,prev.rows))]:[])].forEach((v,k)=>mid(v,cols[k],y+48,37,navy,165))
- t('Overdue % = overdue ÷ pending',43,y+115,29,grey,640,'left',500)
- if(!prev){['Overdue','Due soon','Due later'].forEach((l,k)=>{rect(785+k*206,y+92,20,20,['#c73548','#e79b20','#129179'][k]);t(l,815+k*206,y+113,28,grey,165)})}if(prev)t('Change in overdue since '+prev.date,1396,y+115,29,grey,730,'right',500)
- y+=185;t('Pending by category',43,y,46);y+=24
- const xp=[410,580,754,925,1115,1314]
- rect(40,y,1360,94,navy);t('Office',62,y+59,32,white)
- ;[['RTI'],['RTI','appeal'],['PG'],['PG','appeal'],['Physical','PG appeal'],['Total']].forEach((ls,k)=>{rect(xp[k]-83,y,166,94,colors[k]);ls.forEach((l,j)=>mid(l,xp[k],y+(ls.length===1?59:39+j*35),30,white,157))})
- y+=94
- ;[...g,{name:'Region',a:d.rows,n}].forEach((r,i)=>{
- const last=i===g.length
- rect(40,y,1360,67,last?'#dce8f3':i%2?'#eff4f9':'#fafbfd')
- t(r.name,62,y+46,35,navy,258)
- xp.forEach((a,k)=>{const v=k===5?r.n:r.a.filter(item=>item[2]===labels[k]).length;mid(v,a,y+46,37,v?colors[k]:grey,150)})
- y+=67
+ const bw=m?910:752
+ panel(20,T,bw,B,'Pending cases by office','url(#sky)')
+ const a0=m?267:211,barW=m?438:349
+ ;[['Overdue',red],['Due in 0–3 days','#e09519'],['Due later',green]].forEach(([v,c],j)=>{let x=40+(m?[0,150,353]:[0,132,324])[j];box(x,T+71,15,15,c,3);text(x+21,T+85,v,m?21:18,navy)})
+ mid(a0+barW+45,T+85,'Total',19,muted);mid(a0+barW+132,T+85,'Overdue %',17,muted)
+ rows.forEach((r,i)=>{
+ let y=T+103+i*(m?60:43),x=a0
+ text(39,y+(m?33:23),r.name,m?27:21,navy,'start',700,a0-52)
+ box(x,y,barW,m?44:31,'#ebf1f6',5)
+ ;[r.o,r.u,r.safe].forEach((v,j)=>{if(!v)return;let w=barW*v/max;box(x,y,w,m?44:31,[red,'#efa922',green][j]);if(w>=28)mid(x+w/2,y+(m?31:23),v,m?25:19,j===1?navy:white,w-2);x+=w})
+ mid(a0+barW+45,y+(m?32:23),r.n,m?28:23,navy);mid(a0+barW+132,y+(m?32:23),rateText(r.rate),m?26:21,r.o?red:green)
+ tap(20,y,bw,40,r.i,5)
  })
- y+=22;rect(0,y,W,H-y,navy)
- const clear=g.filter(r=>!r.n).map(r=>r.name),on=g.filter(r=>r.n&&!r.o).map(r=>r.name)
- t('ZERO OVERDUE MISSION',46,y+48,34,'#ffd47c')
- const note=verified(d)?[clear.length?'Nil pendency — '+clear.join(', '):'',on.length?'All within limit — '+on.join(', '):''].filter(Boolean).join('    •    '):'Awaiting verification of office returns'
- t(note||'Prioritise overdue cases and complete replies due soon.',46,y+99,34,white,1345)
- if(preview)return c.toDataURL('image/jpeg',.96)
- const a=document.createElement('a');a.download='Pendency-'+d.date+'.jpg';a.href=c.toDataURL('image/jpeg',.96);a.click()
+ const ax=m?20:788,ay=m?F+M+16:T,aw=m?446:386,ah=m?296:B
+ panel(ax,ay,aw,ah,'Age in days','url(#sea)')
+ const ageCounts=[0,10,21,31,61,91].map((v,i,a)=>d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length)
+ ageCounts.forEach((v,k)=>{let y=ay+68+k*(ah-74)/6
+ text(ax+18,y+22,['0–9','10–20','21–30','31–60','61–90','91+'][k],m?22:20)
+ box(ax+99,y+3,aw-163,20,'#e8eef4',6)
+ if(v)box(ax+99,y+3,(aw-163)*v/Math.max(1,...ageCounts),20,['#009887','#118bc8','#3555bf','#e09519','#923ba7',red][k],5)
+ text(ax+aw-20,y+22,v,23,navy,'end')})
+ const kx=m?482:1190,kw=m?448:350
+ panel(kx,ay,kw,ah,'Review priorities','#86500a')
+ const critical=rows.filter(r=>r.o>0).sort((a,b)=>b.o-a.o)[0],oldest=d.rows.reduce((a,r)=>Math.max(a,age(d,r)),0)
+ ;[[od+' overdue',critical?'Highest — '+rows.filter(r=>r.o===critical.o).map(r=>r.name).join(', ')+' · '+critical.o+' each'.replace(' each',rows.filter(r=>r.o===critical.o).length===1?'':' each'):'No overdue cases',red],[soon+' due soon',rows.filter(r=>r.u).map(r=>r.name).join(' · ')||'None in the next 3 days',amber],[n?oldest+' days':'No pending cases',n?'Oldest pending case':'All categories empty',blue]].forEach(([a,b,c],j)=>{
+ let y=ay+54+(ah-54)*j/3
+ text(kx+18,y+(m?31:41),a,m?27:29,c);text(kx+18,y+(m?60:72),b,21,navy,'start',600,kw-34)})
+ const mw=m?910:1030
+ panel(20,F,mw,M,'Office-wise pendency by category','url(#sky)')
+ const start=m?217:250,step=(mw+20-start)/6,rh=m?58:43
+ text(37,F+101,'Office',22)
+ ;[['RTI'],['RTI','appeal'],['PG'],['PG','appeal'],['Physical','PG appeal'],['Total']].forEach((ls,j)=>{
+ box(start+j*step,F+53,step-1,68,['#deedff','#eee7ff','#d9f5f1','#fff0d5','#f8e6ff','#e0ecf5'][j])
+ ls.forEach((v,k)=>mid(start+(j+.5)*step,F+(ls.length===1?96:82+k*23),v,20,colors[j],step-6))})
+ ;[...rows,{name:'Region',a:d.rows,n,i:-1}].forEach((r,i)=>{
+ let y=F+122+i*rh,last=i===L
+ box(21,y,mw-2,rh-1,last?navy:i%2?'#edf4fb':white)
+ text(37,y+rh*.68,r.name,m?24:21,last?white:navy,'start',700,start-47)
+ for(let j=0;j<6;j++){let v=j===5?r.n:r.a.filter(r=>r[2]===labels[j]).length
+ mid(start+(j+.5)*step,y+rh*.68,v||'–',m?27:23,last?white:v?colors[j]:muted)
+ if(v)tap(start+j*step,y,step,rh,r.i,j)}
+ })
+ const rx=m?20:1066,ry=m?ay+312:F,rw=m?910:474,hh=m?300:M
+ panel(rx,ry,rw,hh,'Recognition & progress','url(#violet)')
+ const milestones=awards(d,rows)
+ const items=milestones.slice()
+ if(!prev)items.push(['Regional position',n?rateText((n-od)/n)+' within time limit':'No pending cases'])
+ else items.push(['Overdue change since '+prev.date,changeText(od-count(prev,prev.rows))+' cases'])
+ const h=(hh-62)/items.length
+ items.forEach(([l,v],i)=>{const y=ry+57+i*h;box(rx+9,y,rw-18,h-4,i%2?'#f4effb':'#fff5db',8)
+ text(rx+24,y+h*.36,l,Math.min(22,h*.33),'#684482','start',700,rw-40)
+ text(rx+24,y+h*.79,v,Math.min(30,h*.38),green,'start',700,rw-42)})
+ box(0,H-52,W,52,navy)
+ text(26,H-18,'ZERO OVERDUE MISSION',m?20:23,gold)
+ text(W-25,H-18,'Overdue % = overdue ÷ pending   •   – = no cases',m?20:22,white,'end',600,W-345)
+ return s+'</svg>'
+}
+function setView(mode){detail=mode==='Details';if(!detail)layout=mode;dashboard()}
+function dashboard(){
+ const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView(\''+l+'\')",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
+ if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
+ else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Open Details for sorting and previous-review figures.</div>'
+ $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
+ $('paper').innerHTML=graphic(shown,false)
+}
+function makeImage(m){
+ return new Promise((resolve,reject)=>{
+ const img=new Image(),url=URL.createObjectURL(new Blob([graphic(shown,m)],{type:'image/svg+xml;charset=utf-8'}))
+ img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.96))}catch(e){reject(e)}}
+ img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Could not render image'))};img.src=url
+ })
+}
+async function jpg(){
+ try{const a=document.createElement('a');a.href=await makeImage(layout==='Mobile');a.download='Pendency-'+layout+'-'+shown.date+'.jpg';a.click()}catch{alert('Image unavailable. Use Print A4 instead.')}
+}
+let generation=0
+async function changeFormat(mode){
+ layout=mode;const id=++generation
+ $('shot').removeAttribute('src');$('hint').textContent='Preparing image…'
+ $('selectMode').value=layout
+ try{const url=await makeImage(mode==='Mobile');if(id===generation&&$('shot')){$('shot').src=url;$('hint').textContent=''}}catch{if($('hint'))$('hint').textContent='Image unavailable. Use Print A4.'}
 }
 if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else render(window.location?.hash==='#share'?4:0)
 </script></html>
