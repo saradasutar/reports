@@ -1,0 +1,251 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RTI & PG | Office review</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f9;color:#132f50;font:15px system-ui;margin:0}main{max-width:1170px;margin:auto;padding:14px}nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}nav{margin-bottom:12px}button,input,select,textarea{font:inherit;border:1px solid #cddaea;background:white;padding:9px;border-radius:8px;color:inherit;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:650}button:hover,button.on{background:#153d70;color:white}.go{background:#00775f;color:white}header,article,section{border-radius:14px;background:white;padding:16px;margin-bottom:12px}header{background:linear-gradient(115deg,#08264c,#155593);color:white;border-bottom:4px solid #ffb64b;display:flex;justify-content:space-between;align-items:center;gap:10px}h1,h3,p{margin:4px 0 10px}h1{font-size:26px}small{font-size:12px;font-weight:700;letter-spacing:.04em}header small{color:#ffda86}#cards{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}article{border-top:5px solid var(--c);padding:12px;color:var(--c);font-weight:700;font-size:14px}strong{font-size:34px;display:block}.red{color:#bc2735}.green{color:#00775f}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:center}td,th{padding:9px 5px}th, tfoot{background:#10375e;color:white;font-weight:bold}tbody tr:nth-child(even){background:#f1f6fb}td:first-child,th:first-child{text-align:left}td button{padding:2px;background:transparent;border:none;color:inherit}i{display:inline-block;background:#0b9683;height:13px}i.late{background:#d3424d}.bar{display:grid;grid-template-columns:110px 1fr 40px;align-items:center;margin:6px 0}.bar div{background:#eff3f8;height:13px;border-radius:4px;overflow:hidden}textarea{width:100%;font:14px monospace}#notice{font-size:13px;margin:9px 0;color:#445b72}label{display:block;margin:8px 0}dialog{max-width:94%;border:0;border-radius:12px;color:inherit}dialog::backdrop{background:#10274999}#title{overflow-wrap:anywhere}summary{cursor:pointer}#stats{font-size:14px;line-height:1.65}
+@media(max-width:800px){main{padding:6px}#cards{grid-template-columns:repeat(3,1fr);gap:4px}article{padding:6px;font-size:12px;margin-bottom:5px}article small{font-size:10px}section{padding:9px}h1{font-size:19px}.grid{display:block}nav button{flex:auto;padding:8px 5px;font-size:12px}#matrix{font-size:11px}#matrix :is(td,th){padding:8px 2px}#matrix button{font-size:11px}header{padding:11px}}
+@page{size:A4 landscape;margin:7mm}@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0}nav,#notice,dialog,.tools,#panel{display:none!important}#report{display:block!important}section{border:1px solid #ddd;padding:8px}td,th{padding:5px}.scroll{overflow:visible}article{padding:6px}#cards{grid-template-columns:repeat(6,1fr)}.grid{display:grid}#matrix{font-size:13px}}
+#report{font-variant-numeric:tabular-nums}header .tools button{border:0}header .tools button:not(.go){color:#173958}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.totals button{border:0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;padding:9px 15px}.totals button:hover{box-shadow:inset 0 0 0 2px currentColor}.totals button:nth-child(1){background:#dbe9fb}.totals button:nth-child(2){background:#ffe1e6}.totals button:nth-child(3){background:#ffedca}.totals button:nth-child(4){background:#d4f4e9}.split{justify-content:space-between}.key,.note{font-size:13px;color:#445970;margin:7px 0}.key b{margin-right:14px;color:#b3263f}.key b:nth-child(2){color:#9d5400}.key b:nth-child(3){color:#087460}.track{display:flex;background:#dae4ef;height:7px;border-radius:4px;overflow:hidden;max-width:260px;margin:3px 0}.track i{height:100%}.compare td,.compare th,#matrix td,#matrix th{padding:5px 8px}.compare td:first-child{width:31%}td button:hover{color:white}.v6{color:#b3263f}.v7{color:#945000}.v5{font-weight:750}.recognition{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#d5f2e8;color:#075e50;border-radius:8px}.compare td,.compare th,#matrix td,#matrix th{overflow-wrap:anywhere}tfoot td{color:white!important}#report td button{white-space:normal;overflow-wrap:anywhere}#report td:first-child button{text-align:left}
+@media screen and (max-width:700px){.totals{gap:4px}.totals button{display:block;padding:6px 1px;font-size:11px}.totals strong{font-size:25px}.compare td,.compare th,#matrix td,#matrix th{padding:5px 1px;font-size:11px}.compare td:first-child{width:24%}.compare td button{font-size:12px}.key,.note{font-size:11px}.key b{margin-right:6px}.split .row{gap:3px}.split button{font-size:11px;padding:7px 5px}header{flex-wrap:wrap}.recognition{font-size:12px;gap:4px}#matrix th:first-child{width:22%}}
+@media print{header{padding:7px 12px}header h1{font-size:20px;margin:1px}header,section,.totals{margin:4px 0}.compare td,.compare th,#matrix td,#matrix th{padding:2px 7px}.totals button{padding:4px 9px}.totals strong{font-size:23px}.track{height:4px;margin:1px 0}h3{font-size:15px;margin:0}.note,.key{margin:3px 0;font-size:11px}.recognition{font-size:12px;padding:4px}}
+</style>
+<main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main>
+<dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'],colors=['#1964cb','#5141b8','#007669','#ab5308','#8834ad','#102f53']
+const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'],limits:[30,30,21,30,30]}
+const bound=!!window.google?.script?.run, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+const demo={cfg:base,date:'2026-12-26',demo:true,rows:[]}
+;[[[12]],[[24,14,38,7],[26],[45,16,18],[19]],[[22,9,6],[],[12,15],[64]],[],[[21,13,7,5],[72],[14,26],[],[24]],[[18,34,14],[22],[19,8,15],[36],[78]]].forEach((a,i)=>a.forEach((b,k)=>b.forEach(age=>demo.rows.push([base.units[i].split('|')[0],'Demo',labels[k],'SAMPLE-'+(demo.rows.length+1),new Date(Date.parse(demo.date)-age*86400000).toISOString().slice(0,10)]))))
+let historyList=[],draft=structuredClone(demo),shown=draft,tab=0,busy=bound
+const names=c=>c.units.map(x=>x.split('|')[0])
+const age=(d,r)=>(Date.parse(d.date)-Date.parse(r[4]))/86400000
+const late=(d,r)=>age(d,r)>d.cfg.limits[labels.indexOf(r[2])]
+const count=(d,rows)=>rows.filter(r=>late(d,r)).length
+const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</button>'
+function render(n=0){
+ if(busy)return
+ tab=n
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Share'].map((t,i)=>btn(t,'render('+i+')',i===n?'on':'')).join('')
+ $('notice').textContent=bound?'Private spreadsheet • Only published reports are saved.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
+ $('report').hidden=n!==0
+ $('panel').innerHTML=''
+ if(!n)dashboard()
+ if(n===1)setup()
+ if(n===2)editor()
+ if(n===3)$('panel').innerHTML='<section><h3>Published reports</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
+ if(n===4)share()
+}
+function view(i){shown=historyList[i]||draft;render()}
+function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
+function statusOf(d){return d.demo?'DEMO':historyList.includes(d)?(bound?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
+function groups(d){return names(d.cfg).map(name=>[name,d.rows.filter(r=>r[0]===name)])}
+let sortMode='priority'
+function comparison(d){
+ const prev=previousReview(d)
+ return groups(d).map(([name,a],i)=>{
+ const n=a.length,o=count(d,a),u=upcoming(d,a),safe=n-o-u
+ const before=prev?count(prev,prev.rows.filter(r=>r[0]===name)):null
+ return {name,a,i,n,o,u,safe,rate:n?o/n:null,delta:before===null?null:o-before}
+ }).sort((a,b)=>sortMode==='office'?a.i-b.i:sortMode==='volume'?b.n-a.n||b.o-a.o:sortMode==='rate'?(b.rate??-1)-(a.rate??-1)||b.o-a.o:b.o-a.o||b.u-a.u||b.n-a.n)
+}
+const rateText=r=>r===null?'—':(100*r).toFixed(1).replace(/\.0$/,'')+'%'
+const changeText=x=>x===null?'—':x<0?'↓ '+(-x):x>0?'↑ '+x:'0'
+function dashboard(){
+ const d=shown,rows=comparison(d),prev=previousReview(d),n=d.rows.length,o=count(d,d.rows),u=upcoming(d,d.rows),max=Math.max(1,...rows.map(r=>r.n))
+ const parts=r=>[r.o,r.u,r.safe].map((v,i)=>'<i style="background:'+['#c73548','#e79b20','#129179'][i]+';width:'+v/max*100+'%"></i>').join('')
+ const link=(v,i,k)=>v?btn(v,'inspectRows('+i+','+k+')'):'0'
+ const cell=(v,i,k)=>'<td class="v'+k+'">'+link(v,i,k)+'</td>'
+ const matrix=(name,a,i)=>'<tr><td>'+esc(name)+'</td>'+labels.map((l,k)=>cell(a.filter(r=>r[2]===l).length,i,k)).join('')+cell(a.length,i,5)+'</tr>'
+ const changes=rows.filter(r=>r.delta<0).map(r=>r.name+' ('+(-r.delta)+' fewer)')
+ const recognition=verified(d)?['Zero pending — '+(rows.filter(r=>!r.n).map(r=>r.name).join(', ')||'None'),'All pending within limit — '+(rows.filter(r=>r.n&&!r.o).map(r=>r.name).join(', ')||'None'),...(changes.length?['Overdue reduced — '+changes.join(', ')]:[])]:['Awaiting verification of all office returns']
+ $('report').innerHTML=`<header><div><small>${esc(d.cfg.name)}</small><h1>RTI & PG office comparison</h1>${d.date.split('-').reverse().join('.')} · ${rows.length} offices · ${statusOf(d)}</div><div class="row tools">${btn('WhatsApp preview','render(4)','go')+btn('Print / PDF','print()')}</div></header>
+ <div class="totals">${[['Total pending',n,'#123b65'],['Overdue',o,'#b52339'],['Due in 0–3 days',u,'#965000'],['Due later',n-o-u,'#087460']].map(([l,v,c],j)=>'<button style="color:'+c+'" onclick="inspectRows(-1,'+[5,6,7,8][j]+')"><span>'+l+'</span><strong>'+v+'</strong></button>').join('')}</div>
+ <section><div class="row split"><h3>Deadline position</h3><div class="row tools">${[['priority','Overdue'],['rate','Overdue %'],['volume','Pending'],['office','Office order']].map(([id,t])=>btn(t,"sortMode='"+id+"';dashboard()",id===sortMode?'on':'')).join('')}</div></div>
+ <div class="key"><b>■ Overdue</b> <b>■ Due in 0–3 days</b> <b>■ Due later</b></div>
+ <table class="compare"><thead><tr><th>Office</th><th>Pending</th><th>Overdue</th><th>Due soon</th><th>Overdue %</th>${prev?'<th>Change</th>':''}</tr></thead><tbody>${rows.map(r=>'<tr><td>'+btn(r.name,'inspectRows('+r.i+',5)')+'<div class="track">'+parts(r)+'</div></td>'+cell(r.n,r.i,5)+cell(r.o,r.i,6)+cell(r.u,r.i,7)+'<td>'+rateText(r.rate)+'</td>'+(prev?'<td class="'+(r.delta<0?'green':r.delta>0?'red':'')+'">'+changeText(r.delta)+'</td>':'')+'</tr>').join('')}</tbody>
+ <tfoot><tr><td>Region</td><td>${n}</td><td>${o}</td><td>${u}</td><td>${rateText(n?o/n:null)}</td>${prev?'<td>'+changeText(o-count(prev,prev.rows))+'</td>':''}</tr></tfoot></table>
+ <div class="note">Overdue % = overdue ÷ pending. ${prev?'Change in overdue cases since '+prev.date+'.':'No comparable earlier report.'}</div></section>
+ <section><h3>Pending by category</h3><table id="matrix"><thead><tr>${['Office','RTI','RTI appeal','PG','PG appeal','Physical PG appeal','Total'].map((t,i)=>'<th style="background:'+(colors[i-1]||'#143859')+'">'+t+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>matrix(r.name,r.a,r.i)).join('')}</tbody><tfoot>${matrix('Region',d.rows,-1)}</tfoot></table></section>
+ <div class="recognition">${recognition.map(t=>'<b>'+esc(t)+'</b>').join('')}</div>
+ <p class="note">Review limits in days · ${labels.map((l,k)=>l+' '+d.cfg.limits[k]).join(' / ')}</p>
+ <details class="tools"><summary>Age of pending cases</summary>${[0,10,21,31,61,91].map((v,i,a)=>'<p>'+(i===5?'91+':v+'–'+(a[i+1]-1))+' days · '+d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length+'</p>').join('')}</details>`
+}
+function inspectRows(i,k){
+ const d=shown,a=(i<0?d.rows:groups(d)[i][1]).filter(r=>k===5||k===6&&late(d,r)||k===7&&dueSoon(d,r)||k===8&&!late(d,r)&&!dueSoon(d,r)||r[2]===labels[k]).sort((a,b)=>age(d,b)-age(d,a))
+ $('details').innerHTML='<h3>'+a.length+' pending · oldest first</h3><input placeholder="Search division or reference" oninput="filterCases(this.value)"><div id="results">'+a.map(r=>'<p class="'+(late(d,r)?'red':'')+'">'+esc(r.join(' · '))+' · '+age(d,r)+' days</p>').join('')+'</div>'
+ $('dlg').showModal()
+}
+function filterCases(v){for(let p of $('results').children)p.hidden=!p.textContent.toLowerCase().includes(v.toLowerCase())}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+function setup(){
+ const c=draft.cfg
+ $('panel').innerHTML=`<section><h3>Set up an office portal</h3><p>Use a separate private spreadsheet for each region. Copy only these settings to start another portal.</p>
+ <label>Portal name <input id="org" size="45" value="${esc(c.name)}"></label>
+ <label>One main office per line. Separate divisions with |</label><textarea rows="7" id="units">${esc(c.units.join('\n'))}</textarea>
+ <div class="row">${labels.map((l,i)=>'<label>'+l+' <input type="number" min="1" style="width:76px" id="l'+i+'" value="'+c.limits[i]+'"></label>').join('')}</div>
+ <p>Review limits in days are examples. Confirm the applicable limits before use.</p>
+ <div class="row"><button class="go" onclick="startNew()">Start blank register</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
+ <section><h3>Private installation</h3><p>1. Create a blank Google Sheet. Restrict access to trusted editors.</p><p>2. In Extensions → Apps Script, replace the empty Code.gs and create an HTML file named index. Paste the corresponding files below. Save and reload the sheet. Keep this blank sheet as your master template. Make a copy before adding data.</p><p>3. Choose Pendency → Open dashboard. Authorise access and use Start blank register. Publish a verified report to retain the configuration.</p><p>For another office, make a copy of the original blank template with its attached script. Import the exported setup, change the name and divisions, then start blank. Never copy a populated spreadsheet.</p>
+ Use Code.gs and index.html from the integration package.</section>`
+}
+function config(){
+ const c={name:$('org').value.trim(),units:$('units').value.trim().split('\n').map(x=>x.split('|').map(v=>v.trim()).join('|')),limits:labels.map((_,i)=>Number($('l'+i).value))}
+ const valid=a=>a.every(v=>v&&!/[\t\r\n]/.test(v))&&new Set(a.map(v=>v.toLowerCase())).size===a.length
+ if(!c.name||!valid(names(c))||c.units.some(x=>!x.includes('|')||!valid(x.split('|').slice(1)))||c.limits.some(v=>!Number.isInteger(v)||v<1)){alert('Enter unique offices, at least one unique division per office and positive whole-day limits.');return}
+ return c
+}
+function exportConfig(){let c=config();if(c)download('Office-setup.json',JSON.stringify(c,null,2))}
+async function loadConfig(el){try{const c=JSON.parse(await el.files[0].text());$('org').value=c.name;$('units').value=c.units.join('\n');labels.forEach((_,i)=>$('l'+i).value=c.limits[i]);config()}catch{alert('Invalid setup file')}}
+function startNew(){
+ const cfg=config();if(!cfg)return
+ if(historyList.length&&bound&&cfg.name!==historyList[0].cfg.name)return alert('Install another region in a new sheet.')
+ if(!draft.demo&&!confirm('Clear this draft? Saved snapshots remain available.'))return
+ shown=draft={cfg,date:today(),rows:[]};render(2)
+}
+function editor(){
+ if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank register','render(1)')+'</section>';return}
+ $('panel').innerHTML=`<section><h3>${esc(draft.cfg.name)} · Draft</h3><label>Report date <input type=date id=day value="${draft.date}"></label>
+ <div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
+ <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
+ <textarea id=raw rows=10 wrap=off>${esc(draft.rows.map(r=>r.join('\t')).join('\n'))}</textarea>
+ <div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
+ divisions();$('raw').oninput=$('day').oninput=review; review()
+}
+function divisions(){$('division').innerHTML=draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
+function addRow(){
+ if(!$('ref').value.trim()||!$('received').value)return alert('Enter reference and receipt date.')
+ $('raw').value=[$('raw').value.trim(),['office','division','kind','ref','received'].map(id=>$(id).value.trim()).join('\t')].filter(Boolean).join('\n');$('ref').value='';review()
+}
+function parse(){
+ const date=$('day').value,rows=$('raw').value.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set()
+ if(!date||date>today())throw Error('Check report date.')
+ rows.forEach((r,i)=>{
+ const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
+ if(r.length!==5||!unit?.split('|').slice(1).includes(s)||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
+ if(ids.has(id.toUpperCase()))throw Error('Duplicate reference in row '+(i+1))
+ ids.add(id.toUpperCase())
+ })
+ return {cfg:draft.cfg,date,rows}
+}
+function review(){
+ try{const d=parse(),prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[3].toUpperCase()===r[3].toUpperCase()))
+ $('review').innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Verify before removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
+ }catch(e){$('review').textContent=e.message}
+}
+function preview(){try{draft=shown=parse();render()}catch(e){alert(e.message)}}
+function publish(){
+ try{
+ const d=parse()
+ if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories first.')
+ if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return, including nil returns.')
+ d.verifiedOffices=names(d.cfg)
+ d.verifiedCategories=labels.slice()
+ if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
+ const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+ if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
+ }catch(e){alert(e.message)}
+}
+// All sharing output is aggregate only; use the selected snapshot and its configured limits.
+function dueSoon(d,r){const remaining=d.cfg.limits[labels.indexOf(r[2])]-age(d,r);return remaining>=0&&remaining<=3}
+function upcoming(d,a){return a.filter(r=>dueSoon(d,r)).length}
+function previousReview(d){
+ if(d.demo)return null
+ return historyList.slice().reverse().filter(x=>!x.demo&&verified(x)&&x.date<d.date&&x.cfg.name===d.cfg.name&&JSON.stringify(x.cfg.units)===JSON.stringify(d.cfg.units)&&JSON.stringify(x.cfg.limits)===JSON.stringify(d.cfg.limits)).sort((a,b)=>b.date.localeCompare(a.date)).at(0)||null
+}
+function verified(d){return d.demo||historyList.includes(d)&&Array.isArray(d.verifiedOffices)&&names(d.cfg).every(n=>d.verifiedOffices.includes(n))&&labels.every(l=>d.verifiedCategories?.includes(l))}
+function captionText(short){
+ const d=shown,od=count(d,d.rows),soon=upcoming(d,d.rows),g=groups(d),prev=previousReview(d)
+ const clear=g.filter(([n,a])=>!a.length).map(([n])=>n),on=g.filter(([n,a])=>a.length&&!count(d,a)).map(([n])=>n)
+ const delta=prev?od-count(prev,prev.rows):null
+ const trend=delta===null?'':delta<0?'📉 Overdue reduced by '+(-delta)+' since '+prev.date:delta>0?'↗ Overdue increased by '+delta+' since '+prev.date:'Overdue unchanged since '+prev.date
+ return ['*'+d.cfg.name+'*','*ZERO OVERDUE MISSION • RTI & PG*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
+ '━━━━━━━━━━━━━━━━━━','📋 *'+d.rows.length+' pending*  |  🔴 *'+od+' overdue*','🟢 '+(d.rows.length-od)+' within limit  |  🟠 '+soon+' due within 3 days','━━━━━━━━━━━━━━━━━━','',
+ ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
+ ...(trend?['',trend]:[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
+ ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
+ '', '🎯 *Our common goal: Zero overdue.*','Please prioritise overdue and near-due cases, ensuring timely and complete replies.', ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
+ ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
+}
+function share(){
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b>Office group</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ <section><h3>Share the performance snapshot</h3><p>Both tables follow the selected dashboard order. Tap the image to return to the dashboard.</p>
+ <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
+ <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p>
+ <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></div>
+ <p id=hint role=status></p></section></div>`
+ $('shot').src=jpg(true);changeCaption(true)
+}
+function changeCaption(short){
+ $('caption').textContent=captionText(short)
+ $('brief').className=short?'on':'';$('full').className=short?'':'on'
+}
+function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent($('caption').textContent),'_blank','noopener,noreferrer')}
+async function sendImage(){
+ if(!verified(shown)){alert('Verify and publish before sharing.');return}
+ try{
+ const bytes=Uint8Array.from(atob($('shot').src.split(',')[1]),v=>v.charCodeAt(0))
+ const files=[new File([bytes],'Pendency-'+shown.date+'.jpg',{type:'image/jpeg'})]
+ if(!navigator.canShare?.({files}))throw Error()
+ await navigator.share({files,text:$('caption').textContent})
+ }catch(e){$('hint').textContent=e.name==='AbortError'?'Sharing cancelled.':'Image sharing is unavailable here. Download JPG, copy the caption and attach both in WhatsApp.'}
+}
+async function copyCaption(){
+ try{await navigator.clipboard.writeText($('caption').textContent);$('hint').textContent='Caption copied.'}
+ catch{const s=getSelection();s.selectAllChildren($('caption'));$('hint').textContent='Choose Copy on the highlighted caption.'}
+}
+function jpg(preview=false){
+ const d=shown,g=comparison(d),prev=previousReview(d),n=d.rows.length,o=count(d,d.rows),u=upcoming(d,d.rows),max=Math.max(1,...g.map(r=>r.n))
+ const c=document.createElement('canvas'),W=1440,H=1060+g.length*169
+ c.width=W;c.height=H
+ const x=c.getContext('2d'),navy='#102f4d',blue='#184c82',red='#b3263f',amber='#9d5400',green='#04735f',grey='#506479',white='#ffffff'
+ const rect=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)}
+ const t=(v,a,b,size,col=navy,w=1300,align='left',weight=700)=>{x.fillStyle=col;x.textAlign=align;x.font=weight+' '+size+'px Arial';x.fillText(String(v),a,b,w)}
+ const mid=(v,a,b,size,col,w)=>t(v,a,b,size,col,w,'center')
+ rect(0,0,W,H,white);rect(0,0,W,202,navy);rect(0,197,W,5,'#f2b447')
+ t(d.cfg.name,46,58,36,'#b9d6ef',1010);t(statusOf(d),1392,57,30,'#ffd47c',330,'right')
+ t('RTI & PG pendency',44,148,74,white,930);t(d.date.split('-').reverse().join('.'),1392,145,44,white,392,'right')
+ ;[['PENDING',n,navy,'#e9f0f9'],['OVERDUE',o,red,'#ffebee'],['DUE SOON',u,amber,'#fff1d9'],['DUE LATER',n-o-u,green,'#def5ee']].forEach(([l,v,col,bg],i)=>{const a=40+342*i;rect(a,225,332,148,bg);mid(l,a+166,270,31,col,310);mid(v,a+166,351,75,col,300)})
+ t('Deadline position',43,445,48);t('Due soon = today through the next 3 days',1396,444,30,grey,810,'right',500)
+ rect(40,473,1360,67,navy)
+ const cols=prev?[540,717,902,1088,1285]:[605,820,1040,1272]
+ t('Office',63,518,32,white)
+ ;['Pending','Overdue','Due soon','Overdue %',...(prev?['Change']:[])].forEach((l,k)=>mid(l,cols[k],518,31,white,173))
+ g.forEach((r,i)=>{
+ const y=540+i*102
+ rect(40,y,1360,102,i%2?'#eff4f9':'#fafbfd')
+ t(r.name,62,y+49,38,navy,376)
+ rect(62,y+68,370,14,'#dfe7ef')
+ let a=62
+ ;[r.o,r.u,r.safe].forEach((v,k)=>{const w=370*v/max;rect(a,y+68,w,14,['#c73548','#e79b20','#129179'][k]);a+=w})
+ ;[r.n,r.o,r.u,rateText(r.rate),...(prev?[changeText(r.delta)]:[])].forEach((v,k)=>mid(v,cols[k],y+66,43,[navy,r.o?red:grey,r.u?amber:grey,r.o?red:grey,r.delta<0?green:r.delta>0?red:grey][k],165))
+ })
+ let y=540+102*g.length
+ rect(40,y,1360,70,'#dce8f3');t('Region',62,y+48,36)
+ ;[n,o,u,rateText(n?o/n:null),...(prev?[changeText(o-count(prev,prev.rows))]:[])].forEach((v,k)=>mid(v,cols[k],y+48,37,navy,165))
+ t('Overdue % = overdue ÷ pending',43,y+115,29,grey,640,'left',500)
+ if(!prev){['Overdue','Due soon','Due later'].forEach((l,k)=>{rect(785+k*206,y+92,20,20,['#c73548','#e79b20','#129179'][k]);t(l,815+k*206,y+113,28,grey,165)})}if(prev)t('Change in overdue since '+prev.date,1396,y+115,29,grey,730,'right',500)
+ y+=185;t('Pending by category',43,y,46);y+=24
+ const xp=[410,580,754,925,1115,1314]
+ rect(40,y,1360,94,navy);t('Office',62,y+59,32,white)
+ ;[['RTI'],['RTI','appeal'],['PG'],['PG','appeal'],['Physical','PG appeal'],['Total']].forEach((ls,k)=>{rect(xp[k]-83,y,166,94,colors[k]);ls.forEach((l,j)=>mid(l,xp[k],y+(ls.length===1?59:39+j*35),30,white,157))})
+ y+=94
+ ;[...g,{name:'Region',a:d.rows,n}].forEach((r,i)=>{
+ const last=i===g.length
+ rect(40,y,1360,67,last?'#dce8f3':i%2?'#eff4f9':'#fafbfd')
+ t(r.name,62,y+46,35,navy,258)
+ xp.forEach((a,k)=>{const v=k===5?r.n:r.a.filter(item=>item[2]===labels[k]).length;mid(v,a,y+46,37,v?colors[k]:grey,150)})
+ y+=67
+ })
+ y+=22;rect(0,y,W,H-y,navy)
+ const clear=g.filter(r=>!r.n).map(r=>r.name),on=g.filter(r=>r.n&&!r.o).map(r=>r.name)
+ t('ZERO OVERDUE MISSION',46,y+48,34,'#ffd47c')
+ const note=verified(d)?[clear.length?'Nil pendency — '+clear.join(', '):'',on.length?'All within limit — '+on.join(', '):''].filter(Boolean).join('    •    '):'Awaiting verification of office returns'
+ t(note||'Prioritise overdue cases and complete replies due soon.',46,y+99,34,white,1345)
+ if(preview)return c.toDataURL('image/jpeg',.96)
+ const a=document.createElement('a');a.download='Pendency-'+d.date+'.jpg';a.href=c.toDataURL('image/jpeg',.96);a.click()
+}
+if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else render(window.location?.hash==='#share'?4:0)
+</script></html>
