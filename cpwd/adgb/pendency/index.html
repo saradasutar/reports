@@ -165,7 +165,7 @@ function captionText(short){
  return ['*'+d.cfg.name+'*','*ZERO OVERDUE MISSION • RTI & PG*','📅 '+d.date.split('-').reverse().join('.')+'  |  '+statusOf(d),'',
  '━━━━━━━━━━━━━━━━━━','📋 *'+d.rows.length+' pending*  |  🔴 *'+od+' overdue*','🟢 '+(d.rows.length-od)+' within limit  |  🟠 '+soon+' due within 3 days','━━━━━━━━━━━━━━━━━━','',
  ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
- ...(verified(d)&&!short?priorityLines(d):[]),...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
+ ...(verified(d)&&d.rows.length?['','*PRIORITY ATTENTION*',...priorityLines(d)]:[]),...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
  ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
  '', '🎯 *Our common goal: Zero overdue.*','Please prioritise overdue and near-due cases, ensuring timely and complete replies.', ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
@@ -173,32 +173,33 @@ function captionText(short){
 function share(){
  $('paper').innerHTML=graphic(shown,false)
  $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b>Office group</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Share the performance snapshot</h3><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Both tables follow the selected dashboard order. Tap the image to return to the dashboard.</p>
+ <section><h3>Share the performance snapshot</h3><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p>
  <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></div>
  <p id=hint role=status></p></section></div>`
  changeCaption(true);changeFormat(layout)
 }
+let shareCaption=''
 function changeCaption(short){
- $('caption').textContent=captionText(short)
+ shareCaption=captionText(short);$('caption').textContent=shareCaption; $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
-function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent($('caption').textContent),'_blank','noopener,noreferrer')}
+function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(){
  if(!verified(shown)){alert('Verify and publish before sharing.');return}
  try{
  if(!$('shot').src.startsWith('data:image/jpeg'))return;const bytes=Uint8Array.from(atob($('shot').src.split(',')[1]),v=>v.charCodeAt(0))
  const files=[new File([bytes],'Pendency-'+shown.date+'.jpg',{type:'image/jpeg'})]
  if(!navigator.canShare?.({files}))throw Error()
- await navigator.share({files,text:$('caption').textContent})
+ await navigator.share({files,text:shareCaption})
  }catch(e){$('hint').textContent=e.name==='AbortError'?'Sharing cancelled.':'Image sharing is unavailable here. Download JPG, copy the caption and attach both in WhatsApp.'}
 }
 async function copyCaption(){
- try{await navigator.clipboard.writeText($('caption').textContent);$('hint').textContent='Caption copied.'}
- catch{const s=getSelection();s.selectAllChildren($('caption'));$('hint').textContent='Choose Copy on the highlighted caption.'}
+ try{await navigator.clipboard.writeText(shareCaption);$('hint').textContent='Caption copied.'}
+ catch{const area=document.createElement('textarea');area.value=shareCaption;area.setAttribute('readonly','');document.body.appendChild(area);area.select();if(document.execCommand('copy')){$('hint').textContent='Caption copied.';area.remove()}else{$('hint').textContent='Copy the caption from the selected text box.'}}
 }
-let layout='Executive',detail=false
+let layout=window.matchMedia?.('(max-width:760px)')?.matches?'Mobile':'Executive',detail=false
 function awards(d,rows){
  if(!verified(d))return [['Awaiting verification','Confirm all office returns']]
  const top=Math.max(0,...rows.map(r=>-r.delta))
@@ -212,6 +213,7 @@ function awards(d,rows){
  if(older)add('Zero overdue at 3 consecutive reviews',streak.filter(r=>!count(older,older.rows.filter(x=>x[0]===r.name))))
  return lines.length?lines:[['Next milestone','Zero overdue in every office']]
 }
+const symbols=["<g fill=\"#bd7b0b\"><path id=\"leaf\" d=\"M27 85Q5 70 9 38Q6 64 29 82M11 51Q0 43 6 34Q13 42 11 51M12 61Q0 56 2 47Q11 51 12 61M16 70Q4 69 3 60Q13 61 16 70M23 79Q10 81 8 73Q18 72 23 79M32 85Q20 91 15 83Q24 79 32 85M12 57Q10 47 18 44Q19 52 12 57M16 68Q12 57 20 54Q22 61 16 68M23 77Q17 69 23 64Q28 70 23 77\"/></g><use xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"#leaf\" transform=\"translate(100) scale(-1 1)\" fill=\"#bd7b0b\"/>\n<path d=\"M31 24H15Q16 49 37 48M69 24H85Q84 49 63 48\" fill=\"none\" stroke=\"#d18a0a\" stroke-width=\"6\"/>\n<path d=\"M46 53H54V66L63 73H37L46 66Z\" fill=\"#db9008\"/><path d=\"M26 17H74Q73 57 50 60Q27 57 26 17Z\" fill=\"url(#golden)\" stroke=\"#c17b08\" stroke-width=\"2\"/><rect x=\"23\" y=\"12\" width=\"54\" height=\"7\" rx=\"3\" fill=\"#f6ad10\"/><path d=\"M50 23L54 31L63 32L56 39L58 48L50 43L42 48L44 39L37 32L46 31Z\" fill=\"#985006\"/><rect x=\"32\" y=\"72\" width=\"36\" height=\"15\" rx=\"3\" fill=\"#17394b\"/><rect x=\"39\" y=\"76\" width=\"22\" height=\"7\" fill=\"#ffcc54\"/>", "<g transform=\"translate(0 7)\" stroke=\"#134c9c\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M9 26V12H39L47 20H87V72H9Z\" fill=\"#78bdff\"/><path d=\"M18 60V25H81V60Z\" fill=\"#fff\"/><path d=\"M27 33H70M27 41H58\" stroke=\"#76a7da\"/><path d=\"M9 79L17 46H95L87 79Z\" fill=\"#236bd0\"/></g><path d=\"M33 64H70\" stroke=\"#e5f6ff\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "<g stroke=\"#c02540\" stroke-width=\"5\" stroke-linecap=\"round\"><path d=\"M50 6V15M18 16L25 24M7 40L15 42M82 16L75 24M93 40L85 42\"/><path d=\"M20 74L24 47A26 26 0 0 1 76 47L80 74Z\" fill=\"#ef3749\"/></g><path d=\"M31 53Q31 36 43 33\" stroke=\"#ff9397\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M50 37V53M50 63V64\" stroke=\"white\" stroke-width=\"7\" stroke-linecap=\"round\"/><rect x=\"11\" y=\"73\" width=\"78\" height=\"14\" rx=\"5\" fill=\"#4a263a\"/>", "<path d=\"M24 17Q24 38 45 50Q24 62 24 83H76Q76 62 55 50Q76 38 76 17Z\" fill=\"#fffaf0\" stroke=\"#9a500b\" stroke-width=\"4\"/><path d=\"M32 32H68L52 49V68L69 79H31L48 68V49Z\" fill=\"#ec9306\"/><g fill=\"#a05510\"><rect x=\"16\" y=\"8\" width=\"68\" height=\"11\" rx=\"5\"/><rect x=\"16\" y=\"81\" width=\"68\" height=\"11\" rx=\"5\"/></g>"]
 function onePage(d,m=false){
  const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),prev=previousReview(d),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
  const W=1560,T=370,B=112+37*L,F=T+B+12,M=89+39*(L+1),H=F+M+55
@@ -224,7 +226,7 @@ function onePage(d,m=false){
  const mid=(x,y,v,z,c,w)=>text(x,y,v,z,c,'middle',700,w)
  const panel=(x,y,w,h,title,fill)=>{box(x,y,w,h,white,16,'#cddae7');box(x,y,w,52,fill,15);box(x,y+30,w,22,fill);text(x+20,y+35,title,m?28:25,white)}
  const tap=(x,y,w,h,i,k)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" pointer-events="all" data-office="'+i+'" data-kind="'+k+'" style="cursor:pointer"/>'}
- const symbols=["<g fill=\"#bd7b0b\"><path id=\"leaf\" d=\"M27 85Q5 70 9 38Q6 64 29 82M11 51Q0 43 6 34Q13 42 11 51M12 61Q0 56 2 47Q11 51 12 61M16 70Q4 69 3 60Q13 61 16 70M23 79Q10 81 8 73Q18 72 23 79M32 85Q20 91 15 83Q24 79 32 85M12 57Q10 47 18 44Q19 52 12 57M16 68Q12 57 20 54Q22 61 16 68M23 77Q17 69 23 64Q28 70 23 77\"/></g><use xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"#leaf\" transform=\"translate(100) scale(-1 1)\" fill=\"#bd7b0b\"/>\n<path d=\"M31 24H15Q16 49 37 48M69 24H85Q84 49 63 48\" fill=\"none\" stroke=\"#d18a0a\" stroke-width=\"6\"/>\n<path d=\"M46 53H54V66L63 73H37L46 66Z\" fill=\"#db9008\"/><path d=\"M26 17H74Q73 57 50 60Q27 57 26 17Z\" fill=\"url(#golden)\" stroke=\"#c17b08\" stroke-width=\"2\"/><rect x=\"23\" y=\"12\" width=\"54\" height=\"7\" rx=\"3\" fill=\"#f6ad10\"/><path d=\"M50 23L54 31L63 32L56 39L58 48L50 43L42 48L44 39L37 32L46 31Z\" fill=\"#985006\"/><rect x=\"32\" y=\"72\" width=\"36\" height=\"15\" rx=\"3\" fill=\"#17394b\"/><rect x=\"39\" y=\"76\" width=\"22\" height=\"7\" fill=\"#ffcc54\"/>", "<g transform=\"translate(0 7)\" stroke=\"#134c9c\" stroke-width=\"3\" stroke-linejoin=\"round\"><path d=\"M9 26V12H39L47 20H87V72H9Z\" fill=\"#78bdff\"/><path d=\"M18 60V25H81V60Z\" fill=\"#fff\"/><path d=\"M27 33H70M27 41H58\" stroke=\"#76a7da\"/><path d=\"M9 79L17 46H95L87 79Z\" fill=\"#236bd0\"/></g><path d=\"M33 64H70\" stroke=\"#e5f6ff\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "<g stroke=\"#c02540\" stroke-width=\"5\" stroke-linecap=\"round\"><path d=\"M50 6V15M18 16L25 24M7 40L15 42M82 16L75 24M93 40L85 42\"/><path d=\"M20 74L24 47A26 26 0 0 1 76 47L80 74Z\" fill=\"#ef3749\"/></g><path d=\"M31 53Q31 36 43 33\" stroke=\"#ff9397\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M50 37V53M50 63V64\" stroke=\"white\" stroke-width=\"7\" stroke-linecap=\"round\"/><rect x=\"11\" y=\"73\" width=\"78\" height=\"14\" rx=\"5\" fill=\"#4a263a\"/>", "<path d=\"M24 17Q24 38 45 50Q24 62 24 83H76Q76 62 55 50Q76 38 76 17Z\" fill=\"#fffaf0\" stroke=\"#9a500b\" stroke-width=\"4\"/><path d=\"M32 32H68L52 49V68L69 79H31L48 68V49Z\" fill=\"#ec9306\"/><g fill=\"#a05510\"><rect x=\"16\" y=\"8\" width=\"68\" height=\"11\" rx=\"5\"/><rect x=\"16\" y=\"81\" width=\"68\" height=\"11\" rx=\"5\"/></g>"]
+
  const fade=(id,a,b)=>{s+='<defs><linearGradient id="'+id+'" x2="1" y2="0.7"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>';return 'url(#'+id+')'}
  const dot=(x,y,r,c)=>s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  const path=(x,y,p,c,k=1)=>s+='<path transform="translate('+x+' '+y+') scale('+k+')" d="'+p+'" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -319,95 +321,95 @@ function onePage(d,m=false){
 }
 function priorityLines(d){
  const a=comparison(d),list=[]
- if(d.rows.length)for(const [name,fn,unit] of [['Most pending',r=>r.n,''],['Most overdue',r=>r.o,''],['Oldest case',r=>r.a.reduce((v,x)=>Math.max(v,age(d,x)),0),' days']]){
+ if(d.rows.length)for(const [name,fn,unit] of [['📂 Most pending',r=>r.n,''],['🚨 Most overdue',r=>r.o,''],['⏳ Oldest case',r=>r.a.reduce((v,x)=>Math.max(v,age(d,x)),0),' days']]){
  const v=Math.max(...a.map(fn)),g=a.filter(r=>fn(r)===v)
- if(v||name==='Oldest case')list.push(name+' — '+g.map(r=>r.name).join(' & ')+' ('+v+unit+(g.length>1?' each':'')+')')
+ if(v||name==='⏳ Oldest case')list.push(name+' — '+g.map(r=>r.name).join(' & ')+' ('+v+unit+(g.length>1?' each':'')+')')
  }
  return list
 }
 
 function graphic(d,m=false){
  if(!m)return onePage(d)
-
- const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),prev=previousReview(d),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
- const W=m?950:1560,B=118+L*(m?60:43),M=144+(L+1)*(m?58:43),T=m?394:246,F=T+B+16,H=m?F+M+16+296+16+300+65:Math.max(F+M+65,1040)
- const navy='#102f52',white='#ffffff',blue='#0a56a3',red='#bd2542',green='#00785d',amber='#a55100',muted='#486079',gold='#ffda74'
- let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-label="RTI and PG pendency by office"><defs>'
- ;[['ocean','#082753','#0765ad'],['sky','#075298','#1288be'],['sea','#005a78','#009675'],['violet','#522293','#9538ac']].forEach(([id,a,b])=>s+='<linearGradient id="'+id+'"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>')
+ const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),valid=verified(d),peak=Math.max(0,...rows.map(r=>r.o)),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
+ const oldest=a=>a.reduce((p,r)=>Math.max(p,age(d,r)),0),old=oldest(d.rows),zero=rows.filter(r=>!r.n),on=rows.filter(r=>r.n&&!r.o),clear=valid&&zero.length
+ const high=rows.filter(r=>n&&r.n===max),over=rows.filter(r=>peak&&r.o===peak),aged=rows.filter(r=>r.n&&oldest(r.a)===old),gn=a=>a.map(r=>r.name).join(' & ')||'None'
+ const W=950,T=646,B=104+L*52,M=T+B+12,TB=104+(L+1)*45,A=M+TB+12,recognition=awards(d,rows).filter(([l])=>!l.startsWith('Zero pendency')&&!l.startsWith('Next milestone')),R=A+270+12,H=R+recognition.length*54+56
+ const navy='#102f52',white='#fff',red='#b32340',green='#00785d',amber='#9c5108',gold='#ffdf77',muted='#486079'
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="Arial, Liberation Sans, sans-serif" role="img" aria-label="RTI and PG mobile review"><defs>'
+ ;[['ocean','#082753','#1169aa'],['sky','#075298','#1288be'],['sea','#005a78','#009675'],['g0','#00684f','#00916c'],['g1','#edf6ff','#cce5ff'],['g2','#fff0f1','#ffd6db'],['g3','#fff7e6','#ffe1aa'],['golden','#e68d00','#ffea76']].forEach(([id,a,b])=>s+='<linearGradient id="m-'+id+'"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>')
  s+='</defs>'
- const box=(x,y,w,h,c,r=0,edge='none')=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'" stroke="'+edge+'"/>'
- const text=(x,y,v,z=22,c=navy,anchor='start',weight=700,w=1500)=>{let size=Math.min(z,w/Math.max(1,String(v).length*.565));s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+c+'">'+esc(v)+'</text>'}
- const mid=(x,y,v,z,c,w)=>text(x,y,v,z,c,'middle',700,w)
- const panel=(x,y,w,h,title,fill)=>{box(x,y,w,h,white,16,'#cddae7');box(x,y,w,52,fill,15);box(x,y+30,w,22,fill);text(x+20,y+35,title,m?28:25,white)}
- const tap=(x,y,w,h,i,k)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent" data-office="'+i+'" data-kind="'+k+'" style="cursor:pointer"/>'}
- box(0,0,W,H,'#eef4fa');box(0,0,W,105,'url(#ocean)')
- s+='<path d="M0 0h110L0 94Z" fill="#0b80cc"/><path d="M0 0h58L0 50Z" fill="#51b9ff"/>'
- text(92,42,d.cfg.name,m?26:29,white,'start',700,W-405);text(92,86,'RTI & PG pendency review',m?38:43,gold)
- text(W-30,39,statusOf(d),24,gold,'end');text(W-30,81,d.date.split('-').reverse().join('.'),30,white,'end')
- const cols=m?3:6,cw=(W-40-(cols-1)*12)/cols
+ const url=id=>'url(#m-'+id+')'
+ const box=(x,y,w,h,c,r=0,edge='none')=>s+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+h+'" fill="'+c+'" rx="'+r+'" stroke="'+edge+'"/>'
+ const text=(x,y,v,z=26,c=navy,anchor='start',w=900)=>s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+Math.min(z,w/Math.max(1,String(v).length*.59))+'" font-weight="700" fill="'+c+'">'+esc(v)+'</text>'
+ const mid=(x,y,v,z,c,w)=>text(x,y,v,z,c,'middle',w)
+ const dot=(x,y,r,c)=>s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ const panel=(x,y,w,h,title,fill)=>{box(x,y,w,h,white,15,'#cedce8');box(x,y,w,46,fill,13);box(x,y+24,w,22,fill);text(x+15,y+32,title,26,white,'start',w-30)}
+ const tap=(x,y,w,h,i,k)=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" pointer-events="all" data-office="'+i+'" data-kind="'+k+'" style="cursor:pointer"/>'
+ const card=(x,y,w,h,c)=>{box(x,y+3,w,h,'#d4e0ec',13);box(x,y,w,h,c,13)}
+ box(0,0,W,H,'#edf3f9');box(0,0,W,111,url('ocean'))
+ s+='<path d="M28 42L65 14L102 42ZM37 49V77M56 49V77M74 49V77M92 49V77M30 85H102" stroke="'+gold+'" stroke-width="5" fill="none" stroke-linejoin="round"/>'
+ text(122,35,d.cfg.name,27,white,'start',585);text(122,82,'RTI & PG pendency review',34,gold,'start',650)
+ text(925,33,statusOf(d),22,gold,'end');text(925,80,d.date.split('-').reverse().join('.'),27,white,'end')
+ ;['#f28e2b',white,'#0aab71'].forEach((c,i)=>box(i*W/3,107,W/3,4,c))
  ;[...labels,'Total pending'].forEach((l,k)=>{
- const a=k===5?d.rows:d.rows.filter(r=>r[2]===l),x=20+k%cols*(cw+12),y=120+Math.floor(k/cols)*133,c=k===5?green:colors[k]
- box(x,y,cw,m?122:110,[ '#deedff','#eee7ff','#d9f5f1','#fff0d5','#f8e6ff','#dcf4df'][k],13)
- box(x+3,y+12,6,m?98:86,c,3)
- text(x+20,y+35,l,m?26:22,c,'start',700,cw-30);text(x+19,y+(m?99:90),a.length,m?56:48,c)
- text(x+cw-14,y+(m?93:86),count(d,a)+' overdue',m?23:19,count(d,a)?red:green,'end',700,cw*.55)
- tap(x,y,cw,110,-1,k)
+ const a=k===5?d.rows:d.rows.filter(r=>r[2]===l),x=16+k%3*310,y=124+Math.floor(k/3)*120,c=k===5?white:colors[k],o=count(d,a)
+ card(x,y,298,109,k===5?url('ocean'):white)
+ box(x+4,y+10,6,89,k===5?gold:c,3)
+ text(x+18,y+31,l,24,c,'start',268);text(x+18,y+88,a.length,53,c)
+ box(x+152,y+51,134,40,o?'#ffe5ea':'#dff6ed',9);mid(x+219,y+79,o+' overdue',23,o?red:green,128)
+ tap(x,y,298,109,-1,k)
  })
- const bw=m?910:752
- panel(20,T,bw,B,'Pending cases by office','url(#sky)')
- const a0=m?267:211,barW=m?438:349
- ;[['Overdue',red],['Due in 0–3 days','#e09519'],['Due later',green]].forEach(([v,c],j)=>{let x=40+(m?[0,150,353]:[0,132,324])[j];box(x,T+71,15,15,c,3);text(x+21,T+85,v,m?21:18,navy)})
- mid(a0+barW+45,T+85,'Total',19,muted);mid(a0+barW+132,T+85,'Overdue %',17,muted)
+ const types=[...new Set(d.rows.filter(r=>age(d,r)===old).map(r=>r[2]))]
+ const highlights=[
+ [clear?'ZERO PENDENCY':valid?'ZERO OVERDUE':'DRAFT',!valid?'Review pending':clear?gn(zero):gn(on),!valid?'Verify before sharing':clear?'All 5 categories clear':on.length?'All cases within time':'Target for all offices',clear?zero:on,valid&&(clear||on.length)],
+ ['MOST PENDING',gn(high),n?max+' cases'+(high.length>1?' each':''):'No pending cases',high,n],
+ ['MOST OVERDUE',gn(over),peak?peak+' cases'+(over.length>1?' each':''):'No overdue cases',over,peak],
+ ['OLDEST PENDING CASE',gn(aged),n?old+' days · '+(types.length===1?types[0]:'Multiple categories'):'No pending cases',aged,n]
+ ]
+ highlights.forEach(([l,name,desc,g,icon],k)=>{
+ const x=16+k%2*465,y=365+Math.floor(k/2)*134,w=453,c=[white,'#114f9c','#a51b3a','#88430a'][k]
+ card(x,y,w,122,url('g'+k));text(x+16,y+29,l,22,k?c:gold,'start',310)
+ text(x+16,y+70,name,34,c,'start',322);text(x+16,y+103,desc,24,c,'start',325)
+ if(icon)s+='<g transform="translate('+(x+345)+' '+(y+12)+') scale(.98)">'+symbols[k].replaceAll('id="leaf"','id="m-leaf"').replaceAll('#leaf','#m-leaf').replaceAll('url(#golden)','url(#m-golden)')+'</g>'
+ if(g.length===1&&(k||valid))tap(x,y,w,122,g[0].i,k===2?6:5)
+ })
+ panel(16,T,918,B,'Pending cases by office',url('sky'))
+ ;[['Overdue',red],['Due in 0–3 days','#efa922'],['Due later',green]].forEach(([l,c],i)=>{let x=[34,215,469][i];box(x,T+64,20,20,c,3);text(x+27,T+81,l,22)})
+ mid(767,T+81,'Total',21,muted);mid(868,T+81,'Overdue %',20,muted,118)
  rows.forEach((r,i)=>{
- let y=T+103+i*(m?60:43),x=a0
- text(39,y+(m?33:23),r.name,m?27:21,navy,'start',700,a0-52)
- box(x,y,barW,m?44:31,'#ebf1f6',5)
- ;[r.o,r.u,r.safe].forEach((v,j)=>{if(!v)return;let w=barW*v/max;box(x,y,w,m?44:31,[red,'#efa922',green][j]);if(w>=28)mid(x+w/2,y+(m?31:23),v,m?25:19,j===1?navy:white,w-2);x+=w})
- mid(a0+barW+45,y+(m?32:23),r.n,m?28:23,navy);mid(a0+barW+132,y+(m?32:23),rateText(r.rate),m?26:21,r.o?red:green)
- tap(20,y,bw,40,r.i,5)
+ const y=T+94+i*52;let x=237
+ text(34,y+31,r.name,27,navy,'start',188);box(x,y,475,39,'#edf2f7',5)
+ ;[r.o,r.u,r.safe].forEach((v,j)=>{if(!v)return;const w=475*v/max;box(x,y,w,39,[red,'#efa922',green][j]);if(w>=25)mid(x+w/2,y+29,v,25,j===1?navy:white,w-3);x+=w})
+ mid(767,y+29,r.n,30,navy);mid(868,y+29,rateText(r.rate),25,r.o?red:green,110);tap(17,y,916,45,r.i,5)
  })
- const ax=m?20:788,ay=m?F+M+16:T,aw=m?446:386,ah=m?296:B
- panel(ax,ay,aw,ah,'Age in days','url(#sea)')
- const ageCounts=[0,10,21,31,61,91].map((v,i,a)=>d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length)
- ageCounts.forEach((v,k)=>{let y=ay+68+k*(ah-74)/6
- text(ax+18,y+22,['0–9','10–20','21–30','31–60','61–90','91+'][k],m?22:20)
- box(ax+99,y+3,aw-163,20,'#e8eef4',6)
- if(v)box(ax+99,y+3,(aw-163)*v/Math.max(1,...ageCounts),20,['#009887','#118bc8','#3555bf','#e09519','#923ba7',red][k],5)
- text(ax+aw-20,y+22,v,23,navy,'end')})
- const kx=m?482:1190,kw=m?448:350
- panel(kx,ay,kw,ah,'Review priorities','#86500a')
- const critical=rows.filter(r=>r.o>0).sort((a,b)=>b.o-a.o)[0],oldest=d.rows.reduce((a,r)=>Math.max(a,age(d,r)),0)
- ;[[od+' overdue',critical?'Highest — '+rows.filter(r=>r.o===critical.o).map(r=>r.name).join(', ')+' · '+critical.o+' each'.replace(' each',rows.filter(r=>r.o===critical.o).length===1?'':' each'):'No overdue cases',red],[soon+' due soon',rows.filter(r=>r.u).map(r=>r.name).join(' · ')||'None in the next 3 days',amber],[n?oldest+' days':'No pending cases',n?'Oldest pending case':'All categories empty',blue]].forEach(([a,b,c],j)=>{
- let y=ay+54+(ah-54)*j/3
- text(kx+18,y+(m?31:41),a,m?27:29,c);text(kx+18,y+(m?60:72),b,21,navy,'start',600,kw-34)})
- const mw=m?910:1030
- panel(20,F,mw,M,'Office-wise pendency by category','url(#sky)')
- const start=m?217:250,step=(mw+20-start)/6,rh=m?58:43
- text(37,F+101,'Office',22)
- ;[['RTI'],['RTI','appeal'],['PG'],['PG','appeal'],['Physical','PG appeal'],['Total']].forEach((ls,j)=>{
- box(start+j*step,F+53,step-1,68,['#deedff','#eee7ff','#d9f5f1','#fff0d5','#f8e6ff','#e0ecf5'][j])
- ls.forEach((v,k)=>mid(start+(j+.5)*step,F+(ls.length===1?96:82+k*23),v,20,colors[j],step-6))})
- ;[...rows,{name:'Region',a:d.rows,n,i:-1}].forEach((r,i)=>{
- let y=F+122+i*rh,last=i===L
- box(21,y,mw-2,rh-1,last?navy:i%2?'#edf4fb':white)
- text(37,y+rh*.68,r.name,m?24:21,last?white:navy,'start',700,start-47)
- for(let j=0;j<6;j++){let v=j===5?r.n:r.a.filter(r=>r[2]===labels[j]).length
- mid(start+(j+.5)*step,y+rh*.68,v||'–',m?27:23,last?white:v?colors[j]:muted)
- if(v)tap(start+j*step,y,step,rh,r.i,j)}
+ panel(16,M,918,TB,'Office comparison · all five categories',url('ocean'))
+ const xs=[36,227,310,383,457,548,641,721,807,891]
+ box(17,M+46,916,53,'#dce9f5')
+ text(xs[0],M+79,'Office',23)
+ ;[['RTI'],['RTI','app.'],['PG'],['PG','app.'],['Physical','PG app.'],['Total'],['Overdue'],['Oldest'],['Within','time']].forEach((ls,j)=>ls.forEach((line,k)=>mid(xs[j+1],M+(ls.length===1?79:67+k*21),line,20,j<5?colors[j]:navy,j===4?100:78)))
+ ;[...rows,{name:'Region',a:d.rows,n,o:od,i:-1}].forEach((r,i)=>{
+ const y=M+100+i*45,last=i===L,dys=oldest(r.a)
+ box(17,y,916,44,last?navy:valid&&!r.n?'#daf5e9':i%2?'#eff5fb':white)
+ text(xs[0],y+30,r.name,25,last?white:navy,'start',156)
+ const p=r.n?rateText((r.n-r.o)/r.n):valid?'Clear':'—'
+ ;[...labels.map(l=>r.a.filter(a=>a[2]===l).length),r.n,r.o,r.n?dys+'d':'—',p].forEach((v,j)=>{
+ const c=last?white:j<5?colors[j]:j===6&&v?red:j===7&&dys>60?amber:j===8&&!r.o&&valid?green:navy
+ mid(xs[j+1],y+30,v,24,c,76);if(v&&j<7)tap(xs[j+1]-34,y,68,44,r.i,j===6?6:j)
  })
- const rx=m?20:1066,ry=m?ay+312:F,rw=m?910:474,hh=m?300:M
- panel(rx,ry,rw,hh,'Recognition & progress','url(#violet)')
- const milestones=awards(d,rows)
- const items=milestones.slice()
- if(!prev)items.push(['Regional position',n?rateText((n-od)/n)+' within time limit':'No pending cases'])
- else items.push(['Overdue change since '+prev.date,changeText(od-count(prev,prev.rows))+' cases'])
- const h=(hh-62)/items.length
- items.forEach(([l,v],i)=>{const y=ry+57+i*h;box(rx+9,y,rw-18,h-4,i%2?'#f4effb':'#fff5db',8)
- text(rx+24,y+h*.36,l,Math.min(22,h*.33),'#684482','start',700,rw-40)
- text(rx+24,y+h*.79,v,Math.min(30,h*.38),green,'start',700,rw-42)})
- box(0,H-52,W,52,navy)
- text(26,H-18,'ZERO OVERDUE MISSION',m?20:23,gold)
- text(W-25,H-18,'Overdue % = overdue ÷ pending   •   – = no cases',m?20:22,white,'end',600,W-345)
+ tap(17,y,175,44,r.i,5)
+ })
+ panel(16,A,453,270,'Age distribution (days)',url('sea'))
+ const bands=[0,10,21,31,61,91].map((v,i,a)=>d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length)
+ bands.forEach((v,j)=>{let y=A+59+j*33;text(33,y+23,['0–9','10–20','21–30','31–60','61–90','91+'][j],22);box(126,y+4,267,23,'#e9eff5',4);if(v)box(126,y+4,267*v/Math.max(1,...bands),23,['#008671','#48a57c','#edaf29','#e47b27','#ca3748','#82122a'][j],4);text(449,y+23,v,24,navy,'end')})
+ panel(481,A,453,270,'Within time limit',url('sea'))
+ const cy=A+140,cx=607,rad=68
+ dot(cx,cy,rad+13,n?red:'#dae5eb')
+ if(n)s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+green+'" stroke-width="26" stroke-dasharray="'+(2*Math.PI*rad*(n-od)/n)+' '+(2*Math.PI*rad)+'" transform="rotate(-90 '+cx+' '+cy+')"/>'
+ dot(cx,cy,rad-12,white);mid(cx,cy+8,n?rateText((n-od)/n):'—',31,navy,110)
+ text(709,A+93,(n-od)+' within time',24,green,'start',212);text(709,A+133,od+' overdue',24,red,'start',212);text(709,A+173,soon+' due soon',24,amber,'start',212)
+ mid(707,A+238,bands[4]+bands[5]+' over 60 days  ·  '+bands[5]+' over 90 days',22,navy,430)
+ recognition.forEach(([l,v],i)=>{const y=R+i*54;box(16,y,918,48,'#e0f1e9',9);text(30,y+31,l,21,green,'start',400);text(916,y+31,v,24,navy,'end',465)})
+ box(0,H-49,W,49,navy);text(20,H-17,'MISSION ZERO OVERDUE',24,gold);text(929,H-17,'Overdue cases included in totals',20,white,'end',445)
  return s+'</svg>'
 }
 function setView(mode){detail=mode==='Details';if(!detail)layout=mode;dashboard()}
