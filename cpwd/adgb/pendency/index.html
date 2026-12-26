@@ -17,6 +17,47 @@ const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B
 const bound=!!window.google?.script?.run, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
 const demo={cfg:base,date:'2026-12-26',demo:true,rows:[]}
 ;[[[12]],[[24,14,38,7],[26],[45,16,18],[19]],[[22,9,6],[],[12,15],[64]],[],[[21,13,7,5],[72],[14,26],[],[24]],[[18,34,14],[22],[19,8,15],[36],[78]]].forEach((a,i)=>a.forEach((b,k)=>b.forEach(age=>demo.rows.push([base.units[i].split('|')[0],'Demo',labels[k],'SAMPLE-'+(demo.rows.length+1),new Date(Date.parse(demo.date)-age*86400000).toISOString().slice(0,10)]))))
+const portalMode=window.location?.hostname==='saradasutar.github.io'
+let version=0,connected=false
+function session(){
+ try{return sessionStorage.getItem('adgbPortalSessionTokenV1512')||''}catch{return ''}
+}
+async function requestReport(operation,report){
+ const sessionToken=session()
+ if(!sessionToken)throw Error('Sign in as administrator in the ADG(B) portal first.')
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000)
+ let result
+ try{
+ const response=await fetch('https://script.google.com/macros/s/AKfycbzDXfkgXAd5WMHErA-qHn4ZMcQV-Irx4Yeg-HNgZJKKJ-RpNcAiDbpyJx_4uyJvKwIzxg/exec',{method:'POST',body:new URLSearchParams({payload:JSON.stringify({action:'adminPendencySnapshots',operation,sessionToken,version,report})}),credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'})
+ if(!response.ok)throw Error()
+ result=await response.json()
+ }catch{throw Error(operation==='publish'?'Save not confirmed. Copy your draft and refresh to check History before retrying.':'Could not load saved reports. Return to the portal and check your connection or sign in again.')}
+ finally{clearTimeout(timer)}
+ if(session()!==sessionToken)throw Error('Session changed. Please reopen the dashboard.')
+ if(!result.ok)throw Error(result.message||'Administrator access required.')
+ if(!Number.isInteger(result.version))throw Error('Invalid report response.')
+ return result
+}
+function portalHome(){
+ $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
+}
+function startPortal(){
+ if(window.location.hash.startsWith('#reply?'))return startPage()
+ if(!session()){
+  startPage();return
+ }
+ busy=true;$('notice').textContent='Loading private ADG(B) reports…'
+ requestReport('read').then(result=>{
+ if(!Array.isArray(result.reports)||result.reports.length!==Math.min(30,result.version))throw Error('Incomplete report history.')
+ historyList=result.reports;version=result.version;connected=true;busy=false
+ if(version){shown=historyList.at(-1);draft=structuredClone(shown);startPage()}
+ else{shown=draft={cfg:structuredClone(base),rows:[],date:today()};render(2)}
+ }).catch(e=>{
+ busy=false;connected=false;$('report').innerHTML='';$('panel').innerHTML='<section><button onclick="location.reload()">Retry</button> <button onclick="render()">View sample only</button></section>'
+ $('notice').textContent=e.message;$('tabs').innerHTML='';portalHome()
+ })
+}
+
 let historyList=[],draft=structuredClone(demo),shown=draft,tab=0,busy=bound
 const names=c=>c.units.map(x=>x.split('|')[0])
 const age=(d,r)=>(Date.parse(d.date)-Date.parse(r[4]))/86400000
@@ -26,20 +67,25 @@ const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</b
 function render(n=0){
  if(n!==4)generation++
  if(busy)return
+ if(portalMode&&!connected&&[1,2,3].includes(n))return
  tab=n
- $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Office alerts'].map((t,i)=>btn(t,'render('+i+')',i===n?'on':'')).join('')
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Office alerts'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',i===n?'on':'')).join('')
  $('notice').textContent=bound?'Private spreadsheet • Only published reports are saved.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
+ if(portalMode){
+ portalHome()
+ $('notice').textContent=connected?'ADG(B) • Admin access • '+version+' saved report(s). Only published snapshots are stored.':'Sample data only • For private reports, log in as administrator at the ADG(B) portal and open RTI & PG Pendency in the same tab.'
+ }
  $('report').hidden=n!==0
  $('panel').innerHTML=''
  if(!n)dashboard()
  if(n===1)setup()
  if(n===2)editor()
- if(n===3)$('panel').innerHTML='<section><h3>Published reports</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
+ if(n===3)$('panel').innerHTML='<section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
  if(n===4)share()
 }
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
-function statusOf(d){return d.demo?'DEMO':historyList.includes(d)?(bound?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
+function statusOf(d){return d.demo?'DEMO':historyList.includes(d)?((bound||connected)?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
 function groups(d){return names(d.cfg).map(name=>[name,d.rows.filter(r=>r[0]===name)])}
 let sortMode='priority'
 function comparison(d){
@@ -89,8 +135,7 @@ function setup(){
  <div class="row">${labels.map((l,i)=>'<label>'+l+' <input type="number" min="1" style="width:76px" id="l'+i+'" value="'+c.limits[i]+'"></label>').join('')}</div>
  <p>Review limits in days are examples. Confirm the applicable limits before use.</p>
  <div class="row"><button class="go" onclick="startNew()">Start blank report</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
- <section><h3>Private installation</h3><p>1. Create a blank Google Sheet. Restrict access to trusted editors.</p><p>2. In Extensions → Apps Script, replace the empty Code.gs and create an HTML file named index. Paste the corresponding files below. Save and reload the sheet. Keep this blank sheet as your master template. Make a copy before adding data.</p><p>3. Choose Pendency → Open dashboard. Authorise access and use Start blank report. Publish a verified report to retain the configuration.</p><p>For another office, make a copy of the original blank template with its attached script. Import the exported setup, change the name and divisions, then start blank. Never copy a populated spreadsheet.</p>
- Use Code.gs and index.html from the integration package.</section>`
+ <section><h3>ADG(B) storage</h3><p>Publish a verified snapshot to keep it in the existing portal database. History opens the latest 30 reports. Draft changes are temporary. Sharing sends only the summary you choose. Office staff do not need to update this portal.</p></section>`
 }
 function config(){
  const c={name:$('org').value.trim(),units:$('units').value.trim().split('\n').map(x=>x.split('|').map(v=>v.trim()).join('|')),limits:labels.map((_,i)=>Number($('l'+i).value))}
@@ -102,12 +147,12 @@ function exportConfig(){let c=config();if(c)download('Office-setup.json',JSON.st
 async function loadConfig(el){try{const c=JSON.parse(await el.files[0].text());$('org').value=c.name;$('units').value=c.units.join('\n');labels.forEach((_,i)=>$('l'+i).value=c.limits[i]);config()}catch{alert('Invalid setup file')}}
 function startNew(){
  const cfg=config();if(!cfg)return
- if(historyList.length&&bound&&cfg.name!==historyList[0].cfg.name)return alert('Install another region in a new sheet.')
+ if(historyList.length&&(bound||connected)&&cfg.name!==historyList[0].cfg.name)return alert('Keep the current region name for this portal.')
  if(!draft.demo&&!confirm('Clear this draft? Saved snapshots remain available.'))return
  shown=draft={cfg,date:today(),rows:[]};render(2)
 }
 function editor(){
- if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank register','render(1)')+'</section>';return}
+ if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
  $('panel').innerHTML=`<section><h3>${esc(draft.cfg.name)} · Draft</h3><label>Report date <input type=date id=day value="${draft.date}"></label>
  <div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
@@ -146,6 +191,15 @@ function publish(){
  d.verifiedCategories=labels.slice()
  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
  const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+ if(portalMode){
+ if(!connected)return alert('Administrator access required.')
+ busy=true;$('panel').inert=true;$('tabs').inert=true;$('notice').textContent='Saving to the ADG(B) database…'
+ requestReport('publish',d).then(result=>{
+ if(result.version!==version+1)throw Error('Check History before retrying.')
+ version=result.version;done()
+ }).catch(e=>{busy=false;$('notice').textContent=e.message;alert(e.message)}).finally(()=>{$('tabs').inert=false;$('panel').inert=false})
+ return
+ }
  if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
  }catch(e){alert(e.message)}
 }
@@ -493,5 +547,6 @@ function startPage(){
  render(['#share','#cases'].includes(hash)?4:0)
 }
 
-if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
+if(portalMode){startPortal();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
+else if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
