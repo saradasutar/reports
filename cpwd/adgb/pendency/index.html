@@ -25,12 +25,10 @@ const count=(d,rows)=>rows.filter(r=>late(d,r)).length
 const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</button>'
 function render(n=0){
  if(n!==4)generation++
- if(busy||writing||role!=='*'&&n!==0)return
+ if(busy)return
  tab=n
- $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Office alerts'].map((t,i)=>role!=='*'&&i?'':btn(t,'render('+i+')',i===n?'on':'')).join('')
- if(!n&&shown.rows.length)$('tabs').innerHTML+=btn(role==='*'?'Case status':'My cases','inspectRows('+(role==='*'?-1:names(shown.cfg).indexOf(role))+',5)','go')
- if(bound&&!n)$('tabs').innerHTML+=btn('Refresh latest','refreshAlerts()')
- $('notice').textContent=bound?'Optional shared notes • Refresh latest for updates. Uploaded totals stay unchanged.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Enter / import','History','Office alerts'].map((t,i)=>btn(t,'render('+i+')',i===n?'on':'')).join('')
+ $('notice').textContent=bound?'Private spreadsheet • Only published reports are saved.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  $('report').hidden=n!==0
  $('panel').innerHTML=''
  if(!n)dashboard()
@@ -74,45 +72,10 @@ function tableDashboard(){
  <p class="note">Review limits in days · ${labels.map((l,k)=>l+' '+d.cfg.limits[k]).join(' / ')}</p>
  <details class="tools"><summary>Age of pending cases</summary>${[0,10,21,31,61,91].map((v,i,a)=>'<p>'+(i===5?'91+':v+'–'+(a[i+1]-1))+' days · '+d.rows.filter(r=>age(d,r)>=v&&age(d,r)<(a[i+1]||Infinity)).length+'</p>').join('')}</details>`
 }
-let role='*',revision=0,service='',writing=false
-const stages=['Pending','Under process','Disposed']
-function current(d){return bound?d===historyList.at(-1):d.demo||d===historyList.at(-1)}
-function canEdit(d,r){return current(d)&&(role==='*'||role===r[0])}
-function statusControl(d,r){
- const i=d.rows.indexOf(r),value=d.marks?.[i]||'Pending'
- return '<select aria-label="Optional case status" style="font-weight:bold;color:'+['#44566a','#125cb2','#00744f'][stages.indexOf(value)]+'" '+(canEdit(d,r)?'':'disabled')+' onchange="setStage('+i+',this)">'+stages.map((s,j)=>'<option value="'+s+'" '+(value===s?'selected':'')+'>'+['⚪','🔵','🟢'][j]+' '+s+'</option>').join('')+'</select>'
-}
-function setStage(i,el){
- const d=shown,status=el.value,before=d.marks?.[i]||'Pending'
- el.value=before
- if(writing||!canEdit(d,d.rows[i])||!stages.includes(status)||status===before)return
- if(status==='Disposed'&&!confirm('Already disposed on the official portal or through the office procedure? This optional note leaves report totals unchanged.'))return
- function done(marks){
-  writing=false;d.marks=marks
-  el.outerHTML=statusControl(d,d.rows[i])
-  $('saveInfo').textContent=bound?'Shared status saved.':'Preview only • Updated in this tab.'
-  $('results').inert=false
- }
- if(!bound)return done({...d.marks,[i]:status})
- writing=true;$('results').inert=true;$('saveInfo').textContent='Saving…'
- google.script.run.withSuccessHandler(x=>done(x.reports[0].marks)).withFailureHandler(e=>{
- writing=false;$('results').inert=false;$('saveInfo').textContent=e.message
- }).alerts({version:revision,i,status,before})
-}
 function inspectRows(i,k){
- if(writing)return
  const d=shown,a=(i<0?d.rows:groups(d)[i][1]).filter(r=>k===5||k===6&&late(d,r)||k===7&&dueSoon(d,r)||k===8&&!late(d,r)&&!dueSoon(d,r)||r[2]===labels[k]).sort((a,b)=>age(d,b)-age(d,a))
- $('details').innerHTML='<h3>'+a.length+' pending at review · '+d.date+'</h3><p>'+(!current(d)?'Read-only snapshot':bound?'Shared notes • Only your assigned cases are editable.':'Preview only • Changes stay in this tab.')+' Official totals stay unchanged. New reports reset notes to Pending.</p><div id="saveInfo" role="status"></div><input placeholder="Search office or reference" oninput="filterCases(this.value)"><div id="results">'+a.map(r=>'<p style="border-bottom:1px solid #dce6ee;padding-bottom:10px"><b>'+esc(r.filter(Boolean).join(' · '))+'</b><br><span style="color:'+(late(d,r)?'#b62832':'#425872')+'">'+age(d,r)+' days'+(late(d,r)?' · Overdue':'')+'</span> '+statusControl(d,r)+'</p>').join('')+'</div>'
+ $('details').innerHTML='<h3>'+a.length+' pending · oldest first</h3><p>For disposal, use the respective official portal or existing office procedure.</p><input placeholder="Search division or reference" oninput="filterCases(this.value)"><div id="results">'+a.map(r=>'<p class="'+(late(d,r)?'red':'')+'">'+esc(r.join(' · '))+' · '+age(d,r) +' days</p>').join('')+'</div>'
  $('dlg').showModal()
-}
-function refreshAlerts(){
- if(writing||$('dlg').open)return
- busy=true;$('notice').textContent='Loading private reports…';$('tabs').innerHTML='';$('panel').innerHTML='';$('report').innerHTML=''
- google.script.run.withFailureHandler(e=>{busy=false;$('notice').textContent=e.message}).withSuccessHandler(x=>{
- busy=false;role=x.role;service=x.url;revision=x.version;historyList=x.reports
- if(!revision&&role!=='*'){$('notice').textContent='No published report yet.';return}
- shown=historyList.at(-1)||demo;draft=structuredClone(shown);render()
- }).alerts(null)
 }
 function filterCases(v){for(let p of $('results').children)p.hidden=!p.textContent.toLowerCase().includes(v.toLowerCase())}
 function download(name,data){
@@ -126,10 +89,8 @@ function setup(){
  <div class="row">${labels.map((l,i)=>'<label>'+l+' <input type="number" min="1" style="width:76px" id="l'+i+'" value="'+c.limits[i]+'"></label>').join('')}</div>
  <p>Review limits in days are examples. Confirm the applicable limits before use.</p>
  <div class="row"><button class="go" onclick="startNew()">Start blank report</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
- <section><h3>Shared status setup</h3><p>The public preview keeps changes in this tab only. For shared updates, use a dedicated private Google Sheet with an approved Workspace account. Keep the sheet restricted to the administrator.</p>
-<p>1. In Extensions → Apps Script, add <a href="https://github.com/saradasutar/reports/blob/main/cpwd/adgb/pendency/Code.gs" target="_blank">Code.gs</a> and <a href="https://github.com/saradasutar/reports/blob/main/cpwd/adgb/pendency/index.html" target="_blank">index.html</a>. Save and run setupAlerts_ once as owner.</p>
-<p>2. In AlertAccess, add one row per authorised Workspace email and the exact office name. Keep * for the administrator only.</p>
-<p>3. Deploy a web app running as the owner, restricted to your Workspace domain. Open the deployment, start a blank report and publish. Use Office alerts inside the deployment to share the sign-in link. Verify access from a second office account before using real data. Blank or unknown identities cannot access reports.</p></section>`
+ <section><h3>Private installation</h3><p>1. Create a blank Google Sheet. Restrict access to trusted editors.</p><p>2. In Extensions → Apps Script, replace the empty Code.gs and create an HTML file named index. Paste the corresponding files below. Save and reload the sheet. Keep this blank sheet as your master template. Make a copy before adding data.</p><p>3. Choose Pendency → Open dashboard. Authorise access and use Start blank report. Publish a verified report to retain the configuration.</p><p>For another office, make a copy of the original blank template with its attached script. Import the exported setup, change the name and divisions, then start blank. Never copy a populated spreadsheet.</p>
+ Use Code.gs and index.html from the integration package.</section>`
 }
 function config(){
  const c={name:$('org').value.trim(),units:$('units').value.trim().split('\n').map(x=>x.split('|').map(v=>v.trim()).join('|')),limits:labels.map((_,i)=>Number($('l'+i).value))}
@@ -184,7 +145,7 @@ function publish(){
  d.verifiedOffices=names(d.cfg)
  d.verifiedCategories=labels.slice()
  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
- const done=()=>{busy=false;revision++;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+ const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
  if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
  }catch(e){alert(e.message)}
 }
@@ -206,13 +167,13 @@ function captionText(short){
  ...(verified(d)?['🏅 *Zero pendency:* '+(clear.join(', ')||'None'),'✅ *Zero overdue (with pending cases):* '+(on.join(', ')||'None')]:['⚠️ Unverified figures — recognition withheld.']),
  ...(verified(d)&&d.rows.length?['','*PRIORITY ATTENTION*',...priorityLines(d)]:[]),...(trend?['',trend]:[]),...(verified(d)&&prev?awards(d,comparison(d)).filter(([l])=>l.startsWith('Most improved')||l.startsWith('Zero overdue at')).map(([l,v])=>'🏆 '+l+' — '+v):[]),...(!short?['Overdue % is the share of pending cases past the review limit.']:[]),
  ...(!short?['','*OFFICE-WISE POSITION*', ...comparison(d).map(({name:n,a})=>{const o=count(d,a),u=upcoming(d,a);return (!verified(d)?'⚪':a.length===0?'🏅':o?'🔴':'🟢')+' '+n+' — '+a.length+' pending | '+o+' overdue'+(a.length?' ('+rateText(o/a.length)+')':'')+(u?' | '+u+' due soon':'')+(prev?(()=>{const diff=o-count(prev,prev.rows.filter(r=>r[0]===n));return diff<0?' | ↓ '+(-diff)+' overdue':diff>0?' | ↑ '+diff+' overdue':' | unchanged overdue'})():'')})]:[]),
- '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there. For physical appeals, use the existing office procedure. No update is required on this dashboard.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
+ '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there. For physical appeals, use the existing office procedure. No dashboard entry required.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
 function share(){
  $('paper').innerHTML=graphic(shown,false)
  $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="chooseOffice()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>a.length?'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>':'').join('')}</select></label><p>Choose an office for a text-only reminder. Select the recipient in WhatsApp. Offices may optionally acknowledge disposal. Only the next report updates the figures.</p><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
+ <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="chooseOffice()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>a.length?'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>':'').join('')}</select></label><p>Choose an office for a text-only reminder. Select the recipient in WhatsApp. Offices may acknowledge directly in the group. No separate entry is needed. Only the next report updates the figures.</p><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
  <div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button><button onclick="render();print()">Print / PDF</button></span></div>
@@ -222,7 +183,7 @@ function share(){
 function officeAlert(d,i){
  const [name,a]=groups(d)[i],o=count(d,a),u=upcoming(d,a),old=Math.max(0,...a.map(r=>age(d,r)))
  const lines=labels.map(l=>{const items=a.filter(r=>r[2]===l);return items.length?l+' — '+items.length+(count(d,items)?' ('+count(d,items)+' overdue)':''):''}).filter(Boolean)
- return ['*'+d.cfg.name+'*','*'+name+' • RTI & PG reminder*','As on '+d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','📋 *'+a.length+' pending*','🔴 '+o+' overdue  |  🟠 '+u+' due within 3 days','⏳ Oldest pending — '+old+' days','',...lines,'',...(o||u?['Please prioritise overdue cases and those due within three days.']:[]),'Please complete disposal on the respective official portals. Follow the existing office procedure for physical appeals.','No update is required on this dashboard.', '',replyLink(d,i),...(d.demo?['','Sample data only.']:[])].join('\n')
+ return ['*'+d.cfg.name+'*','*'+name+' • RTI & PG reminder*','As on '+d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','📋 *'+a.length+' pending*','🔴 '+o+' overdue  |  🟠 '+u+' due within 3 days','⏳ Oldest pending — '+old+' days','',...lines,'',...(o||u?['Please prioritise overdue cases and those due within three days.']:[]),'Please complete disposal on the respective official portals. Follow the existing office procedure for physical appeals.','No dashboard entry required.', '',replyLink(d,i),...(d.demo?['','Sample data only.']:[])].join('\n')
 }
 function chooseOffice(){
  const i=Number($('targetOffice').value),single=i>=0
@@ -492,13 +453,8 @@ async function changeFormat(mode){
  $('selectMode').value=layout
  try{const url=await makeImage(mode==='Mobile');if(id===generation&&$('shot')){$('shot').src=url;$('hint').textContent=''}}catch{if($('hint'))$('hint').textContent='Image unavailable. Use Print A4.'}
 }
-function replyLink(d,i=-1){
- if(bound)return service&&current(d)&&!d.demo?'Optional • View current cases and update status (authorised offices)\n'+service:''
-
- const hash=new URLSearchParams({date:d.date})
- if(i>=0&&names(base).includes(names(d.cfg)[i]))hash.set('office',names(d.cfg)[i])
- if(d.demo)hash.set('demo','1')
- return 'Optional • After disposal, reply ✅ in the group or prepare a short update here\nhttps://saradasutar.github.io/reports/cpwd/adgb/pendency/#reply?'+hash
+function replyLink(){
+ return '✅ After disposal, you may simply reply “Disposed” in this WhatsApp group.'
 }
 function replyPage(params){
  const date=params.get('date')||'',sample=params.has('demo'),office=params.get('office')
@@ -537,5 +493,5 @@ function startPage(){
  render(['#share','#cases'].includes(hash)?4:0)
 }
 
-if(bound)refreshAlerts();else {startPage();window.addEventListener?.('hashchange',startPage)}
+if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
