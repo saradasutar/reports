@@ -438,6 +438,7 @@ function previousReview(d){
 function verified(d){return d.demo||historyList.includes(d)&&Array.isArray(d.verifiedOffices)&&names(d.cfg).every(n=>d.verifiedOffices.includes(n))&&labels.every(l=>d.verifiedCategories?.includes(l))}
 function captionText(short){
  const d=shown,od=count(d,d.rows),soon=upcoming(d,d.rows),g=groups(d),prev=previousReview(d)
+ if(short)return (d.demo?'DEMO · ':verified(d)?'':'DRAFT · ')+'*RTI & PG* · '+d.date.split('-').reverse().join('.')+'\n'+d.rows.length+' pending · '+od+' overdue · '+soon+' due within 3 days'
  const clear=g.filter(([n,a])=>!a.length).map(([n])=>n),on=g.filter(([n,a])=>a.length&&!count(d,a)).map(([n])=>n)
  const delta=prev?od-count(prev,prev.rows):null
  const trend=delta===null?'':delta<0?'📉 Overdue reduced by '+(-delta)+' since '+prev.date:delta>0?'↗ Overdue increased by '+delta+' since '+prev.date:'Overdue unchanged since '+prev.date
@@ -683,11 +684,23 @@ function buildReportPDF(plan){
   }
   box(26,808,543,.8,muted)
   txt(26,826,d.demo?'DEMO   /   Illustrative data only':cases?'INTERNAL   /   For authorised recipients only':'RTI & PG   /   Pendency reminder',9,true,cases?red:gray)
-  txt(500,826,'Page '+(idx+1)+' of '+pages.length,9,true,gray,68)
+  txt(500,826,'Page '+(idx+1+Number(!!plan.cover))+' of '+(pages.length+Number(!!plan.cover)),9,true,gray,68)
   const id=objs.length;keys.push(id+' 0 R')
   objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream')
  }
- objs[2]='<< /Type /Pages /Count '+pages.length+' /Kids ['+keys.join(' ')+'] >>'
+ if(plan.cover){
+  const {width,height,src}=plan.cover
+  const jpeg=atob(src.split(',')[1])
+  const hex=Array.from(jpeg,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>'
+  const id=objs.length,w=595,h=Math.round(w*height/width),H=h+76
+  const draw='q '+w+' 0 0 '+h+' 0 0 cm /Summary Do Q\n0.035 0.15 0.30 rg 0 '+h+' 595 76 re f\n1 0.80 0.24 rg 12 '+(h+10)+' 571 56 re f\n0.035 0.15 0.30 rg BT /F2 21 Tf 28 '+(h+40)+' Td (Open office-wise pending cases) Tj ET\nBT /F2 13 Tf 28 '+(h+20)+' Td (Tap here or scroll to page 2   |   Internal use only) Tj ET\nBT /F2 20 Tf 467 '+(h+31)+' Td (VIEW  >) Tj ET\n'
+  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 '+H+'] /Resources << /Font << /F2 4 0 R >> /XObject << /Summary '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R /Annots ['+(id+3)+' 0 R] >>',
+   '<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+hex.length+' >>\nstream\n'+hex+'\nendstream',
+   '<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream',
+   '<< /Type /Annot /Subtype /Link /Rect [12 '+(h+10)+' 583 '+(h+66)+'] /Border [0 0 0] /Dest ['+keys[0]+' /XYZ 0 842 null] >>')
+  keys.unshift(id+' 0 R')
+ }
+ objs[2]='<< /Type /Pages /Count '+keys.length+' /Kids ['+keys.join(' ')+'] >>'
  let data='%PDF-1.4\n',xref='xref\n0 '+objs.length+'\n0000000000 65535 f \n'
  for(let i=1;i<objs.length;i++){xref+=String(data.length).padStart(10,'0')+' 00000 n \n';data+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
  return data+xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+data.length+'\n%%EOF\n'
@@ -770,12 +783,22 @@ function sendPDF(action){
  if(!verified(shown))return alert('Publish a verified report before sharing.')
  return deliverCasePDF(action,selectedPDF())
 }
+function linkedReport(action){
+ if(!verified(shown)||(!shown.demo&&!connected)||Number($('targetOffice').value)!==-1)return alert('Select a verified all-office report.')
+ const img=$('shot')
+ if(!img.complete||!img.naturalWidth||!img.src.startsWith('data:image/jpeg'))return alert('Wait for the dashboard image to load.')
+ const p=pdfPlan(shown,-1,'all',false,'details')
+ p.cover={src:img.src,width:img.naturalWidth,height:img.naturalHeight}
+ p.file='Dashboard-'+p.file
+ p.msg=(shown.demo?'DEMO · ':'')+'*RTI & PG* · '+p.rows.length+' pending · '+count(shown,p.rows)+' overdue\nTap the yellow bar in the PDF for office-wise cases (p. 2).'
+ deliverCasePDF(action,p)
+}
 function deliverCasePDF(action,p){
  if(p.mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))return alert('Registration number cannot be rendered reliably. Check the registration number before export.')
  if(p.mode!=='summary'&&action==='share'&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
  const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
  if(action==='share'){
-  const fallback=()=>{$('hint').textContent='Use Download PDF, then attach it as a document in WhatsApp and paste the copied caption.'}
+  const fallback=()=>{$('hint').textContent='Download the PDF and attach it in WhatsApp as a document.'}
   try{
    if(!navigator.canShare?.({files:[file]}))return fallback()
    return navigator.share({files:[file],text:p.msg}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
@@ -798,6 +821,7 @@ function share(){
  <div id="officePack" hidden style="margin-top:14px;background:white;border-radius:10px;padding:12px"><b>Separate reminders for each office</b><p style="margin:6px 0">Each folder includes one filtered PDF and its WhatsApp caption. Keep the ZIP private.</p><label><input type="checkbox" id="skipEmpty"> Skip offices with no matching cases</label><br><button style="margin-top:8px;color:white;background:#153d70" onclick="downloadOffices()">Download office PDFs (ZIP)</button></div>
  <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
+ <div style="background:#102c50;color:white;padding:12px;border-radius:10px;margin-bottom:12px"><b>Dashboard + office-wise cases</b><p style="font-size:13px;margin:6px 0 10px">One PDF with a clickable yellow bar on the dashboard. Includes all registration numbers. Share only with authorised members.</p><button style="background:#ffcc3d;color:#102c50;width:100%;padding:12px" onclick="linkedReport('share')">Share linked PDF</button><div class="row" style="margin-top:8px;color:#102c50"><button onclick="linkedReport('preview')">Preview linked PDF</button><button onclick="linkedReport('download')">Download linked PDF</button></div></div>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
  <div id="ordinary"><div class=row><button onclick="textShare()">Share WhatsApp message</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
  <p id=hint role=status></p></section></div>`
