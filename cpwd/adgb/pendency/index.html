@@ -449,7 +449,8 @@ function captionText(short){
  '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there. For physical appeals, use the existing office procedure. No dashboard entry required.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
-function pdfPlan(d,i,filter,split){
+function pdfPlan(d,i,filter,split,mode='summary'){
+ if(mode!=='summary')split=false
  const group=i<0,who=group?'All offices':names(d.cfg)[i]
  const title=({all:'All pending',late:'Overdue only',soon:'Due in 0-3 days'})[filter]||filter
  const eligible=r=>filter==='all'||(filter==='late'?late(d,r):filter==='soon'?dueSoon(d,r):r[2]===filter)
@@ -464,15 +465,32 @@ function pdfPlan(d,i,filter,split){
   const divisions=[...new Set(a.map(r=>r[1]))].map(n=>[n,a.filter(r=>r[1]===n)])
   add(name,a,divisions,true)
  }
+ if(mode!=='summary'){
+  if(mode==='details')pages.length=0
+  const rank=r=>late(d,r)?0:dueSoon(d,r)?1:2
+  const sorted=[...rows].sort((a,b)=>rank(a)-rank(b)||age(d,b)-age(d,a)||a[0].localeCompare(b[0]))
+  let page
+  for(const [index,r] of sorted.entries()){
+   const chunks=(v,k)=>String(v).match(new RegExp('.{1,'+k+'}','g'))||['']
+   const columns=[chunks(r[0],13),chunks(r[1],16),chunks(r[3],23)]
+   const height=Math.max(...columns.map(x=>x.length))*10+7
+   if(!page||page.height+height>580){
+    page={name:who,items:rows,cases:[],height:0}
+    pages.push(page)
+   }
+   page.cases.push({r,columns,index,height});page.height+=height
+  }
+  if(!sorted.length)pages.push({name:who,items:rows,cases:[],height:0})
+ }
  const oldest=items=>items.length?Math.max(...items.map(r=>age(d,r)))+'d':'-'
- const msg=['*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(group?['',...units.map(([n,a])=>n+' — '+a.length+' · '+count(d,a)+' overdue')]:[]),'',...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
- return {d,who,title,rows,pages,oldest,msg,file:(d.demo?'DEMO-':'')+(who+'-'+title).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
+ const msg=[...(mode==='summary'?[]:['🔒 *Internal • Authorised recipients only*']),'*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(group?['',...units.map(([n,a])=>n+' — '+a.length+' · '+count(d,a)+' overdue')]:[]),'',...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
+ return {d,who,title,rows,pages,oldest,msg,mode,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(who+'-'+title).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
 }
 function buildReportPDF(plan){
  const {d,title,pages,oldest}=plan
  const objs=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>']
  const keys=[],navy='0.04 0.17 0.34',blue='0.08 0.33 0.68',teal='0 0.44 0.40',red='0.74 0.12 0.17',gold='0.65 0.32 0',light='0.93 0.96 0.99',white='1 1 1',gray='0.28 0.36 0.45'
- for(const [idx,{name,items,breakdown,individual}] of pages.entries()){
+ for(const [idx,{name,items,breakdown,individual,cases,height}] of pages.entries()){
   let stream=''
   function box(x,y,w,h,color){stream+=color+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
   function txt(x,y,v,size=11,bold=true,color=navy,width=520){
@@ -484,6 +502,32 @@ function buildReportPDF(plan){
   txt(26,26,d.cfg.name,12,true,white,388);txt(461,26,statusOf(d),10,true,'1 .82 .36',110)
   txt(26,64,name,26,true,white,540);txt(26,94,'RTI & PG   /   '+title+'   /   '+d.date.split('-').reverse().join('.'),13,true,white)
   const od=count(d,items),soon=upcoming(d,items)
+  if(cases){
+   const x=[28,50,124,217,306,440,502,529]
+   box(23,132,549,41,light)
+   txt(32,157,'Pending case details',15);txt(233,156,items.length+' listed',11,true,blue)
+   txt(333,156,od+' overdue',11,true,red);txt(460,156,soon+' due soon',11,true,gold)
+   box(23,181,549,23,navy)
+   ;['No.','Office','Division','Category','Registration number','Received','Age','Status'].forEach((label,j)=>txt(x[j],196,label,9,true,white))
+   const extra=Math.min(12,Math.floor((580-height)/Math.max(1,cases.length)))
+   let top=204
+   for(const entry of cases){
+    const {r,columns,index}=entry,h=entry.height+extra,y=top+11+extra/2
+    const isLate=late(d,r),near=dueSoon(d,r),color=isLate?red:near?gold:teal
+    if(index%2===0)box(23,top,549,h,light)
+    box(23,top,2.5,h,color)
+    txt(x[0],y,index+1,8,false,gray,20)
+    columns.forEach((parts,k)=>parts.forEach((part,line)=>txt(x[[1,2,4][k]],y+line*10,part,9,k!==1,k===2?blue:navy,[70,89,130][k])))
+    txt(x[3],y,r[2]==='Physical PG Appeal'?'Physical PG appl.':r[2],9,true,navy,85)
+    txt(x[5],y,r[4].split('-').reverse().join('/'),8,false,navy,59)
+    txt(x[6],y,age(d,r)+'d',8.5,true,color,25)
+    txt(x[7],y,isLate?'Overdue':near?'Soon':'In time',8.5,true,color,41)
+    top+=h
+   }
+   if(!cases.length)txt(35,234,'No cases match this selection.',12,true,teal)
+   txt(25,801,'Soon = due within 0-3 days. Age is calculated as of the report date.',9,false,gray)
+   txt(25,820,d.demo?'DEMO  |  Sample references only':'INTERNAL  |  Registration numbers included. Authorised recipients only.',10,true,red)
+  }else{
   ;[['In this report',items.length,blue],['Overdue',od,red],['Due in 0-3 days',soon,gold],['Oldest',oldest(items),teal]].forEach(([label,value,c],j)=>{
    let x=26+j*138;box(x,137,129,67,light);box(x,137,129,3,c);txt(x+10,159,label,11,true,gray);txt(x+10,192,value,23,true,c)
   })
@@ -508,6 +552,7 @@ function buildReportPDF(plan){
   txt(38,761,'Use the official portals or the usual procedure for physical appeals.',11,false,gray)
   txt(38,777,'Due soon = 0-3 days remaining. Oldest = age in days on the report date.',10,false,gray)
   txt(26,815,d.demo?'DEMO  |  Illustrative figures only':'Pendency reminder  |  No dashboard update required',10,true,gray)
+  }
   txt(511,815,(idx+1)+' / '+pages.length,10,true,gray)
   const id=objs.length;keys.push(id+' 0 R')
   objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream')
@@ -517,21 +562,30 @@ function buildReportPDF(plan){
  for(let i=1;i<objs.length;i++){xref+=String(data.length).padStart(10,'0')+' 00000 n \n';data+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
  return data+xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+data.length+'\n%%EOF\n'
 }
+function resetPDFMode(){
+ $('pdfMode').value='summary'
+ $('splitPDF').checked=false
+ attachmentMode()
+}
 function attachmentMode(){
  const active=$('attachPDF').checked,group=Number($('targetOffice').value)<0
- $('pdfPrefs').hidden=!active;$('ordinary').hidden=active;$('splitChoice').hidden=!group
+ $('pdfPrefs').hidden=!active;$('ordinary').hidden=active;$('splitChoice').hidden=!group||($('pdfMode').value||'summary')!=='summary'
  if(!active){chooseOffice();return}
  $('groupOptions').hidden=true;$('shot').hidden=true;$('shot').style.display='none'
  const p=selectedPDF()
  $('audience').textContent=p.who
- $('pdfMeta').textContent=p.title+' · '+p.rows.length+' cases · '+p.pages.length+' page(s) · No registration numbers'
+ $('pdfMeta').textContent=p.title+' · '+p.rows.length+' cases · '+p.pages.length+' page(s) · '+(p.mode==='summary'?'No registration numbers':'Internal use • Includes registration numbers. Check the recipient before sending.')
+ $('pdfMeta').style.color=p.mode==='summary'?'#143561':'#a11e32'
  shareCaption=p.msg;$('caption').innerHTML='<div style="padding:12px;background:white;color:#143561;border-radius:8px;margin-bottom:12px;overflow-wrap:anywhere">📄 '+esc(p.file)+'<br>'+p.pages.length+' page(s)</div>'+esc(p.msg).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('hint').textContent=''
 }
-function selectedPDF(){return pdfPlan(shown,Number($('targetOffice').value),$('pdfFilter').value,$('splitPDF').checked)}
+function selectedPDF(){return pdfPlan(shown,Number($('targetOffice').value),$('pdfFilter').value,$('splitPDF').checked,$('pdfMode').value||'summary')}
 function sendPDF(action){
  if(!verified(shown))return alert('Publish a verified report before sharing.')
- const p=selectedPDF(),file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
+ const p=selectedPDF()
+ if(p.mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))return alert('Registration number cannot be rendered reliably. Use the summary PDF.')
+ if(p.mode!=='summary'&&action==='share'&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
+ const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
  if(action==='share'){
   const fallback=()=>{$('hint').textContent='Use Download PDF, then attach it as a document in WhatsApp and paste the copied caption.'}
   try{
@@ -548,9 +602,10 @@ function sendPDF(action){
 function share(){
  $('paper').innerHTML=graphic(shown,false)
  $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="attachmentMode()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose all offices or one office. Select the recipient in WhatsApp.</p>
- <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" type="checkbox" onchange="attachmentMode()"> Include a PDF report</label>
+ <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="resetPDFMode()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose all offices or one office. Select the recipient in WhatsApp.</p>
+ <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" type="checkbox" onchange="resetPDFMode()"> Include a PDF report</label>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
+ <p><label>PDF contents <select id="pdfMode" onchange="attachmentMode()"><option value="summary">Summary only</option><option value="both">Summary + case details</option><option value="details">Case details only</option></select></label></p>
  <div id="splitChoice"><label><input id="splitPDF" type="checkbox" onchange="attachmentMode()"> Add a separate page for each office in the same PDF</label></div>
  <p id="pdfMeta" style="font-weight:bold" role="status"></p><div class="row"><button onclick="sendPDF('preview')">Preview PDF</button><button onclick="sendPDF('download')">Download PDF</button><button onclick="copyCaption()">Copy caption</button></div>
  <button class="go" style="width:100%;padding:14px;margin-top:12px" onclick="sendPDF('share')">Share PDF & caption</button>
