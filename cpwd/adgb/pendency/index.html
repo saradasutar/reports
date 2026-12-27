@@ -41,6 +41,23 @@ async function requestReport(operation,report){
 function portalHome(){
  $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
 }
+function sameReport(a,b){
+ const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories]
+ return !!a && !a.demo && JSON.stringify(fields(a))===JSON.stringify(fields(b))
+}
+async function saveChecked(d){
+ const expected=version+1
+ let saved
+ try{saved=await requestReport('publish',d)}
+ catch(e){if(!e.message.startsWith('Save not confirmed'))throw e}
+ $('notice').textContent='Checking the saved report against your entries…'
+ const warning='Save could not be verified. Your entries are still here. Copy them before refreshing and check History before submitting again.'
+ let check
+ try{check=await requestReport('read')}catch{throw Error(warning)}
+ if((saved&&saved.version!==expected)||check.version!==expected||!Array.isArray(check.reports)||check.reports.length!==Math.min(30,expected)||!sameReport(check.reports.at(-1),d))throw Error(warning)
+ historyList=check.reports;version=check.version;shown=historyList.at(-1);draft=structuredClone(shown);busy=false;render()
+ $('notice').textContent='✓ Saved and verified • '+shown.date+' • '+shown.rows.length+' pending • Report '+version+' • Ready to share'
+}
 function startPortal(){
  if(window.location.hash.startsWith('#reply?'))return startPage()
  if(!session()){
@@ -194,10 +211,7 @@ function publish(){
  if(portalMode){
  if(!connected)return alert('Administrator access required.')
  busy=true;$('panel').inert=true;$('tabs').inert=true;$('notice').textContent='Saving to the ADG(B) database…'
- requestReport('publish',d).then(result=>{
- if(result.version!==version+1)throw Error('Check History before retrying.')
- version=result.version;done()
- }).catch(e=>{busy=false;$('notice').textContent=e.message;alert(e.message)}).finally(()=>{$('tabs').inert=false;$('panel').inert=false})
+ saveChecked(d).catch(e=>{busy=false;$('notice').textContent=e.message;alert(e.message)}).finally(()=>{$('tabs').inert=false;$('panel').inert=false})
  return
  }
  if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
