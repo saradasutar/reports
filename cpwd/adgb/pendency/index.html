@@ -486,11 +486,83 @@ function pdfPlan(d,i,filter,split,mode='summary'){
  const msg=[...(mode==='summary'?[]:['🔒 *Internal • Authorised recipients only*']),'*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(group?['',...units.map(([n,a])=>n+' — '+a.length+' · '+count(d,a)+' overdue')]:[]),'',...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
  return {d,who,title,rows,pages,oldest,msg,mode,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(who+'-'+title).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
 }
+// Shared copies contain summary counts only. The recipient never needs a portal session.
+function summaryURL(d,i){
+ if(!verified(d)||(!d.demo&&!connected))throw Error('Publish this report first.')
+ const group=i<0,units=groups(d).filter((_,index)=>group||i===index)
+ const rows=units.flatMap(([,a])=>a)
+ const categories=labels.map(k=>{const a=rows.filter(r=>r[2]===k);return [a.length,count(d,a)]})
+ const stats=units.map(([n,a])=>[n,a.length,count(d,a),upcoming(d,a),a.length?Math.max(...a.map(r=>age(d,r))):0])
+ const payload=[d.demo?1:0,d.date,d.cfg.name,group?1:0,categories,stats]
+ const defaults=names(base)
+ const values=[...categories.flat(),...stats.flatMap(r=>r.slice(1))]
+ const compact=d.cfg.name===base.name&&stats.every(([n])=>defaults.includes(n))&&values.every(v=>Number.isInteger(v)&&v>=0&&v<255)&&Number(d.date.slice(0,4))>=2000&&Number(d.date.slice(0,4))<=2099
+ const bytes=compact?Uint8Array.from([1,d.demo?1:0,group?1:0,Number(d.date.slice(2,4)),Number(d.date.slice(5,7)),Number(d.date.slice(8)),...categories.flat(),...stats.flatMap(([n,...v])=>[defaults.indexOf(n),...v])]):new TextEncoder().encode(JSON.stringify(payload))
+ if(bytes.length>1300)throw Error('Summary too large for a message link. Select one office or attach a PDF.')
+ const code=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+ return 'https://saradasutar.github.io/reports/cpwd/adgb/pendency/?summary=1#pdf1-'+code
+}
+function readSummary(code){
+ const fail=()=>{throw Error('Incomplete or invalid link. Ask the sender for the full link.')}
+ if(!/^[A-Za-z0-9_-]{1,1800}$/.test(code))fail()
+ const raw=atob(code.replaceAll('-','+').replaceAll('_','/'))
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0))
+ let data
+ if(bytes[0]===1){
+  if(bytes.length<21||(bytes.length-16)%5)fail()
+  const two=v=>String(v).padStart(2,'0'),stats=[]
+  for(let j=16;j<bytes.length;j+=5)stats.push([names(base)[bytes[j]],...bytes.slice(j+1,j+5)])
+  data=[bytes[1],'20'+two(bytes[3])+'-'+two(bytes[4])+'-'+two(bytes[5]),base.name,bytes[2],labels.map((_,j)=>Array.from(bytes.slice(6+j*2,8+j*2))),stats]
+ }else data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+ const [demo,date,org,group,cat,stats]=data
+ const label=v=>typeof v==='string'&&v.trim()&&v.length<=160&&!/[\x00-\x1f]/.test(v)
+ const valid=v=>Number.isSafeInteger(v)&&v>=0&&v<1000000
+ if(![0,1].includes(demo)||![0,1].includes(group)||!label(org)||!/^\d{4}-\d\d-\d\d$/.test(date)||new Date(date).toISOString().slice(0,10)!==date||!Array.isArray(cat)||cat.length!==5||!Array.isArray(stats)||!stats.length||(!group&&stats.length!==1))fail()
+ const metric=([length,od,soon=0,days=0])=>{
+  if(![length,od,soon,days].every(valid)||od+soon>length||(!length&&days))fail()
+  return {length,od,soon,days}
+ }
+ const categories=cat.map(v=>{if(!Array.isArray(v)||v.length!==2)fail();return metric(v)})
+ const units=stats.map(v=>{if(!Array.isArray(v)||v.length!==5||!label(v[0]))fail();return [v[0],metric(v.slice(1))]})
+ const sum=(list,key)=>list.reduce((n,v)=>n+v[key],0)
+ const values=units.map(u=>u[1])
+ const items=metric([sum(values,'length'),sum(values,'od'),sum(values,'soon'),Math.max(...values.map(v=>v.days))])
+ if(items.length!==sum(categories,'length')||items.od!==sum(categories,'od'))fail()
+ const who=group?'All offices':units[0][0],pages=[]
+ for(let j=0;j<units.length;j+=10)pages.push({name:who,items,breakdown:units.slice(j,j+10),categories})
+ return {d:{demo:!!demo,date,cfg:{name:org},shared:true},who,title:'All pending',oldest:v=>v.length?v.days+'d':'-',pages,file:(demo?'DEMO-':'')+'RTI-PG-'+who.replace(/[^A-Za-z0-9]+/g,'-')+'-'+date+'.pdf'}
+}
+function showSharedPDF(){
+ $('tabs').innerHTML='';$('report').hidden=true;$('notice').textContent=''
+ try{
+  const plan=readSummary(window.location.hash.slice(6)),a=plan.pages[0].items
+  const url=URL.createObjectURL(new Blob([buildReportPDF(plan)],{type:'application/pdf'}))
+  $('panel').innerHTML='<section style="max-width:520px;margin:6vh auto;padding:24px"><b>'+esc(plan.d.cfg.name)+'</b><h2>'+esc(plan.who)+'</h2><p>RTI &amp; PG · '+plan.d.date.split('-').reverse().join('.')+' · '+(plan.d.demo?'DEMO':'Shared copy')+'</p><h3>'+a.length+' pending · <span style="color:#b52235">'+a.od+' overdue</span></h3><p>'+a.soon+' due in 0–3 days · Oldest '+plan.oldest(a)+'</p><a class="go" style="display:block;text-align:center;padding:16px;border-radius:10px;text-decoration:none;font-weight:bold" href="'+url+'" download="'+plan.file+'">Download summary PDF</a><p><a href="'+url+'" target="_blank" rel="noopener">Open PDF</a></p><small>Figures are from the shared message. This dated copy does not update. Confirm the source with the sender.</small></section>'
+ }catch{$('panel').textContent='This summary link is incomplete or invalid. Request the full link from the sender.'}
+}
+function withPDFLink(caption){
+ const input=$('linkPDF'),preview=$('linkPreview')
+ if(preview){preview.hidden=true;preview.removeAttribute?.('href')}
+ if(!input?.checked||$('attachPDF')?.checked)return caption
+ try{
+  const url=summaryURL(shown,Number($('targetOffice').value))
+  readSummary(url.split('#pdf1-')[1])
+  preview.href=url;preview.hidden=false
+  return caption+'\n\n📥 *Download summary PDF*\n'+url
+ }catch(e){input.checked=false;alert(e.message);return caption}
+}
+function togglePDFLink(){
+ if(+$('targetOffice').value>=0)chooseOffice()
+ else changeCaption($('full').className!=='on')
+}
+
 function buildReportPDF(plan){
+ const count=(d,v)=>d.shared?v.od:v.filter(r=>late(d,r)).length
+ const upcoming=(d,v)=>d.shared?v.soon:v.filter(r=>dueSoon(d,r)).length
  const {d,title,pages,oldest}=plan
  const objs=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>']
  const keys=[],navy='0.04 0.17 0.34',blue='0.08 0.33 0.68',teal='0 0.44 0.40',red='0.74 0.12 0.17',gold='0.65 0.32 0',light='0.93 0.96 0.99',white='1 1 1',gray='0.28 0.36 0.45'
- for(const [idx,{name,items,breakdown,individual,cases,height}] of pages.entries()){
+ for(const [idx,{name,items,breakdown,individual,cases,height,categories}] of pages.entries()){
   let stream=''
   function box(x,y,w,h,color){stream+=color+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
   function txt(x,y,v,size=11,bold=true,color=navy,width=520){
@@ -499,7 +571,7 @@ function buildReportPDF(plan){
    stream+='BT /F'+(bold?2:1)+' '+font+' Tf '+color+' rg '+x+' '+(842-y)+' Td ('+t.replace(/[()\\]/g,'\\$&')+') Tj ET\n'
   }
   box(0,0,595,112,navy);box(0,112,595,4,teal)
-  txt(26,26,d.cfg.name,12,true,white,388);txt(461,26,statusOf(d),10,true,'1 .82 .36',110)
+  txt(26,26,d.cfg.name,12,true,white,388);txt(461,26,d.shared&&!d.demo?'SHARED COPY':statusOf(d),10,true,'1 .82 .36',110)
   txt(26,64,name,26,true,white,540);txt(26,94,'RTI & PG   /   '+title+'   /   '+d.date.split('-').reverse().join('.'),13,true,white)
   const od=count(d,items),soon=upcoming(d,items)
   if(cases){
@@ -533,7 +605,7 @@ function buildReportPDF(plan){
   })
   txt(26,235,'Pending by category',15);box(202,227,8,8,teal);txt(215,235,'Within limit',10,true,teal);box(306,227,8,8,red);txt(319,235,'Overdue',10,true,red);txt(433,235,'Cases',10,true,gray);txt(515,235,'Overdue',10,true,red)
   labels.forEach((cat,j)=>{
-   const list=items.filter(r=>r[2]===cat),y=261+j*25
+   const list=d.shared?categories[j]:items.filter(r=>r[2]===cat),y=261+j*25
    txt(26,y,cat,11);box(177,y-9,222,9,light)
    const w=222/Math.max(1,items.length);box(177,y-9,w*list.length,9,teal);box(177,y-9,w*count(d,list),9,red)
    txt(443,y,list.length,12);txt(535,y,count(d,list),12,true,red)
@@ -563,6 +635,7 @@ function buildReportPDF(plan){
  return data+xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+data.length+'\n%%EOF\n'
 }
 function changeRecipient(){
+ $('linkPDF').checked=false
  $('attachPDF').checked=false
  $('pdfFilter').value='all'
  resetPDFMode()
@@ -621,6 +694,8 @@ function downloadOffices(){
 
 function attachmentMode(){
  const active=$('attachPDF').checked,group=Number($('targetOffice').value)<0
+ $('linkBox').hidden=active
+ if(active)$('linkPDF').checked=false
  $('officePack').hidden=!connected||shown.demo||!group;
  $('pdfPrefs').hidden=!active;$('ordinary').hidden=active;$('splitChoice').hidden=!group||($('pdfMode').value||'summary')!=='summary'
  if(!active){chooseOffice();return}
@@ -655,9 +730,10 @@ function sendPDF(action){
 
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose all offices or one office. Select the recipient in WhatsApp.</p>
- <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="resetPDFMode()"> ${shown.demo?'Preview a sample PDF':'Include a PDF report'}</label><small style="display:block;margin:6px 0">Optional for this reminder only. No PDF or document link is included in text-only messages.</small>
+ <div id="linkBox" style="padding:12px;background:#e7f7f1;border-radius:10px;margin-bottom:10px"><label style="font-weight:750"><input id="linkPDF" type="checkbox" autocomplete="off" onchange="togglePDFLink()"> ${shown.demo?'Try sample PDF download link':'Include PDF download link in WhatsApp'}</label><p style="margin:5px 0;font-size:13px">Optional · Anyone with the link can download this dated summary. No case numbers. Forwarded copies cannot be withdrawn.</p><a id="linkPreview" hidden target="_blank" rel="noopener noreferrer">Check the office download page ↗</a></div>
+ <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="resetPDFMode()"> ${shown.demo?'Preview a sample PDF':'Include a PDF report'}</label><small style="display:block;margin:6px 0">Optional for this reminder only. Choose either a PDF attachment or a summary link.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
  <p><label>PDF contents <select id="pdfMode" onchange="attachmentMode()"><option value="summary">Summary only</option><option value="both">Summary + case details</option><option value="details">Case details only</option></select></label></p>
  <div id="splitChoice"><label><input id="splitPDF" type="checkbox" onchange="attachmentMode()"> Add a separate page for each office in the same PDF</label></div>
@@ -667,9 +743,9 @@ function share(){
  <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
- <div id="ordinary"><div class=row><button onclick="textShare()">WhatsApp text only</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
+ <div id="ordinary"><div class=row><button onclick="textShare()">Share WhatsApp message</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
  <p id=hint role=status></p></section></div>`
- $('attachPDF').checked=false;changeCaption(true);changeFormat(layout)
+ $('linkPDF').checked=false;$('attachPDF').checked=false;changeCaption(true);changeFormat(layout)
 }
 function officeAlert(d,i){
  const [name,a]=groups(d)[i],o=count(d,a),u=upcoming(d,a),old=Math.max(0,...a.map(r=>age(d,r)))
@@ -683,13 +759,13 @@ function chooseOffice(){
  $('shot').style.display=single?'none':''
  $('audience').textContent=single?groups(shown)[i][0]:'All offices'
  if(!single){$('hint').textContent='';changeCaption(true);return}
- shareCaption=officeAlert(shown,i)
+ shareCaption=withPDFLink(officeAlert(shown,i))
  $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('hint').textContent='Only this office’s totals are included. No case numbers are shared.'
 }
 let shareCaption=''
 function changeCaption(short){
- shareCaption=captionText(short);$('caption').textContent=shareCaption; $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
+ shareCaption=withPDFLink(captionText(short));$('caption').textContent=shareCaption; $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
 function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
@@ -1005,6 +1081,7 @@ function startPage(){
  render(['#share','#cases'].includes(hash)?4:0)
 }
 
-if(portalMode){startPortal();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
+if(window.location?.hash?.startsWith('#pdf1-')||window.location?.search==='?summary=1'){showSharedPDF();window.addEventListener('hashchange',showSharedPDF)}
+else if(portalMode){startPortal();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
 else if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
