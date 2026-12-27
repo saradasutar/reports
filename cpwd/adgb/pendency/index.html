@@ -6,7 +6,7 @@
 #report{font-variant-numeric:tabular-nums}header .tools button{border:0}header .tools button:not(.go){color:#173958}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.totals button{border:0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;padding:9px 15px}.totals button:hover{box-shadow:inset 0 0 0 2px currentColor}.totals button:nth-child(1){background:#dbe9fb}.totals button:nth-child(2){background:#ffe1e6}.totals button:nth-child(3){background:#ffedca}.totals button:nth-child(4){background:#d4f4e9}.split{justify-content:space-between}.key,.note{font-size:13px;color:#445970;margin:7px 0}.key b{margin-right:14px;color:#b3263f}.key b:nth-child(2){color:#9d5400}.key b:nth-child(3){color:#087460}.track{display:flex;background:#dae4ef;height:7px;border-radius:4px;overflow:hidden;max-width:260px;margin:3px 0}.track i{height:100%}.compare td,.compare th,#matrix td,#matrix th{padding:5px 8px}.compare td:first-child{width:31%}td button:hover{color:white}.v6{color:#b3263f}.v7{color:#945000}.v5{font-weight:750}.recognition{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#d5f2e8;color:#075e50;border-radius:8px}.compare td,.compare th,#matrix td,#matrix th{overflow-wrap:anywhere}tfoot td{color:white!important}#report td button{white-space:normal;overflow-wrap:anywhere}#report td:first-child button{text-align:left}
 @media screen and (max-width:700px){.totals{gap:4px}.totals button{display:block;padding:6px 1px;font-size:11px}.totals strong{font-size:25px}.compare td,.compare th,#matrix td,#matrix th{padding:5px 1px;font-size:11px}.compare td:first-child{width:24%}.compare td button{font-size:12px}.key,.note{font-size:11px}.key b{margin-right:6px}.split .row{gap:3px}.split button{font-size:11px;padding:7px 5px}header{flex-wrap:wrap}.recognition{font-size:12px;gap:4px}#matrix th:first-child{width:22%}}
 @media print{header{padding:7px 12px}header h1{font-size:20px;margin:1px}header,section,.totals{margin:4px 0}.compare td,.compare th,#matrix td,#matrix th{padding:2px 7px}.totals button{padding:4px 9px}.totals strong{font-size:23px}.track{height:4px;margin:1px 0}h3{font-size:15px;margin:0}.note,.key{margin:3px 0;font-size:11px}.recognition{font-size:12px;padding:4px}}
-#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} .pdfCase{margin:12px 0;padding:12px;min-width:0;border:1px solid #c5d7e7;border-radius:12px;background:#f5faff}.pdfCase legend{overflow-wrap:anywhere;font-weight:700}.pdfCase label{max-width:100%;font-size:13px}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%;background:white}#details{overflow-wrap:anywhere}</style>
+#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} .pdfCase{margin:12px 0;padding:12px;min-width:0;border:1px solid #c5d7e7;border-radius:12px;background:#f5faff}.pdfCase legend{overflow-wrap:anywhere;font-weight:700}.pdfCase label{max-width:100%;font-size:13px}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%;background:white}#details{overflow-wrap:anywhere}.quickbar{display:flex;gap:6px;overflow:auto;align-items:center;padding:1px 0 8px}.quickbar button{font-size:13px;white-space:nowrap;padding:8px 10px}.quickbar .priorityPDF{background:#fff0ef;border-color:#f5c6c1;color:#982a22}.quickbar .soonPDF{background:#fff6da;color:#855100}.quickbar button:hover{background:#143561;color:white}#pdfPrefs{scroll-margin:12px}</style>
 <main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main><div id="paper"></div>
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
 <script>
@@ -465,7 +465,7 @@ function pdfPlan(d,i,filter,split){
   add(name,a,divisions,true)
  }
  const oldest=items=>items.length?Math.max(...items.map(r=>age(d,r)))+'d':'-'
- const msg=['*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(group?['',...units.map(([n,a])=>n+' — '+a.length+' · '+count(d,a)+' overdue')]:[]),'',...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
+ const msg=['*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(group?['',...units.map(([n,a])=>n+' — '+a.length+' · '+count(d,a)+' overdue')]:[]),'',...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
  return {d,who,title,rows,pages,oldest,msg,file:(d.demo?'DEMO-':'')+(who+'-'+title).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
 }
 function buildReportPDF(plan){
@@ -507,7 +507,7 @@ function buildReportPDF(plan){
   txt(38,742,items.length?'Please prioritise overdue cases and those due within three days.':'No pending cases in this selection.',12,true,navy)
   txt(38,761,'Use the official portals or the usual procedure for physical appeals.',11,false,gray)
   txt(38,777,'Due soon = 0-3 days remaining. Oldest = age in days on the report date.',10,false,gray)
-  txt(26,815,d.demo?'DEMO  |  Illustrative figures only':'ADG(B)  |  Pendency reminder  |  No dashboard update required',10,true,gray)
+  txt(26,815,d.demo?'DEMO  |  Illustrative figures only':'Pendency reminder  |  No dashboard update required',10,true,gray)
   txt(511,815,(idx+1)+' / '+pages.length,10,true,gray)
   const id=objs.length;keys.push(id+' 0 R')
   objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream')
@@ -811,10 +811,30 @@ function graphic(d,m=false){
  return s+'</svg>'
 }
 function setView(mode){detail=mode==='Details';if(!detail)layout=mode;dashboard()}
+function quickReport(i=-1,filter='all'){
+ if(!verified(shown))return
+ render(4)
+ $('targetOffice').value=String(i)
+ $('pdfFilter').value=filter
+ $('attachPDF').checked=true
+ $('splitPDF').checked=false
+ attachmentMode()
+ $('pdfPrefs').scrollIntoView({block:'nearest'})
+}
+function reminders(d){
+ if(!verified(d))return ''
+ const urgent=comparison(d).filter(x=>x.o||x.u).sort((a,b)=>b.o-a.o||b.u-a.u)
+ return '<div class="tools quickbar"><button class="go" onclick="quickReport()">Group PDF · '+d.rows.length+' pending</button>'+urgent.map(x=>{
+ const lateOnly=x.o>0,items=x.a.filter(r=>lateOnly?late(d,r):dueSoon(d,r))
+ const oldest=Math.max(...items.map(r=>age(d,r)))
+ return '<button class="'+(lateOnly?'priorityPDF':'soonPDF')+'" onclick="quickReport('+x.i+',\''+(lateOnly?'late':'soon')+'\')" title="Open reminder PDF and caption"><strong>'+esc(x.name)+'</strong> · '+items.length+(lateOnly?' overdue':' due soon')+' · oldest '+oldest+'d</button>'
+ }).join('')+(urgent.length?'':'<strong style="color:#00775f">No overdue cases or deadlines in the next three days</strong>')+'</div>'
+}
+
 function dashboard(){
- const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'
+ const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'+reminders(shown)
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
- else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Open Details for sorting and previous-review figures.</div>'
+ else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Select a reminder above to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
  $('paper').innerHTML=graphic(shown,false)
 }
