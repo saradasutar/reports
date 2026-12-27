@@ -6,7 +6,7 @@
 #report{font-variant-numeric:tabular-nums}header .tools button{border:0}header .tools button:not(.go){color:#173958}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.totals button{border:0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;padding:9px 15px}.totals button:hover{box-shadow:inset 0 0 0 2px currentColor}.totals button:nth-child(1){background:#dbe9fb}.totals button:nth-child(2){background:#ffe1e6}.totals button:nth-child(3){background:#ffedca}.totals button:nth-child(4){background:#d4f4e9}.split{justify-content:space-between}.key,.note{font-size:13px;color:#445970;margin:7px 0}.key b{margin-right:14px;color:#b3263f}.key b:nth-child(2){color:#9d5400}.key b:nth-child(3){color:#087460}.track{display:flex;background:#dae4ef;height:7px;border-radius:4px;overflow:hidden;max-width:260px;margin:3px 0}.track i{height:100%}.compare td,.compare th,#matrix td,#matrix th{padding:5px 8px}.compare td:first-child{width:31%}td button:hover{color:white}.v6{color:#b3263f}.v7{color:#945000}.v5{font-weight:750}.recognition{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#d5f2e8;color:#075e50;border-radius:8px}.compare td,.compare th,#matrix td,#matrix th{overflow-wrap:anywhere}tfoot td{color:white!important}#report td button{white-space:normal;overflow-wrap:anywhere}#report td:first-child button{text-align:left}
 @media screen and (max-width:700px){.totals{gap:4px}.totals button{display:block;padding:6px 1px;font-size:11px}.totals strong{font-size:25px}.compare td,.compare th,#matrix td,#matrix th{padding:5px 1px;font-size:11px}.compare td:first-child{width:24%}.compare td button{font-size:12px}.key,.note{font-size:11px}.key b{margin-right:6px}.split .row{gap:3px}.split button{font-size:11px;padding:7px 5px}header{flex-wrap:wrap}.recognition{font-size:12px;gap:4px}#matrix th:first-child{width:22%}}
 @media print{header{padding:7px 12px}header h1{font-size:20px;margin:1px}header,section,.totals{margin:4px 0}.compare td,.compare th,#matrix td,#matrix th{padding:2px 7px}.totals button{padding:4px 9px}.totals strong{font-size:23px}.track{height:4px;margin:1px 0}h3{font-size:15px;margin:0}.note,.key{margin:3px 0;font-size:11px}.recognition{font-size:12px;padding:4px}}
-#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} </style>
+#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} .pdfCase{margin:12px 0;padding:12px;min-width:0;border:1px solid #c5d7e7;border-radius:12px;background:#f5faff}.pdfCase legend{overflow-wrap:anywhere;font-weight:700}.pdfCase label{max-width:100%;font-size:13px}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%;background:white}#details{overflow-wrap:anywhere}</style>
 <main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main><div id="paper"></div>
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
 <script>
@@ -232,11 +232,155 @@ function useImport(replace){
  }catch(e){$('importError').textContent=e.message}
 }
 
+let pdfEngine
+async function pdfModule(name,expected){
+ for(const root of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+  try{
+   const r=await fetch(root+'pdfjs-dist@5.6.205/build/'+name+'.min.mjs',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)})
+   if(!r.ok)continue
+   const bytes=await r.arrayBuffer()
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
+   if(digest===expected)return URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))
+  }catch{}
+ }
+ throw Error('PDF reader unavailable. Try a current browser with internet access or use CSV.')
+}
+async function getReader(){
+ if(pdfEngine)return pdfEngine
+ const [moduleURL,worker]=await Promise.all([pdfModule('pdf','2221020ea508479dcc1221f36f2731656339230097c69ba1f78802832c0ad685'),pdfModule('pdf.worker','51a2fd1ea47f1a9b0814e65e0c336c739c54957795ee774e8f93cb81e8028dd1')])
+ const lib=await import(moduleURL)
+ lib.GlobalWorkerOptions.workerSrc=worker
+ return pdfEngine=lib
+}
+function pdfLines(items){
+ const lines=[]
+ for(const [x,y,s] of [...items].sort((a,b)=>b[1]-a[1]||a[0]-b[0])){
+  if(!lines.length||Math.abs(lines.at(-1).y-y)>2)lines.push({y,cells:[]})
+  lines.at(-1).cells.push({x,s})
+ }
+ return lines.map(l=>({...l,text:l.cells.sort((a,b)=>a.x-b.x).map(c=>c.s).join(' ')}))
+}
+function officeGuess(s){
+ const known=[[/\bADG\b/i,'ADG(B)'],[/\bHAL(?:PD|PED)?\b/i,'CE(HAL)'],[/\bCE\s*[-( ]\s*(?:Bangalore|Bengaluru|B\))/i,'CE(B)'],[/\bSE\s*&\s*PD\b/i,'SE&PD'],[/\b(?:Mysore|Mysuru|Mangalore|Raichur)\b/i,'SE Mysore'],[/\b(?:Hubli|Hubballi|Kalaburagi|Gulbarga)\b/i,'SE Hubli']]
+ const found=known.filter(([re,n])=>re.test(s)&&names(draft.cfg).includes(n))
+ return found.length===1?found[0][1]:''
+}
+function ageSummary(lines){
+ const title=lines.map(l=>l.text).join(' ')
+ if(!/Age wise .*Pendency Report/i.test(title)||!/CPIO|FAA/i.test(title))return null
+ const type=/Appeal|\bFAA\b/i.test(title)?'RTI Appeal':'RTI'
+ const date=title.match(/as on (\d{4}-\d\d-\d\d)/i)?.[1]||'Date unavailable'
+ let totals,rows=[]
+ for(const l of lines){
+  const nums=l.cells.filter(c=>/^\d+$/.test(c.s))
+  if(nums.length===9&&/\bTotal\b/i.test(l.text)){totals=nums.map(c=>+c.s);continue}
+  if(nums.length===10){
+   const nearby=lines.filter(q=>Math.abs(q.y-l.y)<=24).flatMap(q=>q.cells.filter(c=>c.x>nums[0].x+3&&c.x<nums[1].x-5)).map(c=>c.s).join(' ')
+   rows.push({name:officeGuess(nearby),serial:nums[0].s,values:nums.slice(1).map(c=>+c.s)})
+  }
+ }
+ if(!totals||!rows.length||!totals.every((v,i)=>v===rows.reduce((a,r)=>a+r.values[i],0)))throw Error('Age table totals could not be reconciled. Use the detailed export.')
+ return {type,date,totals,rows}
+}
+function summaryHTML(s){
+ const merged=new Map()
+ for(const r of s.rows){
+  const name=r.name||'Check source row '+r.serial
+  const v=merged.get(name)||Array(9).fill(0)
+  merged.set(name,v.map((n,i)=>n+r.values[i]))
+ }
+ const row=(name,v)=>'<tr><th>'+esc(name)+'</th>'+[0,1,2,3,4,6,7,8].map(i=>'<td>'+v[i]+'</td>').join('')+'</tr>'
+ return '<h3>'+s.type+' · '+s.totals[0]+' pending · '+s.date+'</h3><div class="scroll" style="overflow:auto"><table><thead><tr><th>Office</th><th>Total</th><th>With citizen</th><th>&lt;10d</th><th>10–20d</th><th>21–30d</th><th>31–60d</th><th>61–90d</th><th>&gt;90d</th></tr></thead><tbody>'+[...merged].map(([n,v])=>row(n,v)).join('')+'</tbody><tfoot>'+row('Total',s.totals)+'</tfoot></table></div><p>Summary only. Check office mapping against the PDF. Registration numbers and receipt dates are missing, so these totals stay out of the case list.</p>'
+}
+function pdfDate(s){
+ const dates=s.match(/\b(?:\d{4}-\d\d-\d\d|\d{1,2}[./-]\d{1,2}[./-]\d{4})\b/g)||[]
+ if(dates.length!==1)return ''
+ const a=dates[0].split(/[./-]/)
+ if(a[0].length===4)return dates[0]
+ return a[2]+'-'+a[1].padStart(2,'0')+'-'+a[0].padStart(2,'0')
+}
+function pdfCases(lines){
+ const header=lines.slice(0,6).map(l=>l.text).join(' ')
+ const history=/ACTION HISTORY OF RTI/i.test(header)
+ const rows=[]
+ for(const l of lines){
+  const matches=[...l.text.matchAll(/\b(?:[A-Z][A-Z0-9_-]{1,19}(?:\/[A-Z0-9_-]+){2,6}\/\d{2,}|[A-Z][A-Z0-9_-]{1,19}\/[A-Z]+\/\d{4}\/\d{2,})\b/gi)]
+  for(const m of matches){
+   const ref=m[0],pg=/^(?:CPGRAMS?|PG|DARPG)\/|\/G\/|CPGRAMS|public grievance/i.test(ref+' '+header)
+   let cat=/\/PHY\//i.test(ref)?'Physical PG Appeal':/\/A\//i.test(ref)?(pg?'PG Appeal':/RTI|^CPWD/i.test(header+' '+ref)||/^CPWD/i.test(ref)?'RTI Appeal':''):/\/R\//i.test(ref)||history?'RTI':pg?'PG':''
+   const txt=history?lines.map(x=>x.text).join(' '):l.text
+   const office=officeGuess(txt),divisions=draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[]
+   const divs=divisions.filter(d=>txt.toLowerCase().includes(d.toLowerCase()))
+   const date=history?pdfDate(lines.find(q=>/RTI REQUEST/i.test(q.text)&&pdfDate(q.text))?.text||''):matches.length===1?pdfDate(l.text):''
+   rows.push([office,divs.length===1?divs[0]:'',cat,ref,date])
+  }
+ }
+ return rows
+}
+function pdfOptions(values,selected){
+ return '<option value="">Choose…</option>'+values.map(v=>'<option '+(v===selected?'selected':'')+'>'+esc(v)+'</option>').join('')
+}
+function pdfDivs(office){return draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[]}
+function pdfCard(r,i,source){
+ return '<fieldset class="pdfCase"><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div></fieldset>'
+}
+function acceptPDF(){
+ try{
+  const rows=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked).map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim()))
+  if(!rows.length)throw Error('Tick Include for each pending case you verified.')
+  if(rows.some(r=>r.length!==5||r.some(x=>!x||/[\r\n\t]/.test(x))))throw Error('Complete all five fields for each selected case.')
+  const raw=$('raw'),merged=[raw.value.trimEnd(),...rows.map(r=>r.join('\t'))].filter(Boolean).join('\n')
+  const d=parse(merged)
+  raw.value=merged;$('dlg').close();review()
+  $('importMessage').textContent=rows.length+' added · '+d.rows.length+' cases in draft. Check all sources before publication.'
+ }catch(e){$('pdfError').textContent=e.message}
+}
+async function stagePDF(input){
+ const files=Array.from(input.files),msg=$('importMessage'),raw=$('raw')
+ input.value=''
+ if(!files.length)return
+ let cards=[],notes=[],warnings=[],pages=0
+ const panel=$('panel')
+ try{
+  if(files.length>10||files.reduce((n,f)=>n+f.size,0)>25000000)throw Error('Choose up to 10 PDFs totalling 25 MB or less.')
+  panel.inert=true;$('tabs').inert=true;msg.textContent='Loading the PDF reader…'
+  const lib=await getReader()
+  for(const f of files){
+   let task
+   try{
+    task=lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,stopAtErrors:true})
+    const doc=await task.promise
+    if(pages+doc.numPages>100)throw Error('Split your files into batches of 100 pages or fewer.')
+    pages+=doc.numPages
+    for(let p=1;p<=doc.numPages;p++){
+     const source=f.name+' · page '+p
+     msg.textContent='Reading '+source
+     const page=await doc.getPage(p),tc=await page.getTextContent()
+     const lines=pdfLines(tc.items.filter(i=>i.str?.trim()).map(i=>[Math.round(i.transform[4]),Math.round(i.transform[5]),i.str.trim()]))
+     if(!lines.length){warnings.push(source+' — No readable text. Use a text PDF or CSV.');continue}
+     let summary
+     try{summary=ageSummary(lines)}catch(e){warnings.push(source+' — '+e.message);continue}
+     if(summary){notes.push('<small>'+esc(source)+'</small>'+summaryHTML(summary));continue}
+     const rows=pdfCases(lines)
+     if(!rows.length)warnings.push(source+' — No recognised registration numbers. Check the source manually.')
+     for(const r of rows)cards.push(pdfCard(r,cards.length,source))
+     page.cleanup()
+    }
+   }catch(e){warnings.push(f.name+' — '+(e.name==='PasswordException'?'Use an unlocked copy.':e.message.startsWith('Split your')?e.message:'Cannot read this PDF. Use CSV or enter manually.'))}
+   finally{if(task)await task.destroy()}
+  }
+  if(raw!==$('raw'))return
+  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible cases</h3><p>Compare the count with each source. Check that each case is still pending and that the date is its receipt date. Correct suggestions and tick Include for verified cases only.</p>'+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
+  msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
+ }catch(e){msg.textContent=e.message}
+ finally{panel.inert=false;$('tabs').inert=false}
+}
+
 function editor(){
  if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
  $('panel').innerHTML=`<section><h3>${esc(draft.cfg.name)} · Draft</h3><label>Report date <input type=date id=day value="${draft.date}"></label>
- <div style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><div class=row><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div>
- <p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
+ <div style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><div class=row><button type="button" class="go" onclick="$('pdfFile').click()">Upload PDFs</button><input id="pdfFile" type="file" accept=".pdf,application/pdf" multiple hidden onchange="stagePDF(this)"><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div>
+ <p>Choose text PDFs for RTI or CPGRAMS. Review suggested cases before adding them. Age tables open as summaries only. PDFs stay on this device.</p><p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
