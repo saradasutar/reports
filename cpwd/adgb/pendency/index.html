@@ -759,10 +759,19 @@ function attachmentMode(){
  $('hint').textContent=''
 }
 function selectedPDF(){return pdfPlan(shown,Number($('targetOffice').value),$('pdfFilter').value,false,'details')}
+function openPending(){
+ if(!shown.demo&&!connected)return alert('Sign in to the ADG(B) portal as administrator to download case details.')
+ if(!verified(shown))return alert('Publish a verified report before downloading.')
+ const i=Number($('targetOffice').value)
+ if(!Number.isInteger(i)||i< -1||i>=names(shown.cfg).length)return alert('Select an office first.')
+ deliverCasePDF('preview',pdfPlan(shown,i,'all',false,'details'))
+}
 function sendPDF(action){
  if(!$('attachPDF').checked||(!connected&&!shown.demo))return
  if(!verified(shown))return alert('Publish a verified report before sharing.')
- const p=selectedPDF()
+ return deliverCasePDF(action,selectedPDF())
+}
+function deliverCasePDF(action,p){
  if(p.mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))return alert('Registration number cannot be rendered reliably. Check the registration number before export.')
  if(p.mode!=='summary'&&action==='share'&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
  const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
@@ -781,7 +790,7 @@ function sendPDF(action){
 
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:16px"><b id="audience">All offices</b><br><small>WhatsApp preview · Nothing sent</small></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button type="button" onclick="openPending()" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose all offices or one office. Select the recipient in WhatsApp.</p>
  <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Preview pending case list (PDF)':'Attach pending case list (PDF)'}</label><small style="display:block;margin:6px 0">Optional · Includes registration numbers. Select the intended office before sharing.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
