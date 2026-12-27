@@ -168,9 +168,76 @@ function startNew(){
  if(!draft.demo&&!confirm('Clear this draft? Saved snapshots remain available.'))return
  shown=draft={cfg,date:today(),rows:[]};render(2)
 }
+const columns=['Office','Division','Category','Registration number','Receipt date']
+let importDraft=null
+function templateCSV(){
+ const a=document.createElement('a')
+ a.download='Pendency-template.csv'
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+columns.join(',')+'\r\n'],{type:'text/csv;charset=utf-8'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function readTable(src){
+ src=src.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n')
+ const lines=src.split('\n').filter(s=>s.trim())
+ if(!lines.length)throw Error('The file is empty.')
+ const delimiter=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':','
+ const rows=lines.map((line,i)=>{
+  let fields=[],v='',quoted=false,closed=false
+  for(let p=0;p<line.length;p++){
+   const c=line[p]
+   if(quoted){
+    if(c!=='"')v+=c
+    else if(line[p+1]==='"'){v+='"';p++}
+    else{quoted=false;closed=true}
+   }else if(c===delimiter){fields.push(v.trim());v='';closed=false}
+   else if(!v&&!closed&&c==='"')quoted=true
+   else if(c==='"'||closed&&c.trim())throw Error('Check quotes in line '+(i+1))
+   else v+=c
+  }
+  fields.push(v.trim())
+  if(quoted||fields.length!==5||fields.some(f=>/[\t\x00\ufffd]/.test(f)))throw Error('Expected five UTF-8 fields in line '+(i+1)+'. Use the template.')
+  return fields
+ })
+ if(columns.every((c,i)=>rows[0][i].toLowerCase()===c.toLowerCase()))rows.shift()
+ if(!rows.length)throw Error('The template has no cases. Fill in one row per case.')
+ return rows.map(r=>{
+  const date=r[4].match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
+  if(date)r[4]=date[3]+'-'+date[2].padStart(2,'0')+'-'+date[1].padStart(2,'0')
+  return r.join('\t')
+ }).join('\n')
+}
+async function stageCSV(input){
+ const f=input.files[0];if(!f)return
+ input.value=''
+ const raw=$('raw'),msg=$('importMessage')
+ try{
+  if(f.size>1000000)throw Error('Use a CSV or TSV file under 1 MB.')
+  const text=readTable(await f.text())
+  if(raw!==$('raw')||busy)return
+  const d=parse(text)
+  importDraft={text,raw}
+  $('details').innerHTML='<h3>Review import · '+d.rows.length+' cases</h3><p>'+esc(d.date)+' · '+count(d,d.rows)+' overdue in this file</p><div class="row">'+groups(d).map(([name,a])=>'<b style="padding:7px;background:#edf4ff;border-radius:7px">'+esc(name)+' · '+a.length+'</b>').join('')+'</div><p>'+labels.map(l=>l+' '+d.rows.filter(r=>r[2]===l).length).join(' · ')+'</p><div class="scroll" style="max-height:32vh;overflow:auto"><table><thead><tr>'+columns.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+d.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p>Changes affect this draft only. Review all sources before publishing.</p><div class="row">'+btn('Add to draft','useImport(false)','go')+(raw.value.trim()?btn('Replace draft','useImport(true)'):'')+'</div><p class="red" id="importError" role="alert"></p>'
+  msg.textContent='';$('dlg').showModal()
+ }catch(e){msg.textContent=e.message}
+}
+function useImport(replace){
+ try{
+  if(!importDraft||importDraft.raw!==$('raw')||busy)return
+  const raw=$('raw')
+  if(replace&&!confirm('Replace all entries in this draft? Published reports will remain unchanged.'))return
+  const merged=replace?importDraft.text:[raw.value.trimEnd(),importDraft.text].filter(Boolean).join('\n')
+  const d=parse(merged)
+  raw.value=merged;importDraft=null;$('dlg').close();review()
+  $('importMessage').textContent=d.rows.length+' cases in draft. Review and publish to save.'
+ }catch(e){$('importError').textContent=e.message}
+}
+
 function editor(){
  if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
  $('panel').innerHTML=`<section><h3>${esc(draft.cfg.name)} · Draft</h3><label>Report date <input type=date id=day value="${draft.date}"></label>
+ <div style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><div class=row><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div>
+ <p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
+ <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
  <textarea id=raw rows=10 wrap=off>${esc(draft.rows.map(r=>r.join('\t')).join('\n'))}</textarea>
@@ -182,8 +249,8 @@ function addRow(){
  if(!$('ref').value.trim()||!$('received').value)return alert('Enter reference and receipt date.')
  $('raw').value=[$('raw').value.trim(),['office','division','kind','ref','received'].map(id=>$(id).value.trim()).join('\t')].filter(Boolean).join('\n');$('ref').value='';review()
 }
-function parse(){
- const date=$('day').value,rows=$('raw').value.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set()
+function parse(text=$('raw').value){
+ const date=$('day').value,rows=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set()
  if(!date||date>today())throw Error('Check report date.')
  rows.forEach((r,i)=>{
  const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
