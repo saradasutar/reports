@@ -567,8 +567,56 @@ function resetPDFMode(){
  $('splitPDF').checked=false
  attachmentMode()
 }
+// Uncompressed ZIP with UTF-8 filenames. Report content stays in the current tab.
+function officeArchive(d,filter,mode,skipEmpty){
+ const encoder=new TextEncoder(),local=[],directory=[]
+ const u16=x=>[x&255,(x>>>8)&255],u32=x=>[...u16(x),...u16(x>>>16)]
+ const [year,month,day]=d.date.split('-').map(Number)
+ const stamp=(Math.max(0,year-1980)<<9)|(month<<5)|day
+ let offset=0,offices=0
+ function add(path,content){
+  const name=encoder.encode(path),data=encoder.encode(content)
+  let crc=-1
+  for(const byte of data){
+   crc^=byte
+   for(let b=0;b<8;b++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+  }
+  const fields=[...u16(20),...u16(2048),...u16(0),...u16(0),...u16(stamp),...u32(~crc),...u32(data.length),...u32(data.length),...u16(name.length),0,0]
+  const h=Uint8Array.from([80,75,3,4,...fields,...name])
+  local.push(h,data)
+  directory.push(Uint8Array.from([80,75,1,2,...u16(20),...fields,...Array(10).fill(0),...u32(offset),...name]))
+  offset+=h.length+data.length
+ }
+ names(d.cfg).forEach((office,i)=>{
+  const p=pdfPlan(d,i,filter,false,mode)
+  if(skipEmpty&&!p.rows.length)return
+  if(mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))throw Error('Check registration numbers for '+office+' or select Summary only.')
+  const folder=String(i+1).padStart(2,'0')+'-'+office.replace(/[^A-Za-z0-9]+/g,'-').replace(/-+$/,'').slice(0,48)+'/'
+  add(folder+p.file.slice(-155),buildReportPDF(p))
+  add(folder+'WhatsApp.txt','\uFEFF'+p.msg.replace(/\n/g,'\r\n'))
+  offices++
+ })
+ if(!offices)throw Error('No offices match this filter. Change the filter or include offices with no matches.')
+ const count=directory.length
+ const footer=Uint8Array.from([80,75,5,6,0,0,0,0,...u16(count),...u16(count),...u32(directory.reduce((n,v)=>n+v.length,0)),...u32(offset),0,0])
+ return {offices,zip:new Blob([...local,...directory,footer],{type:'application/zip'})}
+}
+function downloadOffices(){
+ if(!verified(shown)||Number($('targetOffice').value)>=0)return
+ const filter=$('pdfFilter').value,mode=$('pdfMode').value
+ if(mode!=='summary'&&!confirm('This ZIP contains registration numbers from multiple offices. Keep it private and send each office only its own PDF. Continue?'))return
+ try{
+  const {offices,zip}=officeArchive(shown,filter,mode,$('skipEmpty').checked)
+  const link=document.createElement('a'),url=URL.createObjectURL(zip)
+  link.href=url;link.download=(shown.demo?'DEMO-':'')+(mode==='summary'?'':'INTERNAL-')+'Office-PDFs-'+filter.replace(/ /g,'-')+'-'+shown.date+'.zip'
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+  $('hint').textContent=offices+' office folder(s) prepared. Extract the ZIP and share each PDF with its own office.'
+ }catch(e){$('hint').textContent=e.message}
+}
+
 function attachmentMode(){
  const active=$('attachPDF').checked,group=Number($('targetOffice').value)<0
+ $('officePack').hidden=!group;
  $('pdfPrefs').hidden=!active;$('ordinary').hidden=active;$('splitChoice').hidden=!group||($('pdfMode').value||'summary')!=='summary'
  if(!active){chooseOffice();return}
  $('groupOptions').hidden=true;$('shot').hidden=true;$('shot').style.display='none'
@@ -609,6 +657,7 @@ function share(){
  <div id="splitChoice"><label><input id="splitPDF" type="checkbox" onchange="attachmentMode()"> Add a separate page for each office in the same PDF</label></div>
  <p id="pdfMeta" style="font-weight:bold" role="status"></p><div class="row"><button onclick="sendPDF('preview')">Preview PDF</button><button onclick="sendPDF('download')">Download PDF</button><button onclick="copyCaption()">Copy caption</button></div>
  <button class="go" style="width:100%;padding:14px;margin-top:12px" onclick="sendPDF('share')">Share PDF & caption</button>
+ <div id="officePack" style="margin-top:14px;background:white;border-radius:10px;padding:12px"><b>Separate reminders for each office</b><p style="margin:6px 0">Each folder includes one filtered PDF and its WhatsApp caption. Keep the ZIP private.</p><label><input type="checkbox" id="skipEmpty"> Skip offices with no matching cases</label><br><button style="margin-top:8px;color:white;background:#153d70" onclick="downloadOffices()">Download office PDFs (ZIP)</button></div>
  <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
  <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
  <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
