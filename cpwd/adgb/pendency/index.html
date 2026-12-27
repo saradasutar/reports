@@ -760,8 +760,10 @@ function downloadOffices(){
 
 function attachmentMode(){
  const active=$('attachPDF').checked,group=Number($('targetOffice').value)<0
+ $('linkedTop').hidden=$('mainShare').hidden=active||!group
+ $('caseOnly').hidden=!group||active
  $('officePack').hidden=!connected||shown.demo||!group;
- $('pdfPrefs').hidden=!active;$('ordinary').hidden=active
+ $('caption').hidden=!active&&group; $('pdfPrefs').hidden=!active;$('ordinary').hidden=active
  if(!active){chooseOffice();return}
  $('groupOptions').hidden=true;$('shot').hidden=true;$('shot').style.display='none'
  const p=selectedPDF()
@@ -789,7 +791,7 @@ function linkedReport(action){
  if(!img.complete||!img.naturalWidth||!img.src.startsWith('data:image/jpeg'))return alert('Wait for the dashboard image to load.')
  const p=pdfPlan(shown,-1,'all',false,'details')
  p.cover={src:img.src,width:img.naturalWidth,height:img.naturalHeight}
- p.file='Dashboard-'+p.file
+ p.file=(shown.demo?'DEMO-':'')+'ADGB-RTI-PG-Office-Cases-'+shown.date+'.pdf'
  p.msg=(shown.demo?'DEMO · ':'')+'*RTI & PG* · '+p.rows.length+' pending · '+count(shown,p.rows)+' overdue\nTap the yellow bar in the PDF for office-wise cases (p. 2).'
  deliverCasePDF(action,p)
 }
@@ -798,10 +800,13 @@ function deliverCasePDF(action,p){
  if(p.mode!=='summary'&&action==='share'&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
  const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
  if(action==='share'){
-  const fallback=()=>{$('hint').textContent='Download the PDF and attach it in WhatsApp as a document.'}
+  const fallback=()=>{
+    $('hint').textContent='Download the PDF and attach it in WhatsApp as a document.'
+    if(p.cover){alert('Direct PDF sharing is unavailable. The linked PDF will download. Attach it in WhatsApp as a document.');deliverCasePDF('download',p)}
+   }
   try{
    if(!navigator.canShare?.({files:[file]}))return fallback()
-   return navigator.share({files:[file],text:p.msg}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
+   return navigator.share(p.cover?{files:[file]}:{files:[file],text:p.msg}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
   }catch{return fallback()}
  }
  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url
@@ -812,20 +817,20 @@ function deliverCasePDF(action,p){
 
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button type="button" onclick="openPending()" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Open full report" style="width:100%;border-radius:9px;cursor:zoom-in" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
- <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose all offices or one office. Select the recipient in WhatsApp.</p>
- <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Preview pending case list (PDF)':'Attach pending case list (PDF)'}</label><small style="display:block;margin:6px 0">Optional · Includes registration numbers. Select the intended office before sharing.</small>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" type="button" onclick="linkedReport('share')" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share PDF on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><div id="linkedTop"><button onclick="linkedReport('preview')" style="background:#ffcc3d;color:#102c50;width:100%;text-align:left;border:6px solid #102c50;border-radius:8px 8px 0 0;font-weight:800">Open office-wise pending cases <span style="float:right">VIEW ›</span><small style="display:block;font-weight:600">Tap here or scroll to page 2 · Internal use only</small></button></div><img id="shot" alt="Preview linked dashboard PDF" style="width:100%;display:block;cursor:pointer" onclick="linkedReport('preview')"><div id="caption" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
+ <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
+ <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Case list only · omit dashboard':'Case list only · omit dashboard'}</label><small style="display:block;margin:6px 0">Use this for a filtered list or a single office. Includes registration numbers.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
  <p id="pdfMeta" style="font-weight:bold" role="status"></p><div class="row"><button onclick="sendPDF('preview')">Preview PDF</button><button onclick="sendPDF('download')">Download PDF</button><button onclick="copyCaption()">Copy caption</button></div>
- <button class="go" style="width:100%;padding:14px;margin-top:12px" onclick="sendPDF('share')">Share PDF & caption</button>
+ <button class="go" style="width:100%;padding:14px;margin-top:12px" onclick="sendPDF('share')">Share case list only</button>
  <div id="officePack" hidden style="margin-top:14px;background:white;border-radius:10px;padding:12px"><b>Separate reminders for each office</b><p style="margin:6px 0">Each folder includes one filtered PDF and its WhatsApp caption. Keep the ZIP private.</p><label><input type="checkbox" id="skipEmpty"> Skip offices with no matching cases</label><br><button style="margin-top:8px;color:white;background:#153d70" onclick="downloadOffices()">Download office PDFs (ZIP)</button></div>
- <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the image to return to the dashboard.</p>
- <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><hr>
- <div style="background:#102c50;color:white;padding:12px;border-radius:10px;margin-bottom:12px"><b>Dashboard + office-wise cases</b><p style="font-size:13px;margin:6px 0 10px">One PDF with a clickable yellow bar on the dashboard. Includes all registration numbers. Share only with authorised members.</p><button style="background:#ffcc3d;color:#102c50;width:100%;padding:12px" onclick="linkedReport('share')">Share linked PDF</button><div class="row" style="margin-top:8px;color:#102c50"><button onclick="linkedReport('preview')">Preview linked PDF</button><button onclick="linkedReport('download')">Download linked PDF</button></div></div>
- <button class=go style="width:100%;padding:14px" onclick="sendImage()">Share image & caption</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></div>
- <div id="ordinary"><div class=row><button onclick="textShare()">Share WhatsApp message</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
+ <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the dashboard to preview the linked PDF.</p>
+
+ <div style="background:#102c50;color:white;padding:12px;border-radius:10px;margin-bottom:12px"><b>Dashboard + office-wise cases</b><p style="font-size:13px;margin:6px 0 10px">Share as one document. Open the PDF to use the yellow bar. Includes all registration numbers. Share only with authorised members.</p><button style="background:#ffcc3d;color:#102c50;width:100%;padding:12px" onclick="linkedReport('share')">Share PDF on WhatsApp</button><div class="row" style="margin-top:8px;color:#102c50"><button onclick="linkedReport('preview')">Preview linked PDF</button><button onclick="linkedReport('download')">Download linked PDF</button></div></div>
+ <details id="alternatives" ontoggle="if(!$('groupOptions').hidden){$('caption').hidden=!this.open;$('ordinary').hidden=!this.open}"><summary style="cursor:pointer">Other formats · without linked PDF</summary> <div class=row><button id=brief onclick="changeCaption(true)">Concise caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div><button class=go style="width:100%;padding:14px" onclick="sendImage()">Photo & caption · no PDF</button><p>Select WhatsApp, choose the group and review before sending. If the caption is omitted, copy it separately.</p></details></div>
+ <div id="ordinary" hidden><div class=row><button onclick="textShare()">Text only · no PDF</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
  <p id=hint role=status></p></section></div>`
- $('attachPDF').checked=false;changeCaption(true);changeFormat(layout)
+ $('targetOffice').value='-1';$('attachPDF').checked=false;changeCaption(true);changeFormat(layout)
 }
 function officeAlert(d,i){
  const [name,a]=groups(d)[i],o=count(d,a),u=upcoming(d,a),old=Math.max(0,...a.map(r=>age(d,r)))
@@ -835,6 +840,7 @@ function officeAlert(d,i){
 }
 function chooseOffice(){
  const i=Number($('targetOffice').value),single=i>=0
+ $('alternatives').open=false;$('ordinary').hidden=$('caption').hidden=!single; $('mainShare').hidden=$('linkedTop').hidden=single;$('caseOnly').hidden=!single
  for(const id of ['groupOptions','reportOptions','shot'])$(id).hidden=single
  $('shot').style.display=single?'none':''
  $('audience').textContent=single?groups(shown)[i][0]:'All offices'
