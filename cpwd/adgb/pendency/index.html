@@ -807,7 +807,7 @@ function deliverCasePDF(action,p){
    }
   try{
    if(!navigator.canShare?.({files:[file]}))return fallback()
-   return navigator.share((p.cover||p.documentOnly)?{files:[file]}:{files:[file],text:p.msg}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
+   return navigator.share({files:[file]}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
   }catch{return fallback()}
  }
  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url
@@ -827,19 +827,19 @@ function share(){
  <div id="separateFiles" hidden style="margin-top:10px"><small>Includes registration numbers. If WhatsApp accepts only one file, share each separately.</small>
  <div class="row" style="margin:8px 0"><button onclick="sendImage(true)">Share JPEG only</button><button onclick="shareCases('share')">Share PDF only</button><button onclick="shareCases('download')">Download PDF</button></div></div>
  <div id="fileStatus" role="status"></div>
- <small style="display:block;margin-top:8px">If WhatsApp drops the caption, use Copy caption and paste it below the photo.</small>
+ <small style="display:block;margin-top:8px">Only the selected files are shared. To add text, copy the caption first and paste it in WhatsApp.</small>
  <button onclick="copyCaption()" style="margin-top:6px">Copy caption</button></div>
  <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Case list only · omit dashboard':'Case list only · omit dashboard'}</label><small style="display:block;margin:6px 0">Use this for a filtered list or a single office. Includes registration numbers.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
  <p id="pdfMeta" style="font-weight:bold" role="status"></p><div class="row"><button onclick="sendPDF('preview')">Preview PDF</button><button onclick="sendPDF('download')">Download PDF</button><button onclick="copyCaption()">Copy caption</button></div>
  <button class="go" style="width:100%;padding:14px;margin-top:12px" onclick="sendPDF('share')">Share case list only</button>
  <div id="officePack" hidden style="margin-top:14px;background:white;border-radius:10px;padding:12px"><b>Separate reminders for each office</b><p style="margin:6px 0">Each folder includes one filtered PDF and its WhatsApp caption. Keep the ZIP private.</p><label><input type="checkbox" id="skipEmpty"> Skip offices with no matching cases</label><br><button style="margin-top:8px;color:white;background:#153d70" onclick="downloadOffices()">Download office PDFs (ZIP)</button></div>
- <p>Choose WhatsApp and review before sending. If the caption is missing, copy it separately. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the photo to return to the dashboard.</p>
+ <p>Choose WhatsApp and review before sending. Copy the caption separately if needed. If file sharing is unavailable, download and attach the PDF as a document.</p></div></div><div id="groupOptions"><label>Image format <select id="selectMode" onchange="changeFormat(this.value)"><option>Executive</option><option>Mobile</option></select></label><p>Choose the portrait image for phones or the executive image for A4. Tap the photo to return to the dashboard.</p>
 
  <div class=row><button id=brief onclick="changeCaption(true)">Short caption</button><button id=full onclick="changeCaption(false)">Office-wise caption</button></div>
  <details id="alternatives" style="margin:12px 0"><summary style="cursor:pointer">Alternative · send as one PDF instead</summary> <div style="background:#102c50;color:white;padding:12px;border-radius:10px;margin-bottom:12px"><b>Dashboard + office-wise cases</b><p style="font-size:13px;margin:6px 0 10px">Share as one document. Open the PDF to use the yellow bar. Includes all registration numbers. Share only with authorised members.</p><button style="background:#ffcc3d;color:#102c50;width:100%;padding:12px" onclick="linkedReport('share')">Share PDF on WhatsApp</button><div class="row" style="margin-top:8px;color:#102c50"><button onclick="linkedReport('preview')">Preview linked PDF</button><button onclick="linkedReport('download')">Download linked PDF</button></div></div>
 </details></div>
- <div id="ordinary"><div class=row><button onclick="textShare()">Share text only</button><button onclick="copyCaption()">Copy caption</button><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
+ <div id="ordinary"><div class=row><span id="officeText" hidden><button onclick="textShare()">Share office reminder as text</button><button onclick="copyCaption()">Copy reminder</button></span><span id="reportOptions"><button onclick="jpg()">Download JPG</button></span></div></div>
  <p id=hint role=status></p></section></div>`
  $('targetOffice').value='-1';$('attachPDF').checked=false;resetFiles();changeCaption(true);changeFormat(layout)
 }
@@ -851,7 +851,7 @@ function officeAlert(d,i){
 }
 function chooseOffice(){
  const i=Number($('targetOffice').value),single=i>=0
- $('alternatives').open=false;$('ordinary').hidden=false;$('caption').hidden=false; $('linkSettings').hidden=$('mainShare').hidden=single;$('caseOnly').hidden=!single
+ $('officeText').hidden=!single;$('alternatives').open=false;$('ordinary').hidden=false;$('caption').hidden=false; $('linkSettings').hidden=$('mainShare').hidden=single;$('caseOnly').hidden=!single
  for(const id of ['groupOptions','reportOptions','shot'])$(id).hidden=single
  $('shot').style.display=single?'none':''
  $('audience').textContent=single?groups(shown)[i][0]:'All offices'
@@ -955,7 +955,7 @@ function updateFiles(){
 function changeCaption(short){
  shareCaption=captionText(short)
  $('caption').textContent=shareCaption
- $('caption').innerHTML=esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
+ $('caption').innerHTML='<small style="display:block;color:#075e54;font-weight:bold">Optional caption · copy separately</small>'+esc(shareCaption).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
 function caseAttachment(){
@@ -972,7 +972,7 @@ function shareCases(action){
 }
 function textShare(){if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(photoOnly=false){
- if(Number($('targetOffice').value)>=0)return textShare()
+ if(Number($('targetOffice').value)!==-1)return alert('Choose All offices to share the dashboard image.')
  if(!verified(shown)||$('attachPDF').checked)return alert('Select a verified dashboard before sharing.')
  const both=!photoOnly&&$('includeCases').checked
  const status=$('fileStatus')
@@ -988,7 +988,7 @@ async function sendImage(photoOnly=false){
  }
  try{
   if(!navigator.canShare?.({files}))throw Error()
-  await navigator.share({files,text:shareCaption})
+  await navigator.share({files})
  }catch(e){
   if(e.name==='AbortError'){status.textContent='Sharing cancelled.';return}
   status.textContent=both?'Share the two files separately using the buttons above.':'Download the JPG and attach it in WhatsApp.'
