@@ -102,7 +102,7 @@ function render(n=0){
 }
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
-function statusOf(d){return d.demo?'DEMO':historyList.includes(d)?((bound||connected)?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
+function statusOf(d){return d.demo?'DEMO':d.recipientCopy?'SHARED COPY':historyList.includes(d)?((bound||connected)?'PUBLISHED':'SESSION SNAPSHOT'):'DRAFT'}
 function groups(d){return names(d.cfg).map(name=>[name,d.rows.filter(r=>r[0]===name)])}
 let sortMode='priority'
 function comparison(d){
@@ -933,7 +933,10 @@ async function directPage(){
  try{
   const data=await openToken(hash.slice('#list2-'.length))
   if(hash!==location.hash)return
+  data.recipientCopy=true
   const plan=pdfPlan(data,-1,'all',false,'details')
+  try{plan.cover=await makeImage(true,data,true)}catch{ /* Keep the case list available if canvas rendering fails. */ }
+  if(hash!==location.hash)return
   const file=new Blob([buildReportPDF(plan)],{type:'application/pdf'})
   const url=URL.createObjectURL(file)
   $('pdfState').textContent=(data.demo?'Sample · ':'')+data.date+' · '+data.rows.length+' pending cases'
@@ -1027,8 +1030,8 @@ function changeCaption(short){
  if(url)$('testLink').href=url
  else $('testLink').removeAttribute?.('href')
  $('linkInfo').textContent=locked?.direct?'No code. Anyone with this link can view all registration numbers, including after forwarding. Access cannot be revoked. ':$('linkType').value!=='cloud'?(url?'Code required · not in the caption. ':'') :url===null?'Enter the PDF sharing link. ':url?'Confirm the date and recipient access. ':''
- shareCaption=url&&locked?.url===url?'📄 RTI & PG · '+shown.date+(locked.direct?' · Open office-wise PDF':' · Office cases (code required)')+'\n'+url:captionText(short)+(url?'\n📄 Office-wise pending cases\n'+url:'')
- $('caption').textContent=shareCaption;$('caption').innerHTML=esc(url&&url===locked?.url?'📄 RTI & PG · '+shown.date+(locked.direct?' · Open office-wise PDF':' · Office cases (code required)'):captionText(short)).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(url?'<br><a style="display:block;background:#ffdf81;padding:8px;border-radius:6px;color:#093461;font-weight:bold" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">📄 Office-wise pending cases ↗<br><small>'+esc(locked?.url===url?locked.direct?'Open PDF · no code':'Protected link · '+url.length+' characters':url)+'</small></a>':'')
+ shareCaption=url&&locked?.url===url?'📄 RTI & PG · '+shown.date+(locked.direct?' · Summary + office-wise PDF':' · Office cases (code required)')+'\n'+url:captionText(short)+(url?'\n📄 Office-wise pending cases\n'+url:'')
+ $('caption').textContent=shareCaption;$('caption').innerHTML=esc(url&&url===locked?.url?'📄 RTI & PG · '+shown.date+(locked.direct?' · Summary + office-wise PDF':' · Office cases (code required)'):captionText(short)).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(url?'<br><a style="display:block;background:#ffdf81;padding:8px;border-radius:6px;color:#093461;font-weight:bold" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">📄 Office-wise pending cases ↗<br><small>'+esc(locked?.url===url?locked.direct?'Open PDF · no code':'Protected link · '+url.length+' characters':url)+'</small></a>':'')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
 function textShare(){if(!readyCaption())return;if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
@@ -1051,7 +1054,7 @@ async function copyCaption(){
 }
 let layout=window.matchMedia?.('(max-width:760px)')?.matches?'Mobile':'Executive',detail=false
 function awards(d,rows){
- if(!verified(d))return [['Awaiting verification','Confirm all office returns']]
+ if(!d.recipientCopy&&!verified(d))return [['Awaiting verification','Confirm all office returns']]
  const top=Math.max(0,...rows.map(r=>-r.delta))
  const streak=rows.filter(r=>!r.o&&previousReview(d)&&r.delta===0)
  const lines=[]
@@ -1180,7 +1183,7 @@ function priorityLines(d){
 
 function graphic(d,m=false){
  if(!m)return onePage(d)
- const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),valid=verified(d),peak=Math.max(0,...rows.map(r=>r.o)),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
+ const rows=comparison(d),n=d.rows.length,od=count(d,d.rows),soon=upcoming(d,d.rows),valid=d.recipientCopy||verified(d),peak=Math.max(0,...rows.map(r=>r.o)),max=Math.max(1,...rows.map(r=>r.n)),L=rows.length
  const oldest=a=>a.reduce((p,r)=>Math.max(p,age(d,r)),0),old=oldest(d.rows),zero=rows.filter(r=>!r.n),on=rows.filter(r=>r.n&&!r.o),clear=valid&&zero.length
  const high=rows.filter(r=>n&&r.n===max),over=rows.filter(r=>peak&&r.o===peak),aged=rows.filter(r=>r.n&&oldest(r.a)===old),gn=a=>a.map(r=>r.name).join(' & ')||'None'
  const W=950,T=646,B=104+L*52,M=T+B+12,TB=104+(L+1)*45,A=M+TB+12,recognition=awards(d,rows).filter(([l])=>!l.startsWith('Zero pendency')&&!l.startsWith('Next milestone')),R=A+270+12,H=R+recognition.length*54+56
@@ -1289,10 +1292,10 @@ function dashboard(){
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
  $('paper').innerHTML=graphic(shown,false)
 }
-function makeImage(m){
+function makeImage(m,source=shown,cover=false){
  return new Promise((resolve,reject)=>{
- const img=new Image(),url=URL.createObjectURL(new Blob([graphic(shown,m)],{type:'image/svg+xml;charset=utf-8'}))
- img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.96))}catch(e){reject(e)}}
+ const img=new Image(),url=URL.createObjectURL(new Blob([graphic(source,m)],{type:'image/svg+xml;charset=utf-8'}))
+ img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.96);if(!src.startsWith('data:image/jpeg'))throw Error();resolve(cover?{src,width:c.width,height:c.height}:src)}catch(e){reject(e)}}
  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Could not render image'))};img.src=url
  })
 }
