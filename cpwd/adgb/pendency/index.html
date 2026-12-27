@@ -482,12 +482,14 @@ function pdfPlan(d,i,filter,split,mode='summary'){
   for(const [index,r] of sorted.entries()){
    const chunks=(v,k)=>String(v).match(new RegExp('.{1,'+k+'}','g'))||['']
    const columns=[chunks(r[0],13),chunks(r[1],16),chunks(r[3],23)]
-   const height=Math.max(...columns.map(x=>x.length))*10+7
-   if(!page||page.height+height>580){
+   const height=Math.max(columns[1].length,columns[2].length)*10+4
+   const newGroup=!page||key(page.cases.at(-1).r)!==key(r)
+   if(!page||page.height+height+(newGroup?19:0)>580){
     page={name:who,items:rows,cases:[],height:0}
     pages.push(page)
    }
-   page.cases.push({r,columns,index,height});page.height+=height
+   const section=!page.cases.length||newGroup
+   page.cases.push({r,columns,index,height,section});page.height+=height+(section?19:0)
   }
   if(!sorted.length)pages.push({name:who,items:rows,cases:[],height:0})
  }
@@ -580,7 +582,14 @@ function buildReportPDF(plan){
    pill(x,105,129,48,bg);txt(x+10,136,v,21,true,c,39);txt(x+47,134,t,10,true,c,79)
   })
   if(cases){
-   const large=cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height<=300&&height+cases.length*25<=580
+   const heading=(r,top)=>{
+    const title=region?r[0]:r[1]
+    box(26,top,543,19,'.85 .91 .98')
+    box(26,top,4,19,blue)
+    txt(36,top+13,title,11,true,navy,519)
+    return top+19
+   }
+   const large=cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height+cases.length*29<=580
    txt(26,119,items.length+(items.length===1?' case':' cases')+(region?'':' by division'),15)
    txt(305,119,'Earliest review date first within each '+(region?'office':'division'),10,false,gray,264)
    ;[['Overdue',red,rose],['Due within 3 days',gold,sand],['More than 3 days left',teal,mint]].forEach(([t,c,b],i)=>{
@@ -590,13 +599,14 @@ function buildReportPDF(plan){
    if(large){
     const extra=Math.min(50,Math.floor((605-height)/Math.max(1,cases.length)))
     let top=171
-    for(const {r,index,height:h,columns} of cases){
+    for(const {r,index,height:h,columns,section} of cases){
+     if(section)top=heading(r,top)
      const c=shade(r),rowH=h+extra
      pill(26,top,543,rowH-3,index%2?ice:light)
      box(26,top+3,3,rowH-9,c)
      txt(36,top+18,String(index+1).padStart(2,'0'),10,true,gray)
-     txt(59,top+18,region?r[0]+' / '+r[1]:r[1],12,true,navy,185)
-     txt(245,top+18,r[2],11,true,blue,121)
+     txt(59,top+18,region?r[1]:r[2],12,true,navy,180)
+     if(region)txt(245,top+18,r[2],11,true,navy,121)
      txt(369,top+18,age(d,r)+'d old',10,true,gray,64)
      pill(442,top+5,119,18,days(r)<0?rose:days(r)<=3?sand:mint);center(442,top+18,119,timing(r),11,c)
      columns[2].forEach((part,j)=>txt(59,top+Math.min(40,rowH-h+10)+j*10,part,11,true,blue,180))
@@ -605,19 +615,20 @@ function buildReportPDF(plan){
      top+=rowH
     }
    }else{
-    const x=region?[30,50,121,211,291,426,482,510]:[30,50,50,157,244,392,464,502]
+    const x=[30,52,52,155,256,400,464,500]
     box(26,170,543,22,navy)
-    ;['No.',region?'Office':'','Division','Category','Registration no.','Received','Age','Priority'].forEach((v,j)=>txt(x[j],185,v,8.5,true,white))
-    let top=192,last=''
+    ;['No.','','Division','Category','Registration no.','Received','Age','Priority'].forEach((v,j)=>txt(x[j],185,v,8.5,true,white))
+    let top=192
     const extra=Math.min(18,Math.floor((600-height)/cases.length))
-    for(const {r,columns,index,height:h} of cases){
-     const group=region?r[0]:r[1],color=shade(r),y=top+11+extra/2
+    for(const {r,columns,index,height:h,section} of cases){
+     if(section)top=heading(r,top)
+     const color=shade(r),y=top+10+extra/2
      if(index%2===0)box(26,top,543,h+extra,ice)
-     if(group!==last){box(26,top,543,.9,'.66 .76 .86');last=group}
+
      box(26,top,2,h+extra,color)
      txt(30,y,index+1,8,false,gray,17)
      columns.forEach((parts,k)=>{
-      if(!region&&!k)return
+      if(!k)return
       let j=[1,2,4][k]
       parts.forEach((part,line)=>txt(x[j],y+line*10,part,9.1,region?k!==1:true,k===2?blue:navy,x[j+1]-x[j]-3))
      })
