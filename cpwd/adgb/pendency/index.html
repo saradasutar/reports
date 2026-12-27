@@ -759,10 +759,9 @@ function attachmentMode(){
  $('hint').textContent=''
 }
 function selectedPDF(){return pdfPlan(shown,Number($('targetOffice').value),$('pdfFilter').value,false,'details')}
-function openPending(){
+function openPending(i=Number($('targetOffice').value)){
  if(!shown.demo&&!connected)return alert('Sign in to the ADG(B) portal as administrator to download case details.')
  if(!verified(shown))return alert('Publish a verified report before downloading.')
- const i=Number($('targetOffice').value)
  if(!Number.isInteger(i)||i< -1||i>=names(shown.cfg).length)return alert('Select an office first.')
  deliverCasePDF('preview',pdfPlan(shown,i,'all',false,'details'))
 }
@@ -1066,7 +1065,7 @@ function quickReport(i=-1,filter='all'){
 function reminders(d){
  if(!verified(d))return ''
  const urgent=comparison(d).filter(x=>x.o||x.u).sort((a,b)=>b.o-a.o||b.u-a.u)
- return '<div class="tools quickbar"><button class="go" onclick="quickReport()">Case list PDF · '+d.rows.length+' pending</button>'+urgent.map(x=>{
+ return '<div class="tools quickbar"><button class="go" style="min-height:44px;font-weight:750" onclick="openPending(-1)" title="Open all pending RTI and PG cases grouped by office">📄 Office-wise Pending PDF · '+d.rows.length+' pending</button>'+urgent.map(x=>{
  const lateOnly=x.o>0,items=x.a.filter(r=>lateOnly?late(d,r):dueSoon(d,r))
  const oldest=Math.max(...items.map(r=>age(d,r)))
  return '<button class="'+(lateOnly?'priorityPDF':'soonPDF')+'" onclick="quickReport('+x.i+',\''+(lateOnly?'late':'soon')+'\')" title="Open reminder PDF and caption"><strong>'+esc(x.name)+'</strong> · '+items.length+(lateOnly?' overdue':' due soon')+' · oldest '+oldest+'d · PDF</button>'
@@ -1076,7 +1075,7 @@ function reminders(d){
 function dashboard(){
  const tools='<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'+reminders(shown)
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
- else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Select a reminder above to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
+ else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Office-wise Pending PDF opens the complete case list. Select an office reminder to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
  $('paper').innerHTML=graphic(shown,false)
 }
