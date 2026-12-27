@@ -82,7 +82,7 @@ const late=(d,r)=>age(d,r)>d.cfg.limits[labels.indexOf(r[2])]
 const count=(d,rows)=>rows.filter(r=>late(d,r)).length
 const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</button>'
 function render(n=0){
- if(n!==4)generation++
+ if(n!==4){generation++;linkRun++;locked=null}
  if(busy)return
  if(portalMode&&!connected&&[1,2,3].includes(n))return
  tab=n
@@ -821,11 +821,13 @@ function share(){
  $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Executive summary JPEG" style="width:100%;display:block;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
  <div id="linkSettings" style="background:#ecf8f2;border:1px solid #97d7bd;padding:14px;border-radius:12px;margin-bottom:12px">
- <b>Executive summary · JPEG</b><p style="margin:8px 0"><label><input id="includeLink" type="checkbox" autocomplete="off" onchange="refreshLink()"> Add office-wise PDF link to caption</label></p>
- <div id="linkFields" hidden><small>Download the case list, save it in your approved shared folder and give the intended officers access. Paste the PDF sharing link below.</small>
+ <b>Executive summary · JPEG</b><p style="margin:8px 0"><label><input id="includeLink" type="checkbox" autocomplete="off" onchange="prepareLink()"> Add office-wise PDF link to caption</label></p>
+ <div id="linkFields" hidden><select id="linkType" onchange="prepareLink()"><option value="protected">Automatic · separate access code</option><option value="cloud">Use a shared folder link</option></select>
+ <div id="codeBox" hidden><p>Send this code separately to authorised officers. Anyone with both the link and code can open all cases. The link cannot be revoked.</p><input id="reportCode" aria-label="Report code" style="width:100%;font-family:monospace" readonly autocomplete="off"><button onclick="copyReportCode()">Copy code</button><button onclick="window.open(selectedLink(),'_blank','noopener')">Test link</button><p>Save the code before leaving this screen. The caption contains a long encrypted link. For shorter links or revocable access, choose a shared folder.</p></div>
+ <div id="cloudFields" hidden><small>Download the case list, save it in your approved shared folder and give the intended officers access. Paste the PDF sharing link below.</small>
  <button onclick="downloadList()" style="color:#075e54;margin:7px 0">Download case list PDF</button>
  <input id="caseURL" aria-label="PDF sharing link" type="url" autocomplete="off" style="width:100%;font-size:16px" placeholder="https://…" oninput="refreshLink()">
- <small id="linkInfo" role="status"></small><a id="testLink" hidden target="_blank" rel="noopener noreferrer">Check PDF link ↗</a></div>
+ </div><small id="linkInfo" role="status"></small><a id="testLink" hidden target="_blank" rel="noopener noreferrer">Check PDF link ↗</a></div>
  <button class="go" style="width:100%;padding:12px;margin-top:10px" onclick="sendImage()">Share JPEG on WhatsApp</button>
  <small style="display:block;margin-top:8px">If WhatsApp drops the caption, use Copy caption and paste it below the photo.</small>
  <button onclick="copyCaption()" style="margin-top:6px">Copy caption</button></div>
@@ -861,7 +863,105 @@ function chooseOffice(){
  $('hint').textContent='Only this office’s totals are included. No case numbers are shared.'
 }
 let shareCaption=''
+let locked=null,linkRun=0
+const pdfRoot='https://saradasutar.github.io/reports/cpwd/adgb/pendency/#cases1-'
+function encode64(v){return btoa(String.fromCharCode(...v)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
+function decode64(v){return Uint8Array.from(atob(v.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0))}
+async function packetStream(input,codec){
+ const reader=new Blob([input]).stream().pipeThrough(codec).getReader()
+ const out=[]
+ let size=0
+ while(true){
+  const {value,done}=await reader.read()
+  if(done)break
+  if((size+=value.length)>65536){await reader.cancel();throw Error('Report too large')}
+  out.push(value)
+ }
+ return new Uint8Array(await new Blob(out).arrayBuffer())
+}
+async function sealReport(d){
+ const offices=names(d.cfg),subs=[...new Set(d.rows.map(r=>r[1]))]
+ const data=[+!!d.demo,d.date,d.cfg.name,d.cfg.limits,offices,subs,d.rows.map(r=>[offices.indexOf(r[0]),subs.indexOf(r[1]),labels.indexOf(r[2]),r[3],age(d,r)])]
+ const bytes=new TextEncoder().encode(JSON.stringify(data))
+ if(bytes.length>65536)throw Error('Report too large')
+ const input=await packetStream(bytes,new CompressionStream('deflate'))
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:128},true,['encrypt'])
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,input)
+ if(cipher.byteLength>1220)throw Error('Report too large')
+ const url=pdfRoot+encode64([...iv,...new Uint8Array(cipher)])+'Z'
+ const code=encode64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))
+ return {url,code}
+}
+async function unlockReport(token,code){
+ if(!token.endsWith('Z'))throw Error()
+ token=token.slice(0,-1)
+ if(!/^[a-zA-Z0-9_-]{38,1650}$/.test(token)||!/^[a-zA-Z0-9_-]{22}$/.test(code))throw Error()
+ const raw=decode64(code),packet=decode64(token)
+ if(encode64(raw)!==code||encode64(packet)!==token)throw Error()
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+ const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.slice(0,12)},key,packet.slice(12))
+ const [sample,date,name,limits,offices,subs,list]=JSON.parse(new TextDecoder().decode(await packetStream(zipped,new DecompressionStream('deflate'))))
+ const safe=s=>typeof s==='string'&&s.length>0&&s.length<=300&&!/[\x00-\x1f]/.test(s)
+ if(![0,1].includes(sample)||!safe(name)||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||limits.length!==5||!limits.every(n=>Number.isInteger(n)&&n>=0&&n<=3650)||!offices.length||offices.length>100||new Set(offices).size!==offices.length||!offices.every(o=>safe(o)&&!o.includes('|'))||!subs.every(safe)||list.length>1500)throw Error()
+ const rows=list.map(([i,j,k,id,a])=>{
+  if(![i,j,k,a].every(Number.isInteger)||!offices[i]||!subs[j]||!labels[k]||!safe(id)||/[^ -~]/.test(id)||a<0||a>1000000)throw Error()
+  return [offices[i],subs[j],labels[k],id,new Date(Date.parse(date)-a*86400000).toISOString().slice(0,10)]
+ })
+ return {demo:!!sample,date,cfg:{name,limits,units:offices},rows}
+}
+function lockedPage(){
+ $('report').hidden=true
+ const token=location.hash.slice('#cases1-'.length)
+ $('tabs').innerHTML='';$('notice').textContent='Office-wise pending cases · Restricted PDF'
+ $('panel').innerHTML='<section style="max-width:480px;margin:20px auto"><h2>RTI &amp; PG case list</h2><form id="unlockForm"><label>Enter the separate report code from your administrator<input style="width:100%;margin:12px 0" id="unlockCode" type="password" autocomplete="off" required maxlength="32"></label><button class="go">Open PDF</button></form><p id="unlockStatus" role="status">Use only a report code. Never enter your portal password.</p><a id="openList" hidden target="_blank" rel="noopener">View PDF</a> <a id="saveList" hidden>Download PDF</a></section>'
+ $('unlockForm').onsubmit=async e=>{
+  e.preventDefault()
+  try{
+   const d=await unlockReport(token,$('unlockCode').value.trim())
+   const p=pdfPlan(d,-1,'all',false,'details')
+   const url=URL.createObjectURL(new Blob([buildReportPDF(p)],{type:'application/pdf'}))
+   $('unlockCode').value='';$('unlockForm').hidden=true
+   $('unlockStatus').textContent=(d.demo?'Demo · ':'')+d.date+' · '+d.rows.length+' pending cases'
+   for(const id of ['openList','saveList']){$(id).href=url;$(id).hidden=false}
+   $('saveList').download=p.file
+   location.assign(url)
+  }catch{$('unlockStatus').textContent='Check the complete link and report code. If needed, open in a current browser.'}
+ }
+ window.addEventListener('hashchange',()=>location.reload())
+}
+async function prepareLink(){
+ const run=++linkRun,doc=shown
+ locked=null
+ const auto=$('linkType').value==='protected'
+ $('cloudFields').hidden=auto;$('codeBox').hidden=true
+ $('caseURL').value='';$('reportCode').value=''
+ refreshLink()
+ if(!auto||!$('includeLink').checked)return
+ $('linkInfo').textContent='Preparing restricted link…'
+ try{
+  if(!verified(doc)||(!doc.demo&&!connected)||doc.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))throw Error()
+  const result=await sealReport(doc)
+  const check=await unlockReport(result.url.slice(pdfRoot.length),result.code)
+  const ready=buildReportPDF(pdfPlan(check,-1,'all',false,'details'))
+  if(!ready.startsWith('%PDF-'))throw Error()
+  if(JSON.stringify(check.rows)!==JSON.stringify(doc.rows))throw Error()
+  if(run!==linkRun||shown!==doc||!$('codeBox'))return
+  locked={...result,doc}
+  $('reportCode').value=result.code;$('codeBox').hidden=false
+  refreshLink()
+ }catch(err){
+  if(run===linkRun&&$('linkInfo'))$('linkInfo').textContent=(err.message==='Report too large'?'Too many cases for a caption link. ':'Automatic link unavailable. ')+'Use a restricted shared folder link or the combined PDF.'
+ }
+}
+async function copyReportCode(){
+ if(!locked)return
+ try{await navigator.clipboard.writeText(locked.code);$('linkInfo').textContent='Code copied. Send separately to authorised officers.'}
+ catch{$('reportCode').focus();$('reportCode').select();$('linkInfo').textContent='Copy the selected code and send separately.'}
+}
 function resetLink(){
+ linkRun++;locked=null;$('linkType').value='protected';$('reportCode').value='';$('codeBox').hidden=true
+
  $('includeLink').checked=false;$('caseURL').value='';$('linkFields').hidden=true
  $('testLink').hidden=true;$('testLink').removeAttribute?.('href')
 }
@@ -871,6 +971,7 @@ function downloadList(){
 }
 function selectedLink(){
  if(!$('includeLink')?.checked||Number($('targetOffice').value)!==-1||$('attachPDF').checked)return ''
+ if($('linkType').value==='protected')return locked?.doc===shown?locked.url:null
  try{
   const u=new URL($('caseURL').value.trim())
   if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')&&u.hostname!=='127.0.0.1'&&u.pathname!=='/')return u.href
@@ -884,7 +985,7 @@ function refreshLink(){
 function readyCaption(){
  if(Number($('targetOffice').value)===-1&&!$('attachPDF').checked){
   refreshLink()
-  if(selectedLink()===null){alert('Paste a valid HTTPS link to the shared PDF, or untick the link option.');$('caseURL').focus();return false}
+  if(selectedLink()===null){if($('linkType').value==='protected'){alert('Wait for the link to be ready or select a shared folder link.');return false}alert('Paste a valid HTTPS link to the shared PDF, or untick the link option.');$('caseURL').focus();return false}
  }
  return true
 }
@@ -893,14 +994,15 @@ function changeCaption(short){
  $('testLink').hidden=!url
  if(url)$('testLink').href=url
  else $('testLink').removeAttribute?.('href')
- $('linkInfo').textContent=url===null?'Enter the PDF sharing link. ':url?'Confirm the date and recipient access. ':''
- shareCaption=captionText(short)+(url?'\n📄 Office-wise pending cases\n'+url:'')
- $('caption').textContent=shareCaption;$('caption').innerHTML=esc(captionText(short)).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(url?'<br><a style="display:block;background:#ffdf81;padding:8px;border-radius:6px;color:#093461;font-weight:bold" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">📄 Office-wise pending cases ↗<br><small>'+esc(url)+'</small></a>':'')
+ $('linkInfo').textContent=$('linkType').value==='protected'?(url?'Code required · not in the caption. ':'') :url===null?'Enter the PDF sharing link. ':url?'Confirm the date and recipient access. ':''
+ shareCaption=url&&locked?.url===url?'📄 RTI & PG · '+shown.date+' · Office cases (code required)\n'+url:captionText(short)+(url?'\n📄 Office-wise pending cases\n'+url:'')
+ $('caption').textContent=shareCaption;$('caption').innerHTML=esc(url&&url===locked?.url?'📄 RTI & PG · '+shown.date+' · Office cases (code required)':captionText(short)).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(url?'<br><a style="display:block;background:#ffdf81;padding:8px;border-radius:6px;color:#093461;font-weight:bold" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">📄 Office-wise pending cases ↗<br><small>'+esc(locked?.url===url?'Protected link · '+url.length+' characters':url)+'</small></a>':'')
  $('brief').className=short?'on':'';$('full').className=short?'':'on'
 }
 function textShare(){if(!readyCaption())return;if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(){
  if(!readyCaption())return
+ if(locked&&selectedLink()===locked.url&&!confirm('This JPEG includes a protected link for all offices. Save the separate code before sending. Continue?'))return
  if(Number($('targetOffice').value)>=0)return textShare()
  if(!verified(shown)){alert('Verify and publish before sharing.');return}
  try{
@@ -1212,7 +1314,8 @@ function startPage(){
  render(['#share','#cases'].includes(hash)?4:0)
 }
 
-if(window.location?.hash?.startsWith('#pdf1-')||window.location?.search==='?summary=1'){showSharedPDF();window.addEventListener('hashchange',showSharedPDF)}
+if(window.location?.hash?.startsWith('#cases1-'))lockedPage()
+else if(window.location?.hash?.startsWith('#pdf1-')||window.location?.search==='?summary=1'){showSharedPDF();window.addEventListener('hashchange',showSharedPDF)}
 else if(portalMode){startPortal();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
 else if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
