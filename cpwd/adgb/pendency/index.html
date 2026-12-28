@@ -818,17 +818,19 @@ function deliverCasePDF(action,p){
 
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" disabled type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><div id="imageLoading" style="text-align:center;background:#fff;border-radius:9px;padding:14px;color:#075e54;font-weight:700" role="status">Preparing executive summary…</div><div id="imageFallback" hidden></div><img id="shot" hidden alt="Executive summary JPEG" style="width:100%;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div><div id="docPreview" hidden><button style="width:100%;background:#fff;color:#102f53;text-align:left;padding:12px" onclick="openPending(-1)">📄 Office-wise pending cases · PDF<br><small>Preview the separate PDF</small></button></div></div></section>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" disabled type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><div id="imageLoading" style="text-align:center;background:#fff;border-radius:9px;padding:14px;color:#075e54;font-weight:700" role="status">Preparing executive summary…</div><div id="imageFallback" hidden></div><img id="shot" hidden alt="Executive summary JPEG" style="width:100%;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div><div id="docPreview" hidden><button id="detailPreviewButton" style="width:100%;background:#fff;color:#102f53;text-align:left;padding:12px" onclick="previewCases()">📄 Office-wise pending cases · PDF<br><small>Preview the separate PDF</small></button><img id="caseShot" hidden alt="Office-wise pending cases JPEG" style="width:100%;margin-top:8px;border-radius:7px"></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
  <div id="linkSettings" style="background:#ecf8f2;border:1px solid #97d7bd;padding:14px;border-radius:12px;margin-bottom:12px">
- <b>Executive summary · JPEG</b>
- <p style="margin:9px 0"><label><input type="checkbox" id="includeCases" autocomplete="off" onchange="updateFiles()"> Also share office-wise PDF in a second step</label></p>
- <button id="sendFiles" disabled class="go" style="width:100%;padding:12px" onclick="sendImage()">Share JPEG on WhatsApp</button>
- <div id="separateFiles" hidden style="margin-top:10px"><small>After sharing the JPEG, return here and select the same authorised group for the PDF. It includes registration numbers.</small>
- <div class="row" style="margin:8px 0"><button style="background:#075e54;color:white;padding:12px;flex:auto" onclick="shareCases('share')">2. Share office-wise PDF</button><button onclick="shareCases('download')">Download PDF</button></div></div>
+ <b>WhatsApp report format</b>
+ <label for="includeCases" style="display:block;font-size:13px;margin:8px 0 4px">Choose what to share</label><select id="includeCases" autocomplete="off" onchange="updateFiles()" style="width:100%;min-height:44px;font-weight:650"><option value="summary">Executive summary · JPEG only</option><option value="pdf">Summary + office-wise PDF</option><option value="jpeg">Summary + office-wise JPEG</option></select>
+ <button id="sendFiles" disabled class="go" style="width:100%;padding:12px;margin-top:10px" onclick="sendImage()">Share JPEG on WhatsApp</button>
+ <div id="separateFiles" hidden style="margin-top:12px;border-top:1px solid #b9dbce;padding-top:12px"><b id="detailTitle">Office-wise pending cases</b><small id="detailHelp" style="display:block;margin:5px 0">Return here after sharing the summary. Select the same authorised group. Details include registration numbers.</small>
+ <label id="casePageWrap" hidden style="margin:8px 0">JPEG page <select id="casePage" onchange="prepareCaseJPEG()" style="min-height:40px"></select></label>
+ <div class="row" style="margin:8px 0"><button id="sendDetails" style="background:#153d70;color:white;padding:12px;flex:auto" onclick="shareCases('share')">2. Share office-wise PDF</button><button id="downloadDetails" onclick="shareCases('download')">Download PDF</button><button id="previewDetails" onclick="previewCases()">Preview</button></div>
+ <div id="caseStatus" role="status" style="font-size:13px;color:#153d70"></div></div>
  <div id="fileStatus" role="status"></div>
- <small style="display:block;margin-top:8px">Each tap shares one file. If WhatsApp shows an empty message, download the file and attach it inside WhatsApp. Copy the caption separately if needed.</small>
- <button onclick="copyCaption()" style="margin-top:6px">Copy caption</button> <button onclick="jpg()">Download JPEG</button></div>
+ <small style="display:block;margin-top:8px">One file per tap for reliable sharing. If WhatsApp rejects a file, download and attach it manually.</small>
+ <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">More sharing options</summary><button onclick="copyCaption()" style="margin-top:6px">Copy caption</button> <button onclick="jpg()">Download summary JPEG</button></details></div>
  <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Case list only · omit dashboard':'Case list only · omit dashboard'}</label><small style="display:block;margin:6px 0">Use this for a filtered list or a single office. Includes registration numbers.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
  <p id="pdfMeta" style="font-weight:bold" role="status"></p><div class="row"><button onclick="sendPDF('preview')">Preview PDF</button><button onclick="sendPDF('download')">Download PDF</button><button onclick="copyCaption()">Copy caption</button></div>
@@ -943,15 +945,117 @@ function lockedPage(){
  }
  window.addEventListener('hashchange',()=>location.reload())
 }
+let caseImageGeneration=0,caseImageFile=null,caseImageURL=''
 function resetFiles(){
- $('includeCases').checked=false
+ $('includeCases').value='summary'
  updateFiles()
 }
 function updateFiles(){
- const both=$('includeCases').checked
+ const format=$('includeCases').value,both=format==='pdf'||format==='jpeg',jpeg=format==='jpeg'
+ ++caseImageGeneration;caseImageFile=null;caseImageURL=''
+ $('caseShot').hidden=true;$('caseShot').removeAttribute('src')
  $('separateFiles').hidden=$('docPreview').hidden=!both
- $('sendFiles').textContent=$('mainShare').textContent=both?'1. Share JPEG':'Share JPEG on WhatsApp'
- $('fileStatus').textContent=''
+ $('sendFiles').textContent=$('mainShare').textContent=both?'1. Share summary JPEG':'Share JPEG on WhatsApp'
+ $('fileStatus').textContent='';$('caseStatus').textContent=''
+ $('detailTitle').textContent='Office-wise pending cases · '+(jpeg?'JPEG':'PDF')
+ $('sendDetails').textContent='2. Share office-wise '+(jpeg?'JPEG':'PDF')
+ $('downloadDetails').textContent='Download '+(jpeg?'JPEG':'PDF')
+ $('detailPreviewButton').innerHTML='📄 Office-wise pending cases · '+(jpeg?'JPEG':'PDF')+'<br><small>Preview the separate '+(jpeg?'image':'PDF')+'</small>'
+ $('detailHelp').textContent='Return here after sharing the summary. Select the same authorised group. Details include registration numbers.'
+ $('casePageWrap').hidden=true
+ for(const id of ['sendDetails','downloadDetails','previewDetails','detailPreviewButton'])$(id).disabled=false
+ if(jpeg){
+  const p=caseAttachment();if(!p){setCaseReady(false);return}
+  $('casePage').innerHTML=p.pages.map((_,i)=>'<option value="'+i+'">Page '+(i+1)+' of '+p.pages.length+'</option>').join('')
+  $('casePage').value='0';$('casePageWrap').hidden=p.pages.length<2
+  if(p.pages.length>1)$('detailHelp').textContent+=' Share each image page separately, or choose PDF for a single document.'
+  prepareCaseJPEG()
+ }
+}
+function setCaseReady(ready){
+ for(const id of ['sendDetails','downloadDetails','previewDetails','detailPreviewButton'])$(id).disabled=!ready
+}
+function caseJPEGGraphic(p,i){
+ const {d,pages,who}=p,page=pages[i],navy='#102e55',teal='#007963',red='#b52235',amber='#96520a',gray='#536577'
+ const out=['<svg xmlns="http://www.w3.org/2000/svg" width="595" height="842" viewBox="0 0 595 842" font-family="Arial, sans-serif">']
+ const rect=(x,y,w,h,fill,rx=0)=>out.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" rx="'+rx+'"/>')
+ const txt=(x,y,value,size=10,color=navy,bold=false,max=520)=>{
+  const v=String(value),fit=Math.min(size,max/Math.max(1,v.length*.61))
+  out.push('<text x="'+x+'" y="'+y+'" font-size="'+fit.toFixed(2)+'" fill="'+color+'" font-weight="'+(bold?700:400)+'">'+esc(v)+'</text>')
+ }
+ rect(0,0,595,842,'#fff');rect(0,0,595,87,navy);rect(0,87,595,4,'#07988d');rect(25,16,3,15,'#ffcb55')
+ txt(35,28,d.cfg.name,12,'#fff',true,365);txt(26,55,'RTI & PG | Pending cases by office',22,'#fff',true,400)
+ txt(26,74,who+' / '+p.title,11,'#c3def9',true,400)
+ rect(443,15,126,23,d.demo?'#ffe2a0':'#274a70',5);txt(453,30,d.demo?'SAMPLE REPORT':'INTERNAL',10,d.demo?navy:'#fff',true,110)
+ txt(449,57,d.date.split('-').reverse().join('.'),13,'#fff',true,118)
+ txt(26,115,p.rows.length+' pending cases',16,navy,true,245);txt(303,115,'Page '+(i+1)+' of '+pages.length+' · Earliest review first',10,gray,false,265)
+ ;[['Overdue',red,'#fce8eb',count(d,p.rows)],['Due in 0–3 days',amber,'#fff3d9',upcoming(d,p.rows)],['Due later',teal,'#e3f5ef',p.rows.length-count(d,p.rows)-upcoming(d,p.rows)]].forEach(([label,c,b,n],k)=>{
+  const x=26+k*183;rect(x,130,177,29,b,4);txt(x+9,149,n+' · '+label,11,c,true,158)
+ })
+ rect(26,173,543,22,navy,2)
+ const cols=[30,52,155,258,398,462,499]
+ ;['No.','Division','Category','Registration no.','Received','Age','Priority'].forEach((v,j)=>txt(cols[j],188,v,8.5,'#fff',true,j===6?68:cols[j+1]-cols[j]-3))
+ let y=195
+ const used=page.height,extra=page.cases.length?Math.min(12,Math.max(0,Math.floor((587-used)/page.cases.length))):0
+ for(const {r,index,height,section,columns} of page.cases){
+  if(section){rect(26,y,543,19,'#d9e6f8');rect(26,y,3,19,'#2467a8');txt(35,y+13,r[0],12,navy,true,526);y+=19}
+  const remaining=d.cfg.limits[labels.indexOf(r[2])]-age(d,r),c=remaining<0?red:remaining<=3?amber:teal
+  const rowH=height+extra,b=y+11+extra/2
+  rect(26,y,543,rowH,index%2?'#fff':'#f2f6fb');rect(26,y,2,rowH,c)
+  txt(cols[0],b,index+1,8,gray,false,19)
+  columns[1].forEach((v,k)=>txt(cols[1],b+k*10,v,9.2,navy,false,100))
+  txt(cols[2],b,r[2],9,navy,true,100)
+  columns[2].forEach((v,k)=>txt(cols[3],b+k*10,v,9.6,'#14538b',true,137))
+  txt(cols[4],b,r[4].split('-').reverse().join('/'),9,gray,false,61)
+  txt(cols[5],b,age(d,r)+'d',9,navy,true,33)
+  txt(cols[6],b,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',9,c,true,68)
+  y+=rowH
+ }
+ if(!page.cases.length){rect(26,207,543,54,'#e3f5ef',5);txt(42,239,'No pending cases in this report.',15,teal,true)}
+ txt(26,803,'Review dates use the configured limits. Check the official portal for the applicable deadline.',9,gray,false,543)
+ rect(26,812,543,1,'#dce4eb')
+ txt(26,831,d.demo?'DEMO · Illustrative data only':'INTERNAL · Authorised recipients only',9,d.demo?red:gray,true,420);txt(506,831,'Page '+(i+1)+' / '+pages.length,9,gray,true,63)
+ out.push('</svg>');return out.join('')
+}
+async function prepareCaseJPEG(){
+ const id=++caseImageGeneration,p=caseAttachment(),page=Number($('casePage').value),shot=$('caseShot')
+ caseImageFile=null;caseImageURL='';shot.hidden=true;shot.removeAttribute('src');setCaseReady(false)
+ if(!p||!p.pages[page])return
+ $('caseStatus').textContent='Preparing office-wise JPEG…'
+ try{
+  const src=await rasterizeSVG(caseJPEGGraphic(p,page),3)
+  if(id!==caseImageGeneration||$('caseShot')!==shot)return
+  const data=Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))
+  if(data.length<4||data[0]!==255||data[1]!==216||data.at(-2)!==255||data.at(-1)!==217)throw Error('Invalid JPEG')
+  const name=p.file.replace(/\.pdf$/,'')+(p.pages.length>1?'-page-'+(page+1):'')+'.jpg'
+  caseImageFile=new File([data],name,{type:'image/jpeg'});caseImageURL=src
+  $('caseStatus').textContent=p.pages[page].cases.length+' cases · JPEG ready'+(p.pages.length>1?' · Page '+(page+1)+' of '+p.pages.length:'')
+  setCaseReady(true)
+ }catch{
+  if(id!==caseImageGeneration||$('caseShot')!==shot)return
+  $('caseStatus').innerHTML='JPEG could not be prepared. <button onclick="prepareCaseJPEG()">Retry</button> or select PDF.'
+ }
+}
+function previewCases(){
+ if($('includeCases').value==='pdf')return openPending(-1)
+ if(!caseImageFile||!caseAttachment())return
+ const shot=$('caseShot')
+ shot.src=caseImageURL;shot.hidden=false
+ shot.scrollIntoView?.({block:'start',behavior:'smooth'})
+}
+function deliverCaseJPEG(action){
+ if(!caseAttachment()||!caseImageFile)return
+ const file=caseImageFile,status=$('caseStatus'),page=Number($('casePage').value)
+ const download=()=>{const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ if(action==='download')return download()
+ if(!confirm('This JPEG includes registration numbers for all offices. Share with authorised recipients only. Continue?'))return
+ const fallback=()=>{status.textContent='Use Download JPEG, then attach the image manually in WhatsApp.'}
+ try{
+  if(!navigator.canShare?.({files:[file]}))return fallback()
+  return navigator.share({files:[file]}).then(()=>{
+   if($('caseStatus')===status&&$('includeCases').value==='jpeg'&&Number($('casePage').value)===page)status.textContent='Check the image in WhatsApp before sending. '+(!$('casePageWrap').hidden?'Select the next page if needed.':'')
+  }).catch(e=>{if(e.name==='AbortError')status.textContent='Sharing cancelled.';else fallback()})
+ }catch{return fallback()}
 }
 function changeCaption(short){
  shareCaption=captionText(short)
@@ -968,14 +1072,17 @@ function caseAttachment(){
  return p
 }
 function shareCases(action){
+ const format=$('includeCases').value
+ if(format==='jpeg')return deliverCaseJPEG(action)
+ if(format!=='pdf')return
  const p=caseAttachment()
- if(p)deliverCasePDF(action,p)
+ if(p)return deliverCasePDF(action,p)
 }
 function textShare(){if(Number($('targetOffice').value)<0)return;if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(){
  if(Number($('targetOffice').value)!==-1)return alert('Choose All offices to share the dashboard image.')
  if(!verified(shown)||$('attachPDF').checked)return alert('Select a verified dashboard before sharing.')
- const nextPDF=$('includeCases').checked
+ const nextFormat=$('includeCases').value
  const status=$('fileStatus')
  status.textContent=''
  const src=$('shot').src
@@ -986,8 +1093,8 @@ async function sendImage(){
  try{
   if(!navigator.canShare?.({files}))throw Error()
   await navigator.share({files})
-  if(nextPDF&&$('includeCases')?.checked){
-   status.textContent='Once the JPEG appears in WhatsApp, use step 2 for the PDF.'
+  if(nextFormat!=='summary'&&$('includeCases')?.value===nextFormat){
+   status.textContent='Once the JPEG appears in WhatsApp, use step 2 for the '+(nextFormat==='jpeg'?'office-wise JPEG.':'office-wise PDF.')
    $('separateFiles').scrollIntoView?.({block:'center'})
   }
  }catch(e){
@@ -1240,13 +1347,14 @@ function dashboard(){
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
  $('paper').innerHTML=graphic(shown,false)
 }
-function makeImage(m,source=shown,cover=false){
+function rasterizeSVG(svg,scale=2,cover=false){
  return new Promise((resolve,reject)=>{
- const img=new Image(),url=URL.createObjectURL(new Blob([graphic(source,m)],{type:'image/svg+xml;charset=utf-8'}))
- img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.96);if(!src.startsWith('data:image/jpeg')||!c.width||!c.height)throw Error('Invalid JPEG');resolve(cover?{src,width:c.width,height:c.height}:src)}catch(e){reject(e)}}
+ const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}))
+ img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*scale;c.height=img.naturalHeight*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.96);if(!src.startsWith('data:image/jpeg')||!c.width||!c.height)throw Error('Invalid JPEG');resolve(cover?{src,width:c.width,height:c.height}:src)}catch(e){reject(e)}}
  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Could not render image'))};img.src=url
  })
 }
+function makeImage(m,source=shown,cover=false){return rasterizeSVG(graphic(source,m),2,cover)}
 async function jpg(){
  try{const a=document.createElement('a');a.href=await makeImage(layout==='Mobile');a.download='Pendency-'+layout+'-'+shown.date+'.jpg';a.click()}catch{alert('Image unavailable. Use Print A4 instead.')}
 }
