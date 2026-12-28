@@ -836,7 +836,7 @@ function share(){
  <label id="casePageWrap" hidden style="margin:6px 0">JPEG page <select id="casePage" onchange="prepareCaseJPEG()" style="min-height:40px"></select></label>
  <div class="row" style="margin:6px 0"><button id="downloadDetails" onclick="shareCases('download')">Download PDF</button><button id="previewDetails" onclick="previewCases()">Preview</button></div>
  <div id="caseStatus" role="status" style="font-size:13px;color:#153d70"></div>
- <div id="allInOne" style="margin-top:8px;padding-top:8px;border-top:1px solid #b9dbce"><button id="onePDFShare" disabled style="width:100%;color:#153d70;background:#fff;border:1px solid #93b1d0;min-height:42px" onclick="linkedReport('share',true)">Share both as one PDF instead</button><small style="display:block;margin-top:4px">One document: summary on page 1, case details on following pages. No separate JPEG is sent.</small></div></div>
+ <div id="allInOne" style="margin-top:8px;padding-top:8px;border-top:1px solid #b9dbce"><b style="font-size:13px;display:block;margin-bottom:6px">One-tap alternative · complete report</b><div style="display:grid;gap:6px"><button id="onePDFShare" disabled style="width:100%;color:#153d70;background:#fff;border:1px solid #93b1d0;min-height:42px" onclick="linkedReport('share',true)">Share both as one PDF</button><button id="oneJPEGShare" disabled style="width:100%;background:#153d70;color:#fff;min-height:42px" onclick="combinedJPEGAction('share')">Share both as one JPEG</button></div><small style="display:block;margin-top:4px">PDF: summary followed by case pages. JPEG: both stacked in one image.</small><div id="combinedStatus" style="font-size:12px;color:#153d70;margin-top:4px" role="status"></div><div id="combinedTools" hidden class="row" style="margin-top:5px"><button onclick="combinedJPEGAction('preview')">Preview combined JPEG</button><button onclick="combinedJPEGAction('download')">Download combined JPEG</button></div><img id="combinedShot" hidden alt="Combined executive summary and office-wise pending cases" style="width:100%;margin-top:8px;border:1px solid #b9dbce;border-radius:6px"></div></div>
  <small style="display:block;margin-top:6px">If WhatsApp rejects a file, use Download and attach it manually.</small>
  <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">More sharing options</summary><button onclick="copyCaption()" style="margin-top:6px">Copy caption</button> <button onclick="jpg()">Download summary JPEG</button></details></div>
  <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Case list only · omit dashboard':'Case list only · omit dashboard'}</label><small style="display:block;margin:6px 0">Use this for a filtered list or a single office. Includes registration numbers.</small>
@@ -954,6 +954,7 @@ function lockedPage(){
  window.addEventListener('hashchange',()=>location.reload())
 }
 let caseImageGeneration=0,caseImageFile=null,caseImageURL=''
+let combinedEpoch=0,combinedFile=null,combinedURL=''
 function resetFiles(){
  $('includeCases').value='summary'
  updateFiles()
@@ -961,6 +962,7 @@ function resetFiles(){
 function updateFiles(){
  const format=$('includeCases').value,both=format==='pdf'||format==='jpeg',jpeg=format==='jpeg'
  ++caseImageGeneration;caseImageFile=null;caseImageURL=''
+ resetCombinedJPEG()
  $('caseShot').hidden=true;$('caseShot').removeAttribute('src')
  $('separateFiles').hidden=$('docPreview').hidden=$('sendDetails').hidden=$('twoShareNote').hidden=!both
  $('sendFiles').textContent=$('mainShare').textContent=both?'1. Share summary JPEG':'Share JPEG on WhatsApp'
@@ -980,6 +982,7 @@ function updateFiles(){
   if(p.pages.length>1)$('detailHelp').textContent+=' Share each image page separately, or choose PDF for a single document.'
   prepareCaseJPEG()
  }
+ if(both)prepareCombinedJPEG()
 }
 function setCaseReady(ready){
  for(const id of ['sendDetails','downloadDetails','previewDetails','detailPreviewButton'])$(id).disabled=!ready
@@ -1025,6 +1028,64 @@ function caseJPEGGraphic(p,i){
  rect(26,812,543,1,'#dce4eb')
  txt(26,831,d.demo?'DEMO · Illustrative data only':'INTERNAL · Authorised recipients only',9,d.demo?red:gray,true,420);txt(506,831,'Page '+(i+1)+' / '+pages.length,9,gray,true,63)
  out.push('</svg>');return out.join('')
+}
+function resetCombinedJPEG(){
+ ++combinedEpoch;combinedFile=null;combinedURL=''
+ const shot=$('combinedShot')
+ if(!shot)return
+ shot.hidden=true;shot.removeAttribute('src');$('oneJPEGShare').disabled=true
+ $('combinedTools').hidden=true;$('combinedTools').style.display='none';$('combinedStatus').textContent=''
+}
+function combinedJPEGGraphic(p,mobile){
+ if(p.pages.length>2)throw Error('Use the combined PDF for longer case lists (more than 2 detail pages).')
+ const svgs=[graphic(p.d,mobile),...p.pages.map((_,i)=>caseJPEGGraphic(p,i))]
+ const w=1200,gap=12;let y=0
+ const parts=svgs.map(svg=>{
+  const dimensions=svg.match(/viewBox="0 0 (\d+) (\d+)"/)
+  if(!dimensions)throw Error('Cannot size the report image.')
+  const h=Math.round(w*Number(dimensions[2])/Number(dimensions[1]))
+  const nested=svg.replace(/width="\d+" height="\d+"/,'width="'+w+'" height="'+h+'" x="0" y="'+y+'"')
+  y+=h+gap
+  return nested
+ })
+ const height=y-gap,scale=Math.min(1.5,7500/height,Math.sqrt(12000000/(w*height)))
+ if(scale<1)throw Error('The complete image is too tall. Use the combined PDF for full readability.')
+ return {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+height+'" viewBox="0 0 '+w+' '+height+'"><rect width="'+w+'" height="'+height+'" fill="#dce5ee"/>'+parts.join('')+'</svg>',scale}
+}
+async function prepareCombinedJPEG(){
+ resetCombinedJPEG()
+ const panel=$('combinedShot'),id=combinedEpoch
+ if(!panel||!['pdf','jpeg'].includes($('includeCases').value))return
+ const p=caseAttachment(),status=$('combinedStatus')
+ if(!p){status.textContent='A verified report is required.';return}
+ status.textContent='Preparing combined JPEG…'
+ try{
+  const {svg,scale}=combinedJPEGGraphic(p,layout==='Mobile'),src=await rasterizeSVG(svg,scale)
+  if(id!==combinedEpoch||$('combinedShot')!==panel)return
+  const bytes=Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))
+  if(bytes.length<4||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)throw Error('Combined JPEG could not be prepared. Choose PDF instead.')
+  combinedFile=new File([bytes],(p.d.demo?'DEMO-':'')+'RTI-PG-Full-Report-'+p.d.date+'.jpg',{type:'image/jpeg'})
+  combinedURL=src
+  $('oneJPEGShare').disabled=false;$('combinedTools').hidden=false;$('combinedTools').style.display='flex'
+  status.textContent='Ready · summary + '+p.pages.length+' case-list page'+(p.pages.length===1?'':'s')+' · '+p.rows.length+' cases'
+ }catch(e){
+  if(id!==combinedEpoch||$('combinedShot')!==panel)return
+  status.textContent=e.message||'Combined JPEG unavailable. Choose PDF instead.'
+ }
+}
+function combinedJPEGAction(action){
+ if(!combinedFile||!caseAttachment())return
+ const file=combinedFile,src=combinedURL,status=$('combinedStatus')
+ const download=()=>{const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ if(action==='preview'){
+  const shot=$('combinedShot');shot.src=src;shot.hidden=false;shot.scrollIntoView?.({block:'start',behavior:'smooth'});return
+ }
+ if(action==='download')return download()
+ const fallback=()=>{status.textContent='Direct sharing unavailable. Use Download combined JPEG and attach it in WhatsApp.'}
+ try{
+  if(!navigator.canShare?.({files:[file]}))return fallback()
+  return navigator.share({files:[file]}).then(()=>{status.textContent='Check the complete image in your WhatsApp group before sending.'}).catch(e=>{if(e.name==='AbortError')status.textContent='Sharing cancelled.';else fallback()})
+ }catch{return fallback()}
 }
 async function prepareCaseJPEG(){
  const id=++caseImageGeneration,p=caseAttachment(),page=Number($('casePage').value),shot=$('caseShot')
@@ -1378,6 +1439,7 @@ async function changeFormat(mode){
  $('imageLoading').hidden=false;$('imageLoading').textContent='Preparing executive summary…'
  $('imageFallback').hidden=true;$('imageFallback').innerHTML=''
  $('selectMode').value=layout
+ if(['pdf','jpeg'].includes($('includeCases')?.value))prepareCombinedJPEG()
  try{
   const url=await makeImage(mode==='Mobile',source)
   if(id!==generation||$('shot')!==shot)return
