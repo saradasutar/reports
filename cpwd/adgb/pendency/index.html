@@ -786,28 +786,31 @@ function sendPDF(action){
  if(!verified(shown))return alert('Publish a verified report before sharing.')
  return deliverCasePDF(action,selectedPDF())
 }
-function linkedReport(action){
+function linkedReport(action,inline=false){
  if(!verified(shown)||(!shown.demo&&!connected)||Number($('targetOffice').value)!==-1)return alert('Select a verified all-office report.')
  const img=$('shot')
  if(!img.complete||!img.naturalWidth||!img.src.startsWith('data:image/jpeg'))return alert('Wait for the dashboard image to load.')
  const p=pdfPlan(shown,-1,'all',false,'details')
  p.cover={src:img.src,width:img.naturalWidth,height:img.naturalHeight}
+ if(inline)p.inlineNotice=true
  p.file=(shown.demo?'DEMO-':'')+'ADGB-RTI-PG-Office-Cases-'+shown.date+'.pdf'
  p.msg=(shown.demo?'DEMO · ':'')+'*RTI & PG* · '+p.rows.length+' pending · '+count(shown,p.rows)+' overdue\nTap the yellow bar in the PDF for office-wise cases (p. 2).'
  deliverCasePDF(action,p)
 }
 function deliverCasePDF(action,p){
  if(p.mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))return alert('Registration number cannot be rendered reliably. Check the registration number before export.')
- if(p.mode!=='summary'&&action==='share'&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
+ if(p.mode!=='summary'&&action==='share'&&!p.inlineNotice&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
  const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
  if(action==='share'){
+  const status=p.inlineNotice?$('caseStatus'):$('hint')
   const fallback=()=>{
-    $('hint').textContent='Download the PDF and attach it in WhatsApp as a document.'
+    status.textContent='Download the PDF and attach it in WhatsApp as a document.'
+    if(p.inlineNotice){if(p.cover)deliverCasePDF('download',p);return}
     if(p.cover||p.documentOnly){alert('Direct PDF sharing is unavailable. The linked PDF will download. Attach it in WhatsApp as a document.');deliverCasePDF('download',p)}
    }
   try{
    if(!navigator.canShare?.({files:[file]}))return fallback()
-   return navigator.share({files:[file]}).catch(e=>{if(e.name==='AbortError')$('hint').textContent='Sharing cancelled.';else fallback()})
+   return navigator.share({files:[file]}).then(()=>{if(p.inlineNotice)status.textContent='Check the PDF in the selected WhatsApp group.'}).catch(e=>{if(e.name==='AbortError')status.textContent='Sharing cancelled.';else fallback()})
   }catch{return fallback()}
  }
  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url
@@ -822,14 +825,19 @@ function share(){
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
  <div id="linkSettings" style="background:#ecf8f2;border:1px solid #97d7bd;padding:14px;border-radius:12px;margin-bottom:12px">
  <b>WhatsApp report format</b>
- <label for="includeCases" style="display:block;font-size:13px;margin:8px 0 4px">Choose what to share</label><select id="includeCases" autocomplete="off" onchange="updateFiles()" style="width:100%;min-height:44px;font-weight:650"><option value="summary">Executive summary · JPEG only</option><option value="pdf">Summary + office-wise PDF</option><option value="jpeg">Summary + office-wise JPEG</option></select>
- <button id="sendFiles" disabled class="go" style="width:100%;padding:12px;margin-top:10px" onclick="sendImage()">Share JPEG on WhatsApp</button>
- <div id="separateFiles" hidden style="margin-top:12px;border-top:1px solid #b9dbce;padding-top:12px"><b id="detailTitle">Office-wise pending cases</b><small id="detailHelp" style="display:block;margin:5px 0">Return here after sharing the summary. Select the same authorised group. Details include registration numbers.</small>
- <label id="casePageWrap" hidden style="margin:8px 0">JPEG page <select id="casePage" onchange="prepareCaseJPEG()" style="min-height:40px"></select></label>
- <div class="row" style="margin:8px 0"><button id="sendDetails" style="background:#153d70;color:white;padding:12px;flex:auto" onclick="shareCases('share')">2. Share office-wise PDF</button><button id="downloadDetails" onclick="shareCases('download')">Download PDF</button><button id="previewDetails" onclick="previewCases()">Preview</button></div>
- <div id="caseStatus" role="status" style="font-size:13px;color:#153d70"></div></div>
- <div id="fileStatus" role="status"></div>
- <small style="display:block;margin-top:8px">One file per tap for reliable sharing. If WhatsApp rejects a file, download and attach it manually.</small>
+ <label for="includeCases" style="display:block;font-size:13px;margin:8px 0 4px">Choose what to share</label><select id="includeCases" autocomplete="off" onchange="updateFiles()" style="width:100%;min-height:44px;font-weight:650"><option value="summary">Executive summary · JPEG only</option><option value="pdf">Summary JPEG + details PDF (2 shares)</option><option value="jpeg">Summary JPEG + details JPEG (2 shares)</option></select>
+ <div id="twoShareNote" hidden style="font-size:12px;color:#153d70;font-weight:650;margin-top:8px">Two files · Tap each button once. Send details only to authorised recipients (registration numbers included).</div>
+ <div style="display:grid;gap:6px;margin-top:9px">
+ <button id="sendFiles" disabled class="go" style="width:100%;min-height:44px;padding:10px" onclick="sendImage()">Share summary JPEG</button>
+ <button id="sendDetails" hidden style="background:#153d70;color:white;min-height:44px;width:100%;padding:10px" onclick="shareCases('share')">2. Share office-wise PDF</button>
+ </div>
+ <div id="fileStatus" role="status" style="font-size:13px;color:#075e54"></div>
+ <div id="separateFiles" hidden style="margin-top:8px"><b id="detailTitle" hidden>Office-wise pending cases</b><small id="detailHelp" style="display:block;margin:4px 0">Select the same authorised group for both files.</small>
+ <label id="casePageWrap" hidden style="margin:6px 0">JPEG page <select id="casePage" onchange="prepareCaseJPEG()" style="min-height:40px"></select></label>
+ <div class="row" style="margin:6px 0"><button id="downloadDetails" onclick="shareCases('download')">Download PDF</button><button id="previewDetails" onclick="previewCases()">Preview</button></div>
+ <div id="caseStatus" role="status" style="font-size:13px;color:#153d70"></div>
+ <div id="allInOne" style="margin-top:8px;padding-top:8px;border-top:1px solid #b9dbce"><button id="onePDFShare" disabled style="width:100%;color:#153d70;background:#fff;border:1px solid #93b1d0;min-height:42px" onclick="linkedReport('share',true)">Share both as one PDF instead</button><small style="display:block;margin-top:4px">One document: summary on page 1, case details on following pages. No separate JPEG is sent.</small></div></div>
+ <small style="display:block;margin-top:6px">If WhatsApp rejects a file, use Download and attach it manually.</small>
  <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">More sharing options</summary><button onclick="copyCaption()" style="margin-top:6px">Copy caption</button> <button onclick="jpg()">Download summary JPEG</button></details></div>
  <div style="padding:14px;background:#eef5fc;border-radius:12px;margin-bottom:14px"><label style="font-weight:750"><input id="attachPDF" autocomplete="off" type="checkbox" onchange="attachmentMode()"> ${shown.demo?'Case list only · omit dashboard':'Case list only · omit dashboard'}</label><small style="display:block;margin:6px 0">Use this for a filtered list or a single office. Includes registration numbers.</small>
  <div id="pdfPrefs" hidden><p><label>Show <select id="pdfFilter" onchange="attachmentMode()"><option value="all">All pending</option><option value="late">Overdue only</option><option value="soon">Due in 0–3 days</option>${labels.map(l=>'<option>'+esc(l)+'</option>').join('')}</select></label></p>
@@ -954,14 +962,15 @@ function updateFiles(){
  const format=$('includeCases').value,both=format==='pdf'||format==='jpeg',jpeg=format==='jpeg'
  ++caseImageGeneration;caseImageFile=null;caseImageURL=''
  $('caseShot').hidden=true;$('caseShot').removeAttribute('src')
- $('separateFiles').hidden=$('docPreview').hidden=!both
+ $('separateFiles').hidden=$('docPreview').hidden=$('sendDetails').hidden=$('twoShareNote').hidden=!both
  $('sendFiles').textContent=$('mainShare').textContent=both?'1. Share summary JPEG':'Share JPEG on WhatsApp'
+ $('twoShareNote').style.display=both?'block':'none';$('sendDetails').style.display=both?'block':'none'
  $('fileStatus').textContent='';$('caseStatus').textContent=''
  $('detailTitle').textContent='Office-wise pending cases · '+(jpeg?'JPEG':'PDF')
  $('sendDetails').textContent='2. Share office-wise '+(jpeg?'JPEG':'PDF')
  $('downloadDetails').textContent='Download '+(jpeg?'JPEG':'PDF')
  $('detailPreviewButton').innerHTML='📄 Office-wise pending cases · '+(jpeg?'JPEG':'PDF')+'<br><small>Preview the separate '+(jpeg?'image':'PDF')+'</small>'
- $('detailHelp').textContent='Return here after sharing the summary. Select the same authorised group. Details include registration numbers.'
+ $('detailHelp').textContent='Select the same authorised group for both files.'
  $('casePageWrap').hidden=true;$('casePageWrap').style.display='none'
  for(const id of ['sendDetails','downloadDetails','previewDetails','detailPreviewButton'])$(id).disabled=false
  if(jpeg){
@@ -1048,7 +1057,7 @@ function deliverCaseJPEG(action){
  const file=caseImageFile,status=$('caseStatus'),page=Number($('casePage').value)
  const download=()=>{const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
  if(action==='download')return download()
- if(!confirm('This JPEG includes registration numbers for all offices. Share with authorised recipients only. Continue?'))return
+ // The adjacent notice explains the registration numbers and authorised recipients. The share sheet still requires recipient selection.
  const fallback=()=>{status.textContent='Use Download JPEG, then attach the image manually in WhatsApp.'}
  try{
   if(!navigator.canShare?.({files:[file]}))return fallback()
@@ -1068,7 +1077,7 @@ function caseAttachment(){
  const p=pdfPlan(shown,-1,'all',false,'details')
  if(p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300)){alert('Check the registration numbers before export.');return null}
  p.file=(shown.demo?'Demo-':'')+'RTI-PG-Cases-'+shown.date+'.pdf'
- p.documentOnly=true
+ p.documentOnly=true;p.inlineNotice=true
  return p
 }
 function shareCases(action){
@@ -1077,6 +1086,7 @@ function shareCases(action){
  if(format!=='pdf')return
  const p=caseAttachment()
  if(p)return deliverCasePDF(action,p)
+ $('caseStatus').textContent='Select a verified all-office report to share case details.'
 }
 function textShare(){if(Number($('targetOffice').value)<0)return;if(!verified(shown)){alert('Verify and publish before sharing.');return}window.open('https://wa.me/?text='+encodeURIComponent(shareCaption),'_blank','noopener,noreferrer')}
 async function sendImage(){
@@ -1095,7 +1105,7 @@ async function sendImage(){
   await navigator.share({files})
   if(nextFormat!=='summary'&&$('includeCases')?.value===nextFormat){
    status.textContent='Once the JPEG appears in WhatsApp, use step 2 for the '+(nextFormat==='jpeg'?'office-wise JPEG.':'office-wise PDF.')
-   $('separateFiles').scrollIntoView?.({block:'center'})
+   $('sendDetails').scrollIntoView?.({block:'nearest'})
   }
  }catch(e){
   if(e.name==='AbortError'){status.textContent='Sharing cancelled.';return}
@@ -1362,7 +1372,7 @@ let generation=0
 async function changeFormat(mode){
  layout=mode;const id=++generation,shot=$('shot'),source=shown
  if(!shot)return
- const controls=[$('mainShare'),$('sendFiles')].filter(Boolean)
+ const controls=[$('mainShare'),$('sendFiles'),$('onePDFShare')].filter(Boolean)
  const ready=v=>controls.forEach(x=>x.disabled=!v)
  ready(false);shot.hidden=true;shot.removeAttribute('src')
  $('imageLoading').hidden=false;$('imageLoading').textContent='Preparing executive summary…'
