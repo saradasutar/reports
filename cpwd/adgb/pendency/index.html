@@ -962,12 +962,12 @@ function updateFiles(){
  $('downloadDetails').textContent='Download '+(jpeg?'JPEG':'PDF')
  $('detailPreviewButton').innerHTML='📄 Office-wise pending cases · '+(jpeg?'JPEG':'PDF')+'<br><small>Preview the separate '+(jpeg?'image':'PDF')+'</small>'
  $('detailHelp').textContent='Return here after sharing the summary. Select the same authorised group. Details include registration numbers.'
- $('casePageWrap').hidden=true
+ $('casePageWrap').hidden=true;$('casePageWrap').style.display='none'
  for(const id of ['sendDetails','downloadDetails','previewDetails','detailPreviewButton'])$(id).disabled=false
  if(jpeg){
   const p=caseAttachment();if(!p){setCaseReady(false);return}
   $('casePage').innerHTML=p.pages.map((_,i)=>'<option value="'+i+'">Page '+(i+1)+' of '+p.pages.length+'</option>').join('')
-  $('casePage').value='0';$('casePageWrap').hidden=p.pages.length<2
+  $('casePage').value='0';$('casePageWrap').hidden=p.pages.length<2;$('casePageWrap').style.display=p.pages.length>1?'block':'none'
   if(p.pages.length>1)$('detailHelp').textContent+=' Share each image page separately, or choose PDF for a single document.'
   prepareCaseJPEG()
  }
