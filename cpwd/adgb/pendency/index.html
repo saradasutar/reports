@@ -6,7 +6,7 @@
 #report{font-variant-numeric:tabular-nums}header .tools button{border:0}header .tools button:not(.go){color:#173958}.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.totals button{border:0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;padding:9px 15px}.totals button:hover{box-shadow:inset 0 0 0 2px currentColor}.totals button:nth-child(1){background:#dbe9fb}.totals button:nth-child(2){background:#ffe1e6}.totals button:nth-child(3){background:#ffedca}.totals button:nth-child(4){background:#d4f4e9}.split{justify-content:space-between}.key,.note{font-size:13px;color:#445970;margin:7px 0}.key b{margin-right:14px;color:#b3263f}.key b:nth-child(2){color:#9d5400}.key b:nth-child(3){color:#087460}.track{display:flex;background:#dae4ef;height:7px;border-radius:4px;overflow:hidden;max-width:260px;margin:3px 0}.track i{height:100%}.compare td,.compare th,#matrix td,#matrix th{padding:5px 8px}.compare td:first-child{width:31%}td button:hover{color:white}.v6{color:#b3263f}.v7{color:#945000}.v5{font-weight:750}.recognition{display:flex;flex-wrap:wrap;gap:12px;padding:10px;background:#d5f2e8;color:#075e50;border-radius:8px}.compare td,.compare th,#matrix td,#matrix th{overflow-wrap:anywhere}tfoot td{color:white!important}#report td button{white-space:normal;overflow-wrap:anywhere}#report td:first-child button{text-align:left}
 @media screen and (max-width:700px){.totals{gap:4px}.totals button{display:block;padding:6px 1px;font-size:11px}.totals strong{font-size:25px}.compare td,.compare th,#matrix td,#matrix th{padding:5px 1px;font-size:11px}.compare td:first-child{width:24%}.compare td button{font-size:12px}.key,.note{font-size:11px}.key b{margin-right:6px}.split .row{gap:3px}.split button{font-size:11px;padding:7px 5px}header{flex-wrap:wrap}.recognition{font-size:12px;gap:4px}#matrix th:first-child{width:22%}}
 @media print{header{padding:7px 12px}header h1{font-size:20px;margin:1px}header,section,.totals{margin:4px 0}.compare td,.compare th,#matrix td,#matrix th{padding:2px 7px}.totals button{padding:4px 9px}.totals strong{font-size:23px}.track{height:4px;margin:1px 0}h3{font-size:15px;margin:0}.note,.key{margin:3px 0;font-size:11px}.recognition{font-size:12px;padding:4px}}
-#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} .pdfCase{margin:12px 0;padding:12px;min-width:0;border:1px solid #c5d7e7;border-radius:12px;background:#f5faff}.pdfCase legend{overflow-wrap:anywhere;font-weight:700}.pdfCase label{max-width:100%;font-size:13px}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%;background:white}#details{overflow-wrap:anywhere}.quickbar{display:flex;gap:6px;overflow:auto;align-items:center;padding:1px 0 8px}.quickbar button{font-size:13px;white-space:nowrap;padding:8px 10px}.quickbar .priorityPDF{background:#fff0ef;border-color:#f5c6c1;color:#982a22}.quickbar .soonPDF{background:#fff6da;color:#855100}.quickbar button:hover{background:#143561;color:white}#pdfPrefs{scroll-margin:12px}</style>
+#paper{display:none}.graphic svg,#paper svg{width:100%;height:auto;display:block}.graphic.Mobile{max-width:680px;margin:auto}.graphic.Executive{overflow-x:auto}.graphic.Executive svg{min-width:885px}.switches{margin:8px 0}.graphic [data-office]:hover{fill:#16345218}.graphic{border-radius:13px;overflow:hidden}main{max-width:1450px}#imageFallback svg{display:block;width:100%;height:auto}button:disabled{opacity:.55;cursor:wait}#shot{max-height:none} @media print{main,dialog{display:none!important}#paper{display:block}#paper svg{width:100%;height:194mm;max-height:194mm}} .pdfCase{margin:12px 0;padding:12px;min-width:0;border:1px solid #c5d7e7;border-radius:12px;background:#f5faff}.pdfCase legend{overflow-wrap:anywhere;font-weight:700}.pdfCase label{max-width:100%;font-size:13px}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%;background:white}#details{overflow-wrap:anywhere}.quickbar{display:flex;gap:6px;overflow:auto;align-items:center;padding:1px 0 8px}.quickbar button{font-size:13px;white-space:nowrap;padding:8px 10px}.quickbar .priorityPDF{background:#fff0ef;border-color:#f5c6c1;color:#982a22}.quickbar .soonPDF{background:#fff6da;color:#855100}.quickbar button:hover{background:#143561;color:white}#pdfPrefs{scroll-margin:12px}</style>
 <main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main><div id="paper"></div>
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
 <script>
@@ -766,7 +766,7 @@ function attachmentMode(){
  $('officePack').hidden=!connected||shown.demo||!group;
  $('caption').hidden=false; $('pdfPrefs').hidden=!active;$('ordinary').hidden=active
  if(!active){chooseOffice();return}
- $('groupOptions').hidden=true;$('shot').hidden=true;$('shot').style.display='none'
+ $('groupOptions').hidden=true;$('shot').style.display='none';$('imageLoading').style.display='none';$('imageFallback').style.display='none'
  const p=selectedPDF()
  $('audience').textContent=p.who
  $('pdfMeta').textContent=p.title+' · '+p.rows.length+' cases · '+p.pages.length+' page(s) · '+(p.mode==='summary'?'No registration numbers':'Internal use • Includes registration numbers. Check the recipient before sending.')
@@ -818,12 +818,12 @@ function deliverCasePDF(action,p){
 
 function share(){
  $('paper').innerHTML=graphic(shown,false)
- $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><img id="shot" alt="Executive summary JPEG" style="width:100%;display:block;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div><div id="docPreview" hidden><button style="width:100%;background:#fff;color:#102f53;text-align:left;padding:12px" onclick="openPending(-1)">📄 Office-wise pending cases · PDF<br><small>Preview the separate PDF</small></button></div></div></section>
+ $('panel').innerHTML=`<div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" disabled type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><div id="imageLoading" style="text-align:center;background:#fff;border-radius:9px;padding:14px;color:#075e54;font-weight:700" role="status">Preparing executive summary…</div><div id="imageFallback" hidden></div><img id="shot" hidden alt="Executive summary JPEG" style="width:100%;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div><div id="docPreview" hidden><button style="width:100%;background:#fff;color:#102f53;text-align:left;padding:12px" onclick="openPending(-1)">📄 Office-wise pending cases · PDF<br><small>Preview the separate PDF</small></button></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()"><option value="-1">All offices · group</option>${groups(shown).map(([name,a],i)=>'<option value="'+i+'">'+esc(name)+' · '+a.length+' pending</option>').join('')}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
  <div id="linkSettings" style="background:#ecf8f2;border:1px solid #97d7bd;padding:14px;border-radius:12px;margin-bottom:12px">
  <b>Executive summary · JPEG</b>
  <p style="margin:9px 0"><label><input type="checkbox" id="includeCases" autocomplete="off" onchange="updateFiles()"> Also share office-wise PDF in a second step</label></p>
- <button id="sendFiles" class="go" style="width:100%;padding:12px" onclick="sendImage()">Share JPEG on WhatsApp</button>
+ <button id="sendFiles" disabled class="go" style="width:100%;padding:12px" onclick="sendImage()">Share JPEG on WhatsApp</button>
  <div id="separateFiles" hidden style="margin-top:10px"><small>After sharing the JPEG, return here and select the same authorised group for the PDF. It includes registration numbers.</small>
  <div class="row" style="margin:8px 0"><button style="background:#075e54;color:white;padding:12px;flex:auto" onclick="shareCases('share')">2. Share office-wise PDF</button><button onclick="shareCases('download')">Download PDF</button></div></div>
  <div id="fileStatus" role="status"></div>
@@ -854,6 +854,7 @@ function chooseOffice(){
  $('officeText').hidden=!single;$('alternatives').open=false;$('ordinary').hidden=false;$('caption').hidden=false; $('linkSettings').hidden=$('mainShare').hidden=single;$('caseOnly').hidden=!single
  for(const id of ['groupOptions','shot'])$(id).hidden=single
  $('shot').style.display=single?'none':''
+ $('imageLoading').style.display=single?'none':'';$('imageFallback').style.display=single?'none':''
  $('audience').textContent=single?groups(shown)[i][0]:'All offices'
  if(!single){$('hint').textContent='';changeCaption(true);return}
  shareCaption=officeAlert(shown,i)
@@ -1242,7 +1243,7 @@ function dashboard(){
 function makeImage(m,source=shown,cover=false){
  return new Promise((resolve,reject)=>{
  const img=new Image(),url=URL.createObjectURL(new Blob([graphic(source,m)],{type:'image/svg+xml;charset=utf-8'}))
- img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.96);if(!$('shot').complete||!$('shot').naturalWidth||!src.startsWith('data:image/jpeg'))throw Error();resolve(cover?{src,width:c.width,height:c.height}:src)}catch(e){reject(e)}}
+ img.onload=()=>{URL.revokeObjectURL(url);try{const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.96);if(!src.startsWith('data:image/jpeg')||!c.width||!c.height)throw Error('Invalid JPEG');resolve(cover?{src,width:c.width,height:c.height}:src)}catch(e){reject(e)}}
  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Could not render image'))};img.src=url
  })
 }
@@ -1251,10 +1252,26 @@ async function jpg(){
 }
 let generation=0
 async function changeFormat(mode){
- layout=mode;const id=++generation
- $('shot').removeAttribute('src');$('hint').textContent='Preparing image…'
+ layout=mode;const id=++generation,shot=$('shot'),source=shown
+ if(!shot)return
+ const controls=[$('mainShare'),$('sendFiles')].filter(Boolean)
+ const ready=v=>controls.forEach(x=>x.disabled=!v)
+ ready(false);shot.hidden=true;shot.removeAttribute('src')
+ $('imageLoading').hidden=false;$('imageLoading').textContent='Preparing executive summary…'
+ $('imageFallback').hidden=true;$('imageFallback').innerHTML=''
  $('selectMode').value=layout
- try{const url=await makeImage(mode==='Mobile');if(id===generation&&$('shot')){$('shot').src=url;$('hint').textContent=''}}catch{if($('hint'))$('hint').textContent='Image unavailable. Use Print A4.'}
+ try{
+  const url=await makeImage(mode==='Mobile',source)
+  if(id!==generation||$('shot')!==shot)return
+  await new Promise((resolve,reject)=>{shot.onload=resolve;shot.onerror=reject;shot.src=url;if(shot.complete&&shot.naturalWidth)resolve()})
+  if(id!==generation||$('shot')!==shot)return
+  $('imageLoading').hidden=true;shot.hidden=false;ready(true);$('hint').textContent=''
+ }catch{
+  if(id!==generation||$('shot')!==shot)return
+  $('imageFallback').innerHTML=graphic(source,mode==='Mobile');$('imageFallback').hidden=false
+  $('imageLoading').innerHTML='JPEG unavailable. The dashboard is shown below. <button onclick="changeFormat(layout)">Retry JPEG</button>'
+  $('hint').textContent='Try opening the portal in Chrome if JPEG sharing is unavailable here.'
+ }
 }
 function replyLink(){
  return '✅ After disposal, you may simply reply “Disposed” in this WhatsApp group.'
