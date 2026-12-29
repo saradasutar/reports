@@ -503,10 +503,10 @@ function acceptPDF(output){
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
   if(rows.some(r=>r.length!==5||r.some((x,i)=>(i!==1&&!x)||/[\r\n\t]/.test(x))))throw Error('Complete office, category, registration and receipt date. Division is optional.')
   const raw=$('raw'),merged=[raw.value.trimEnd(),...rows.map(r=>r.join('\t'))].filter(Boolean).join('\n')
-  const d=parse(merged)
+  const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all'
   raw.value=merged;$('dlg').close();review()
   $('importMessage').textContent=rows.length+' added · '+d.rows.length+' cases in draft. Check all sources before publication.'
-  if(output){draft=shown=d;render();if(output==='jpg')jpg();else if(output==='pdf')window.print()}
+  if(output){draft=shown=d;render();const scoped=scopedReport(d,exportScope);if(output==='jpg')jpg(scoped);else if(output==='pdf'){$('paper').innerHTML=graphic(scoped,false);window.print();$('paper').innerHTML=graphic(d,false)}}
  }catch(e){$('pdfError').textContent=e.message}
 }
 async function stagePDF(input){
@@ -544,7 +544,7 @@ async function stagePDF(input){
    finally{if(task)await task.destroy()}
   }
   if(raw!==$('raw'))return
-  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
+  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
   msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
  }catch(e){msg.textContent=e.message}
  finally{panel.inert=false;$('tabs').inert=false}
@@ -1646,8 +1646,8 @@ function rasterizeSVG(svg,scale=2,cover=false){
  })
 }
 function makeImage(m,source=shown,cover=false){return rasterizeSVG(graphic(source,m),2,cover)}
-async function jpg(){
- const d=tab===4?shareData():shown
+async function jpg(source){
+ const d=source||(tab===4?shareData():shown)
  try{const a=document.createElement('a');a.href=await makeImage(layout==='Mobile',d);a.download='Pendency-'+scopeSlug(d)+'-'+layout+'-'+d.date+'.jpg';a.click()}catch{alert('Image unavailable. Use Print A4 instead.')}
 }
 let generation=0
