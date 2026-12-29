@@ -510,16 +510,39 @@ function selectCompletePDF(){
  ready.forEach(c=>c.querySelector('.includePDF').checked=true)
  $('pdfError').textContent=''
 }
+async function exportImportedReport(d,mode,output){
+ try{
+  if(mode==='summary'){if(output==='jpg')return jpg(d);$('paper').innerHTML=graphic(d,false);window.print();$('paper').innerHTML=graphic(shown,false);return}
+  const p=pdfPlan(d,-1,'all',false,'details')
+  p.file='DRAFT-'+scopeSlug(d)+'-'+mode+'-'+d.date+'.pdf'
+  if(output==='pdf'){
+   if(mode==='both')p.cover=await makeImage(false,d,true)
+   return deliverCasePDF('download',p)
+  }
+  const pages=(mode==='both'?[graphic(d,false)]:[]).concat(p.pages.map((_,i)=>caseJPEGGraphic(p,i)))
+  const files=[]
+  for(let i=0;i<pages.length;i++){
+   const src=await rasterizeSVG(pages[i],2)
+   files.push(new File([Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))],'DRAFT-'+scopeSlug(d)+'-'+d.date+'-Page-'+String(i+1).padStart(2,'0')+'.jpg',{type:'image/jpeg'}))
+  }
+  const section=document.createElement('section')
+  section.className='tools';section.innerHTML='<h3>JPEG report ready · '+files.length+' page(s)</h3><p>Download each page below. Draft · internal use only.</p>'
+  for(const [i,file] of files.entries()){
+   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.textContent='Download '+(mode==='both'&&i===0?'Executive Summary':'Office-wise page '+(i+1));a.style.cssText='display:block;padding:10px';section.appendChild(a)
+  }
+  $('report').prepend(section);section.scrollIntoView({block:'start'})
+ }catch(e){alert('Report export failed: '+e.message)}
+}
 function acceptPDF(output){ 
  try{
   const rows=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked).map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim()))
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
   if(rows.some(r=>r.length!==5||r.some((x,i)=>(i!==1&&!x)||/[\r\n\t]/.test(x))))throw Error('Complete office, category, registration and receipt date. Division is optional.')
   const raw=$('raw'),merged=[raw.value.trimEnd(),...rows.map(r=>r.join('\t'))].filter(Boolean).join('\n')
-  const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all'
+  const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
   raw.value=merged;$('dlg').close();review()
   $('importMessage').textContent=rows.length+' added · '+d.rows.length+' cases in draft. Check all sources before publication.'
-  if(output){draft=shown=d;render();const scoped=scopedReport(d,exportScope);if(output==='jpg')jpg(scoped);else if(output==='pdf'){$('paper').innerHTML=graphic(scoped,false);window.print();$('paper').innerHTML=graphic(d,false)}}
+  if(output){draft=shown=d;render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}
  }catch(e){$('pdfError').textContent=e.message}
 }
 async function stagePDF(input){
@@ -557,7 +580,7 @@ async function stagePDF(input){
    finally{if(task)await task.destroy()}
   }
   if(raw!==$('raw'))return
-  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join(''):'<p>No recognised case rows. Add manual cases below if needed.</p>')+'<section class="pdfManualSection"><h3>Add other pending cases</h3><p>Enter cases not included in the PDF. Division is optional.</p><div class="row">'+btn('+ Physical PG Appeal',"addManualPDF('Physical PG Appeal')",'go')+btn('+ Other RTI / PG case',"addManualPDF('')")+'</div><div id="pdfManualCases"></div></section><p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go')
+  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join(''):'<p>No recognised case rows. Add manual cases below if needed.</p>')+'<section class="pdfManualSection"><h3>Add other pending cases</h3><p>Enter cases not included in the PDF. Division is optional.</p><div class="row">'+btn('+ Physical PG Appeal',"addManualPDF('Physical PG Appeal')",'go')+btn('+ Other RTI / PG case',"addManualPDF('')")+'</div><div id="pdfManualCases"></div></section><p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label><label>Report layout <select id="pdfExportLayout"><option value="both">Both · Summary + Office-wise details</option><option value="summary">Executive Summary only</option><option value="office">Office-wise Pending Details only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go')
   msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
  }catch(e){msg.textContent=e.message}
  finally{panel.inert=false;$('tabs').inert=false}
