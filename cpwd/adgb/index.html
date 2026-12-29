@@ -6434,6 +6434,11 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 @media screen and (max-width:760px){body.v22-home .adgb-insights-heading button{min-height:44px}#adgbControlPanel>.adgb-notice-studio-nav{margin:5px 7px}}
 </style>
 <link rel="stylesheet" href="master-reporting-v1.css?v=1.3.0">
+<style id="adgb-pendency-access-style">
+.adgb-pendency-access{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;margin:10px 12px 8px;border:1px solid #b6d9da;border-left:4px solid #078476;background:#edf9f6;border-radius:11px}.adgb-pendency-copy{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 240px}.adgb-pendency-copy strong{display:block;font-size:15px;line-height:1.3;color:#124d51;font-weight:800}.adgb-pendency-copy small{display:block;font-size:11px;line-height:1.4;color:#4d696d;margin-top:3px}.adgb-pendency-icon{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:9px;background:#ccece5;color:#087465;font-size:22px;font-weight:800}.adgb-pendency-actions{display:flex;gap:7px;flex-wrap:wrap}.adgb-pendency-actions a{display:flex;align-items:center;justify-content:center;min-height:42px;text-decoration:none;font-size:13px;font-weight:800;padding:8px 12px;gap:8px;border-radius:8px;border:1px solid #107b6e;line-height:1.2}.adgb-pendency-actions .adgb-pendency-open{color:#076859;background:#fff}.adgb-pendency-actions .adgb-pendency-upload{background:#06765c;color:#fff;border-color:#06765c}.adgb-pendency-actions [hidden]{display:none!important}.adgb-pendency-actions a:hover,.adgb-pendency-tile:hover{box-shadow:0 2px 8px #0b645220}.adgb-pendency-actions a:focus-visible,.adgb-pendency-tile:focus-visible{outline:3px solid #f2b840;outline-offset:2px}.adgb-feature-links .adgb-pendency-tile{border-radius:11px;border:1px solid #b7d9d3;background:#e4f6f0;padding:12px;display:flex;align-items:center;gap:10px;text-decoration:none;color:#087465;min-width:0;min-height:62px;text-align:left}.adgb-pendency-tile-icon{flex:none;font-size:20px}.adgb-pendency-tile strong,.adgb-pendency-tile small{display:block;overflow-wrap:anywhere;line-height:1.35}.adgb-pendency-tile small{margin-top:4px}
+@media(max-width:760px){.adgb-pendency-access{margin:8px 8px 6px;padding:10px;gap:8px}.adgb-pendency-copy{flex-basis:100%}.adgb-pendency-actions{width:100%;gap:6px}.adgb-pendency-actions a{flex:1 1 auto;padding:8px;font-size:12px;min-height:43px}.adgb-pendency-copy strong{font-size:15px}.adgb-feature-links .adgb-pendency-tile{min-height:67px;padding:10px}}
+@media print{.adgb-pendency-access,.adgb-pendency-tile{display:none!important}}
+</style>
 </head>
 
 
@@ -6742,6 +6747,10 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
 
       <section class="matrix-section" aria-labelledby="matrixTitle">
 
+        <section class="adgb-pendency-access" aria-label="RTI and PG pendency reports">
+          <div class="adgb-pendency-copy"><span class="adgb-pendency-icon" aria-hidden="true">▤</span><div><strong>RTI &amp; PG Pendency</strong><small>RTI, PG and appeals · Executive summary &amp; office alerts</small></div></div>
+          <div class="adgb-pendency-actions"><a class="adgb-pendency-open" href="./pendency/">Open dashboard <span aria-hidden="true">→</span></a><a class="adgb-pendency-upload" data-adgb-pendency-entry hidden href="./pendency/#entry">Upload / Enter Details</a></div>
+        </section>
         <div id="adgbFullOfficeSummary" class="adgb-full-office-summary" hidden aria-label="Five-office reporting overview"></div>
 
         <div class="panel-head matrix-top">
@@ -7441,6 +7450,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       <button type="button" data-adgb-nav="analytics">▥ <span><strong>Office Analytics</strong><small>Live completion by office</small></span></button>
 
       <button type="button" data-adgb-nav="archive">▣ <span><strong>Historical Archive</strong><small>Past submission cycles</small></span></button>
+      <a class="adgb-pendency-tile" href="./pendency/"><span aria-hidden="true" class="adgb-pendency-tile-icon">▤</span><span><strong>RTI &amp; PG Pendency</strong><small>Executive summary &amp; office alerts</small></span></a>
 
     </div>
 
@@ -10178,6 +10188,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const adminActive=isRecognizedAsAdmin()&&!!window.ADGB_AUTH?.token;
 
       if(control){control.hidden=!adminActive;}
+      const pendencyEntry=document.querySelector("[data-adgb-pendency-entry]");if(pendencyEntry)pendencyEntry.hidden=!adminActive;
       const noticeEntry=document.querySelector('[data-adgb-notice-entry]');if(noticeEntry)noticeEntry.hidden=!adminActive||enabled.notices===false;
       const noticePanel=document.getElementById('adgbNoticeAdmin');if(noticePanel&&(!adminActive||enabled.notices===false))noticePanel.hidden=true;
 
@@ -15136,6 +15147,7 @@ body.adgb-ux21 #adgbNoticeStrip.adgb-two-lane-strip .adgb-notice-track{animation
       const health=document.querySelector('[data-adgb-health-entry]');
 
       if(control)control.hidden=!authorized;
+      const pendencyEntry=document.querySelector("[data-adgb-pendency-entry]");if(pendencyEntry)pendencyEntry.hidden=!authorized;
       const noticeEntry=document.querySelector('[data-adgb-notice-entry]');if(noticeEntry)noticeEntry.hidden=!authorized||!adgbFeatureAllowedClient_('notices');
       const noticeWorkspace=document.getElementById('adgbNoticeAdmin');if(noticeWorkspace&&(!authorized||!adgbFeatureAllowedClient_('notices')))noticeWorkspace.hidden=true;
       if(health)health.hidden=!authorized;
