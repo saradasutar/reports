@@ -475,13 +475,13 @@ function pdfOptions(values,selected){
 }
 function pdfDivs(office){return draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[]}
 function pdfCard(r,i,source){
- const complete=r.every(Boolean),located=!!(r[0]&&r[1])
- const label=complete?'Auto-filled · verify':located?'Office & division detected · check remaining fields':r[0]?'Main office detected · choose division':'Check office / division'
+ const complete=r.filter((_,i)=>i!==1).every(Boolean),located=!!(r[0]&&r[1])
+ const label=complete?'Auto-filled · verify':located?'Office & division detected · check remaining fields':r[0]?'Main office detected · division optional':'Check office / division'
  const dual=r.receiptChoices?.length===2
  const meta=dual?' data-earliest="'+esc(r.receiptChoices[0])+'"':''
  const readable=d=>d.split('-').reverse().join('/')
- const dateNote=dual?'<div class="pdfDateNote"><strong>Earliest receipt date selected:</strong> '+readable(r.receiptChoices[0])+' · Other date: '+readable(r.receiptChoices[1])+' <button type="button" onclick="restorePdfDate(this.closest(\'fieldset\'))">Restore earliest</button></div>':''
- return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
+ const dateNote=dual?'<div class="pdfDateNote"><b>Earliest receipt date:</b> '+readable(r.receiptChoices[0])+' · Other date: '+readable(r.receiptChoices[1])+' <button type="button" onclick="restorePdfDate(this.closest(\'fieldset\'))">Restore earliest</button></div>':''
+ return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
 }
 function restorePdfDate(card){
  if(card.dataset.earliest)card.querySelector('input[type=date]').value=card.dataset.earliest
@@ -491,21 +491,22 @@ function restorePdfDates(){
 }
 function selectCompletePDF(){
  const cards=Array.from($('details').querySelectorAll('.pdfCase'))
- const ready=cards.filter(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]')).every(el=>el.value.trim()))
+ const ready=cards.filter(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]')).every((el,i)=>i===1||el.value.trim()))
  if(!ready.length){$('pdfError').textContent='No complete cases. Review the missing fields.';return}
  if(!confirm('Include '+ready.length+' complete cases? Confirm the source details are correct and every selected case is pending.'))return
  ready.forEach(c=>c.querySelector('.includePDF').checked=true)
  $('pdfError').textContent=''
 }
-function acceptPDF(){
+function acceptPDF(output){ 
  try{
   const rows=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked).map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim()))
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
-  if(rows.some(r=>r.length!==5||r.some(x=>!x||/[\r\n\t]/.test(x))))throw Error('Complete all five fields for each selected case.')
+  if(rows.some(r=>r.length!==5||r.some((x,i)=>(i!==1&&!x)||/[\r\n\t]/.test(x))))throw Error('Complete office, category, registration and receipt date. Division is optional.')
   const raw=$('raw'),merged=[raw.value.trimEnd(),...rows.map(r=>r.join('\t'))].filter(Boolean).join('\n')
   const d=parse(merged)
   raw.value=merged;$('dlg').close();review()
   $('importMessage').textContent=rows.length+' added · '+d.rows.length+' cases in draft. Check all sources before publication.'
+  if(output){draft=shown=d;render();if(output==='jpg')jpg();else if(output==='pdf')window.print()}
  }catch(e){$('pdfError').textContent=e.message}
 }
 async function stagePDF(input){
@@ -536,14 +537,14 @@ async function stagePDF(input){
      if(summary){notes.push('<small>'+esc(source)+'</small>'+summaryHTML(summary));continue}
      const rows=pdfCases(lines)
      if(!rows.length)warnings.push(source+' — No recognised registration numbers. Check the source manually.')
-     for(const r of rows){if(r.every(Boolean))completeCount++;if(r[0])officeCount++;if(r[0]&&r[1])locationCount++;if(r.receiptChoices?.length===2)dualCount++;cards.push(pdfCard(r,cards.length,source))}
+     for(const r of rows){if(r.filter((_,i)=>i!==1).every(Boolean))completeCount++;if(r[0])officeCount++;if(r[0]&&r[1])locationCount++;if(r.receiptChoices?.length===2)dualCount++;cards.push(pdfCard(r,cards.length,source))}
      page.cleanup()
     }
    }catch(e){warnings.push(f.name+' — '+(e.name==='PasswordException'?'Use an unlocked copy.':e.message.startsWith('Split your')?e.message:'Cannot read this PDF. Use CSV or enter manually.'))}
    finally{if(task)await task.destroy()}
   }
   if(raw!==$('raw'))return
-  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' fully filled</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all complete cases','selectCompletePDF()')+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
+  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
   msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
  }catch(e){msg.textContent=e.message}
  finally{panel.inert=false;$('tabs').inert=false}
@@ -561,7 +562,7 @@ function editor(){
  <div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
  divisions();$('raw').oninput=$('day').oninput=review; review()
 }
-function divisions(){$('division').innerHTML=draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
+function divisions(){$('division').innerHTML='<option value="">Not assigned (optional)</option>'+draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
 function addRow(){
  if(!$('ref').value.trim()||!$('received').value)return alert('Enter reference and receipt date.')
  $('raw').value=[$('raw').value.trim(),['office','division','kind','ref','received'].map(id=>$(id).value.trim()).join('\t')].filter(Boolean).join('\n');$('ref').value='';review()
@@ -571,7 +572,7 @@ function parse(text=$('raw').value){
  if(!date||date>today())throw Error('Check report date.')
  rows.forEach((r,i)=>{
  const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
- if(r.length!==5||!unit?.split('|').slice(1).includes(s)||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
+ if(r.length!==5||!unit||(s!==''&&!unit.split('|').slice(1).includes(s))||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
  if(ids.has(id.toUpperCase()))throw Error('Duplicate reference in row '+(i+1))
  ids.add(id.toUpperCase())
  })
