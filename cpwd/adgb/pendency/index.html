@@ -26,27 +26,27 @@ let version=0,connected=false
 function session(){
  try{return sessionStorage.getItem('adgbPortalSessionTokenV1512')||''}catch{return ''}
 }
-async function requestReport(operation,report){
+async function requestReport(operation,report,extra={}){
  const sessionToken=session()
  if(!sessionToken)throw Error('Sign in as administrator in the ADG(B) portal first.')
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000)
  let result
  try{
- const response=await fetch('https://script.google.com/macros/s/AKfycbzDXfkgXAd5WMHErA-qHn4ZMcQV-Irx4Yeg-HNgZJKKJ-RpNcAiDbpyJx_4uyJvKwIzxg/exec',{method:'POST',body:new URLSearchParams({payload:JSON.stringify({action:'adminPendencySnapshots',operation,sessionToken,version,report})}),credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'})
+ const response=await fetch('https://script.google.com/macros/s/AKfycbzDXfkgXAd5WMHErA-qHn4ZMcQV-Irx4Yeg-HNgZJKKJ-RpNcAiDbpyJx_4uyJvKwIzxg/exec',{method:'POST',body:new URLSearchParams({payload:JSON.stringify({action:'adminPendencySnapshots',operation,sessionToken,version,report,...extra})}),credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'})
  if(!response.ok)throw Error()
  result=await response.json()
  }catch{throw Error(operation==='publish'?'Save not confirmed. Copy your draft and refresh to check History before retrying.':'Could not load saved reports. Return to the portal and check your connection or sign in again.')}
  finally{clearTimeout(timer)}
  if(session()!==sessionToken)throw Error('Session changed. Please reopen the dashboard.')
  if(!result.ok)throw Error(result.message||'Administrator access required.')
- if(!Number.isInteger(result.version))throw Error('Invalid report response.')
+ if(operation.startsWith('draft')?!Number.isInteger(result.draftVersion):!Number.isInteger(result.version))throw Error('The private draft-storage upgrade is not active for this backend.')
  return result
 }
 function portalHome(){
  $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
 }
 function sameReport(a,b){
- const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories]
+ const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],(d.caseNotes?.length||d.officeNotes?.length)?printNotesFor(d):true]
  return !!a && !a.demo && JSON.stringify(fields(a))===JSON.stringify(fields(b))
 }
 async function saveChecked(d){
@@ -70,7 +70,7 @@ function startPortal(){
  busy=true;$('notice').textContent='Loading private ADG(B) reports…'
  requestReport('read').then(result=>{
  if(!Array.isArray(result.reports)||result.reports.length!==Math.min(30,result.version))throw Error('Incomplete report history.')
- historyList=result.reports;version=result.version;connected=true;busy=false
+ historyList=result.reports;version=result.version;connected=true;busy=false;initDraftStorage()
  if(version){shown=historyList.at(-1);draft=structuredClone(shown);startPage()}
  else{shown=draft={cfg:structuredClone(base),rows:[],date:today()};render(2)}
  }).catch(e=>{
@@ -86,23 +86,100 @@ const late=(d,r)=>age(d,r)>d.cfg.limits[labels.indexOf(r[2])]
 const count=(d,rows)=>rows.filter(r=>late(d,r)).length
 const btn=(t,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+esc(t)+'</button>'
 const canEnterPending=()=>!portalMode||connected
+// Keep the established five-column case schema. Notes travel separately by category/reference.
+const noteLimit=160
+const caseKey=r=>JSON.stringify([r[2],String(r[3]).toUpperCase()])
+const cleanNote=v=>String(v??'').replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim()
+function checkedNote(v){const n=cleanNote(v);if(n.length>noteLimit)throw Error('Notes must be '+noteLimit+' characters or fewer.');return n}
+const caseNoteMap=d=>new Map((Array.isArray(d.caseNotes)?d.caseNotes:[]).map(n=>[JSON.stringify([n[0],String(n[1]).toUpperCase()]),String(n[2]||'')]))
+const caseNote=(d,r)=>caseNoteMap(d).get(caseKey(r))||''
+const officeNote=(d,o)=>(Array.isArray(d.officeNotes)?d.officeNotes:[]).find(n=>n[0]===o)?.[1]||''
+const noteTuples=(rows,map)=>rows.flatMap(r=>{const n=map.get(caseKey(r));return n?[[r[2],r[3].toUpperCase(),n]]:[]})
+function rawReport(d){const m=caseNoteMap(d);return d.rows.map(r=>[...r,m.get(caseKey(r))||''].join('\t')).join('\n')}
+function wrapCell(value,max){const words=cleanNote(value).split(' '),out=[];let line='';for(let word of words){if(!word)continue;if(line&&line.length+1+word.length>max){out.push(line);line=''}while(word.length>max){if(line){out.push(line);line=''}out.push(word.slice(0,max));word=word.slice(max)}if(word)line+=(line?' ':'')+word}if(line)out.push(line);return out.length?out:['']}
+const noteColumnX=[30,48,125,197,310,375,437]
+const noteColumnWidths=noteColumnX.map((x,i)=>(noteColumnX[i+1]||569)-x-4)
+const noteHeaders=['No.','Division','Category','Registration no.','Receipt / review','Age / priority','Notes']
+let includeSharedNotes=false
+const printNotesFor=d=>d.printNotes!==false
+// Draft revisions are private and independent of the existing Published history/version.
+let draftAuto=true,draftState='idle',draftVersion=0,draftRevisions=[],draftSavedAt='',draftLatest=null,draftCanPublishNotes=false,draftTimer=0,draftPending=null,draftSaving=false
+const draftPayload=d=>({cfg:structuredClone(d.cfg),date:d.date,rows:structuredClone(d.rows),caseNotes:noteTuples(d.rows,caseNoteMap(d)),officeNotes:structuredClone(d.officeNotes||[]),printNotes:printNotesFor(d)})
+function draftStatusText(){
+ if(!bound&&!connected)return 'Device preview only; no private sheet autosave.'
+ if(draftState==='checking')return 'Checking private draft storage…'
+ if(draftState==='unavailable')return 'Sheet autosave unavailable — backend draft upgrade or connection required.'
+ if(draftState==='conflict')return 'Another revision was saved. Your current edits are not overwritten. Reopen the saved draft or check storage.'
+ if(draftSaving)return 'Saving draft to private Google Sheet…'
+ if(draftPending)return 'Draft changes waiting to save…'
+ if(draftState==='error')return 'Draft save not confirmed. Your edits remain in this tab. Check storage before retrying.'
+ if(!draftAuto)return 'Auto-save off. Use Save draft now.'+(draftVersion?' Last saved revision '+draftVersion+'.':'')
+ return draftVersion?'Saved revision '+draftVersion+(draftSavedAt?' · '+new Date(draftSavedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):''):'No saved draft yet.'
+}
+function renderDraftControls(){
+ const host=$('draftControls');if(host)host.innerHTML='<section style="padding:9px;margin:8px 0;background:#f0f6fc;border-radius:8px"><div class="row"><label><input type="checkbox" '+(draftAuto?'checked':'')+' onchange="setDraftAuto(this.checked)"> Auto-save draft</label><button type="button" onclick="saveDraftNow()" '+(draftState==='ready'&&!draftSaving?'':'disabled')+'>Save draft now</button><button type="button" onclick="initDraftStorage()">Check storage</button>'+ (draftVersion?btn('Open saved draft','restoreSavedDraft('+draftVersion+')'):'')+'</div><p id="draftSaveStatus" role="status" style="margin:5px 0;font-size:13px">'+esc(draftStatusText())+'</p><small>Drafts are private, and separate from published reports. Never put personal or sensitive information in notes.</small></section>'
+ const status=$('dashboardDraftStatus');if(status)status.textContent=draftStatusText()
+ const history=$('draftRevisionList');if(history)history.innerHTML=draftHistoryHTML()
+}
+function draftHistoryHTML(){return '<h3>Private draft revisions</h3><p>'+esc(draftStatusText())+'</p>'+ (draftRevisions.length?draftRevisions.map(v=>'<p><b>Revision '+v.revision+'</b> · '+esc(v.date)+' · '+v.count+' pending · '+esc(v.savedAt?new Date(v.savedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'')+' '+btn('Restore to editor','restoreSavedDraft('+v.revision+')')+'</p>').join(''):'<p>No private drafts saved yet.</p>')+btn('Check draft storage','initDraftStorage()')}
+function callDraft(operation,extra={}){
+ if(portalMode&&connected)return requestReport(operation,extra.report,{draftVersion:extra.draftVersion,revision:extra.revision})
+ if(bound)return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(x=>x&&x.ok!==false&&Number.isInteger(x.draftVersion)?resolve(x):reject(Error(x?.message||'Draft API unavailable'))).withFailureHandler(e=>reject(Error(e.message))).pendencyDraftApi(operation,extra))
+ return Promise.reject(Error('Private sheet is not connected.'))
+}
+function applyDraftState(res){draftVersion=res.draftVersion;draftRevisions=Array.isArray(res.revisions)?res.revisions:[];draftLatest=res.report||null;draftSavedAt=res.savedAt||'';draftCanPublishNotes=res.publicationNotes===true;draftState='ready'}
+async function initDraftStorage(){
+ if(!bound&&!connected||draftSaving)return
+ draftState='checking';renderDraftControls()
+ try{applyDraftState(await callDraft('draftRead'));renderDraftControls();if(draftAuto&&draftPending)void flushDraftSave()}
+ catch{draftState='unavailable';draftPending=null;renderDraftControls()}
+}
+function setDraftAuto(v){draftAuto=!!v;if(!draftAuto){clearTimeout(draftTimer);draftPending=null}renderDraftControls();if(draftAuto&&tab===2)scheduleEditorDraft()}
+function scheduleEditorDraft(){
+ if(tab!==2)return
+ try{const d=parse();draft=d;queueDraftSave(d,false)}catch{/* incomplete edits are not sent */}
+}
+function queueDraftSave(d,immediate=false,manual=false){
+ if((!draftAuto&&!manual)||!d||d.demo||(!connected&&!bound))return
+ if(!['ready','checking','idle'].includes(draftState)){renderDraftControls();return}
+ draftPending=draftPayload(d);clearTimeout(draftTimer);renderDraftControls()
+ if(draftState==='idle')void initDraftStorage()
+ if(draftState==='ready'){if(immediate)void flushDraftSave();else draftTimer=setTimeout(flushDraftSave,1800)}
+}
+function saveDraftNow(){try{const d=parse();draft=d;queueDraftSave(d,true,true)}catch(e){alert(e.message)}}
+async function flushDraftSave(){
+ if(draftSaving||draftState!=='ready'||!draftPending)return
+ const report=draftPending;draftPending=null;draftSaving=true;renderDraftControls()
+ try{applyDraftState(await callDraft('draftSave',{draftVersion,report}))}
+ catch(e){draftState=/another|conflict|revision changed/i.test(e.message)?'conflict':'error';draftPending=null}
+ finally{draftSaving=false;renderDraftControls();if(draftState==='ready'&&draftPending)void flushDraftSave()}
+}
+async function restoreSavedDraft(revision){
+ if(draftSaving||draftState!=='ready')return alert('Check draft storage first.')
+ if(!confirm('Restore this saved revision into the editor? Published history is unchanged. Current unsaved edits will be replaced.'))return
+ clearTimeout(draftTimer);draftPending=null
+ try{const res=await callDraft('draftGet',{revision});if(!res.report)throw Error('Draft not found');draft=structuredClone(res.report);shown=draft;render(2);renderDraftControls()}
+ catch(e){alert(e.message)}
+}
+
+
 function render(n=0){
  if(n!==4)generation++
  if(busy)return
  if(portalMode&&!connected&&[1,2,3].includes(n))return
  tab=n
  $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')
- $('notice').textContent=bound?'Private spreadsheet • Only published reports are saved.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
+ $('notice').textContent=bound?'Private spreadsheet • Drafts and published reports are stored separately when the draft backend is active.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  if(portalMode){
  portalHome()
- $('notice').textContent=connected?'ADG(B) • Admin access • '+version+' saved report(s). Only published snapshots are stored.':'Sample data only • For private reports, log in as administrator at the ADG(B) portal and open RTI & PG Pendency in the same tab.'
+ $('notice').textContent=connected?'ADG(B) • Admin access • '+version+' saved report(s). Published snapshots and private draft revisions are kept separately.':'Sample data only • For private reports, log in as administrator at the ADG(B) portal and open RTI & PG Pendency in the same tab.'
  }
  $('report').hidden=n!==0
  $('panel').innerHTML=''
  if(!n)dashboard()
  if(n===1)setup()
  if(n===2)editor()
- if(n===3)$('panel').innerHTML='<section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
+ if(n===3)$('panel').innerHTML='<section id="draftRevisionList">'+draftHistoryHTML()+'</section><section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
  if(n===4)share()
 }
 function view(i){shown=historyList[i]||draft;render()}
@@ -261,7 +338,7 @@ function useImport(replace){
   if(replace&&!confirm('Replace all entries in this draft? Published reports will remain unchanged.'))return
   const merged=replace?importDraft.text:[raw.value.trimEnd(),importDraft.text].filter(Boolean).join('\n')
   const d=parse(merged)
-  raw.value=merged;importDraft=null;$('dlg').close();review()
+  raw.value=merged;importDraft=null;$('dlg').close();review();scheduleEditorDraft()
   $('importMessage').textContent=d.rows.length+' cases in draft. Review and publish to save.'
  }catch(e){$('importError').textContent=e.message}
 }
@@ -486,14 +563,14 @@ function pdfOptions(values,selected){
  return '<option value="">Choose…</option>'+values.map(v=>'<option '+(v===selected?'selected':'')+'>'+esc(v)+'</option>').join('')
 }
 function pdfDivs(office){return draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[]}
-function pdfCard(r,i,source){
+function pdfCard(r,i,source,note=''){
  const complete=r.filter((_,i)=>i!==1).every(Boolean),located=!!(r[0]&&r[1])
  const label=complete?'Auto-filled · verify':located?'Office & division detected · check remaining fields':r[0]?'Main office detected · division optional':'Check office / division'
  const dual=r.receiptChoices?.length===2
  const meta=dual?' data-earliest="'+esc(r.receiptChoices[0])+'"':''
  const readable=d=>d.split('-').reverse().join('/')
  const dateNote=dual?'<div class="pdfDateNote"><b>Earliest receipt date:</b> '+readable(r.receiptChoices[0])+' · Other date: '+readable(r.receiptChoices[1])+' <button type="button" onclick="restorePdfDate(this.closest(\'fieldset\'))">Restore earliest</button></div>':''
- return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
+ return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div><label style="display:block;margin-top:8px">Case note (optional · 160 characters)<textarea class="caseNoteInput" rows="2" maxlength="160" placeholder="Short progress or action note" style="width:100%;white-space:pre-wrap">'+esc(note)+'</textarea></label>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
 }
 function addManualPDF(kind='Physical PG Appeal'){
  const host=$('pdfManualCases')
@@ -529,7 +606,7 @@ async function exportImportedReport(d,mode,output){
    const p={...pdfPlan(d,-1,'all',false,'summary'),pages:[],file:'DRAFT-'+scopeSlug(d)+'-Executive-Summary-'+d.date+'.pdf',cover:await makeImage(false,d,true)}
    return deliverCasePDF('download',p)
   }
-  const p=pdfPlan(d,-1,'all',false,'details')
+  const p=pdfPlan(d,-1,'all',false,'details',printNotesFor(d))
   p.file='DRAFT-'+scopeSlug(d)+'-'+mode+'-'+d.date+'.pdf'
   if(output==='pdf'){
    if(mode==='both')p.cover=await makeImage(false,d,true)
@@ -551,23 +628,23 @@ async function exportImportedReport(d,mode,output){
 }
 function acceptPDF(output){ 
  try{
-  const rows=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked).map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim()))
+  const selected=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked),rows=selected.map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim())),incomingNotes=selected.map(c=>checkedNote(c.querySelector('.caseNoteInput')?.value||''))
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
   if(rows.some(r=>r.length!==5||r.some((x,i)=>(i!==1&&!x)||/[\r\n\t]/.test(x))))throw Error('Complete office, category, registration and receipt date. Division is optional.')
-  const raw=$('raw'),existing=parse(raw.value).rows.slice(),key=r=>r[2]+'|'+r[3].toUpperCase(),positions=new Map(existing.map((r,i)=>[key(r),i]))
+  const raw=$('raw'),prior=parse(raw.value),existing=prior.rows.slice(),notes=caseNoteMap(prior),key=caseKey,positions=new Map(existing.map((r,i)=>[key(r),i]))
   let skipped=0,updated=0
-  for(const r of rows){
-   const k=key(r)
-   if(!positions.has(k)){positions.set(k,existing.length);existing.push(r);continue}
+  for(const [j,r] of rows.entries()){
+   const k=key(r),note=incomingNotes[j]
+   if(!positions.has(k)){positions.set(k,existing.length);existing.push(r);if(note)notes.set(k,note);continue}
    const i=positions.get(k),old=existing[i]
-   if(old.every((v,j)=>v===r[j])){skipped++;continue}
-   if(confirm('Duplicate '+r[2]+' reference: '+r[3]+'\nExisting: '+old.join(' | ')+'\nIncoming: '+r.join(' | ')+'\nOK = use incoming details. Cancel = retain existing case.')){existing[i]=r;updated++}else skipped++
+   if(old.every((v,j)=>v===r[j])&&(!note||note===notes.get(k))){skipped++;continue}
+   if(confirm('Duplicate '+r[2]+' reference: '+r[3]+'\nExisting: '+old.join(' | ')+(notes.get(k)?' | Note: '+notes.get(k):'')+'\nIncoming: '+r.join(' | ')+(note?' | Note: '+note:'')+'\nOK = use incoming details. Cancel = retain existing case.')){existing[i]=r;if(note)notes.set(k,note);updated++}else skipped++
   }
-  const merged=existing.map(r=>r.join('\t')).join('\n')
+  const merged=rawReport({rows:existing,caseNotes:noteTuples(existing,notes)})
   const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
   raw.value=merged;$('dlg').close();clearPDFQueue();review()
   $('importMessage').textContent=rows.length+' reviewed · '+skipped+' duplicates skipped · '+updated+' updated · '+d.rows.length+' cases in draft. Check all sources before publication.'
-  if(output){reportScope=exportScope;reportExportLayout=exportLayout;draft=shown=d;render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}
+  if(output){reportScope=exportScope;reportExportLayout=exportLayout;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}else scheduleEditorDraft()
  }catch(e){$('pdfError').textContent=e.message}
 }
 // Build one local queue across repeated file-picker selections (also works on phones).
@@ -646,55 +723,56 @@ function editor(){
  $('panel').innerHTML=`<section><h2 class="entryHeading">Upload / Enter Pending Details</h2><p class="entrySubtitle">${esc(draft.cfg.name)} · Draft</p><label>Report date <input type=date id=day value="${draft.date}"></label>
  <div class="entryImport" style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><h3>Upload multiple PDFs</h3><div class="row"><button type="button" class="go" id="addPDFs" onclick="$('pdfFile').click()">＋ Select PDFs</button><input id="pdfFile" type="file" accept=".pdf,application/pdf" multiple hidden onchange="selectPDFs(this)"><button type="button" class="go" id="reviewPDFs" onclick="stagePDF()" disabled>Review selected PDFs</button><button type="button" id="clearPDFs" onclick="clearPDFQueue();$('importMessage').textContent='Selection cleared.'" hidden>Clear all</button></div><div id="pdfQueue" class="pdfQueue" hidden></div><p>Select RTI, RTI Appeal, PG and PG Appeal PDFs together, or add them one at a time. Review all selected files in one list. Up to 10 files, 25 MB total and 100 pages per batch. PDFs stay on this device.</p><p>Recognised office, optional division, category, registration and receipt date are filled automatically. Age tables open as summaries only.</p><div class="row"><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div><p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
- <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
- <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
- <textarea id=raw rows=10 wrap=off>${esc(draft.rows.map(r=>r.join('\t')).join('\n'))}</textarea>
- <div id="caseEditList"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div><div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label><button class="go" onclick="regenerateDraft('jpg')">Regenerate JPEG</button><button class="go" onclick="regenerateDraft('pdf')">Regenerate PDF</button></div><div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('raw').oninput=$('day').oninput=review; review()
+ <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
+ <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
+ <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label class="row"><input type="checkbox" id="printNotes" ${printNotesFor(draft)?'checked':''}> Include separate Notes column in A4 office-wise PDF / JPEG</label>
+ <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div><div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label><button class="go" onclick="regenerateDraft('jpg')">Regenerate JPEG</button><button class="go" onclick="regenerateDraft('pdf')">Regenerate PDF</button></div><div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('printNotes').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);renderDraftControls();review()
 }
 function regenerateDraft(output){
- try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;reportScope=scope;reportExportLayout=mode;draft=shown=d;render();exportImportedReport(scopedReport(d,scope),mode,output)}catch(e){alert(e.message)}
+ try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;reportScope=scope;reportExportLayout=mode;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,scope),mode,output)}catch(e){alert(e.message)}
 }
 function showCaseEditor(){
  try{
  const d=parse(),host=$('caseEditList')
- host.innerHTML='<h3>Edit individual cases</h3>'+d.rows.map((r,i)=>'<div class="row" style="margin:6px 0"><span>'+esc(r[3])+' · '+esc(r[0])+' · '+esc(r[1]||'Unassigned')+'</span>'+btn('Edit','editDraftCase('+i+')')+btn('Remove','removeDraftCase('+i+')')+'</div>').join('')
+ host.innerHTML='<h3>Edit individual cases</h3>'+d.rows.map((r,i)=>'<div class="row" style="margin:6px 0"><span>'+esc(r[3])+' · '+esc(r[0])+' · '+esc(r[1]||'Unassigned')+(caseNote(d,r)?' · '+esc(caseNote(d,r)):'')+'</span>'+btn('Edit','editDraftCase('+i+')')+btn('Remove','removeDraftCase('+i+')')+'</div>').join('')
  }catch(e){alert(e.message)}
 }
 function editDraftCase(i){
  try{const d=parse(),r=d.rows[i];if(!r)return
- $('details').innerHTML='<h3>Edit pending case</h3>'+pdfCard(r,i,'Existing case')+btn('Save changes','saveDraftCase('+i+')','go')
+ $('details').innerHTML='<h3>Edit pending case</h3>'+pdfCard(r,i,'Existing case',caseNote(d,r))+btn('Save changes','saveDraftCase('+i+')','go')
  $('dlg').showModal()
  }catch(e){alert(e.message)}
 }
 function saveDraftCase(i){
- try{const d=parse(),card=$('details').querySelector('.pdfCase');d.rows[i]=Array.from(card.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim());const raw=d.rows.map(r=>r.join('\t')).join('\n');parse(raw);$('raw').value=raw;$('dlg').close();review();showCaseEditor()}catch(e){alert(e.message)}
+ try{const d=parse(),card=$('details').querySelector('.pdfCase'),notes=caseNoteMap(d);notes.delete(caseKey(d.rows[i]));d.rows[i]=Array.from(card.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim());const note=checkedNote(card.querySelector('.caseNoteInput')?.value);if(note)notes.set(caseKey(d.rows[i]),note);const raw=rawReport({...d,caseNotes:noteTuples(d.rows,notes)});parse(raw);$('raw').value=raw;$('dlg').close();review();scheduleEditorDraft();showCaseEditor()}catch(e){alert(e.message)}
 }
 function removeDraftCase(i){
- try{const d=parse();if(!confirm('Remove this pending case from the draft?'))return;d.rows.splice(i,1);$('raw').value=d.rows.map(r=>r.join('\t')).join('\n');review();showCaseEditor()}catch(e){alert(e.message)}
+ try{const d=parse();if(!confirm('Remove this pending case from the draft?'))return;d.rows.splice(i,1);$('raw').value=rawReport(d);review();scheduleEditorDraft();showCaseEditor()}catch(e){alert(e.message)}
 }
 function divisions(){$('division').innerHTML='<option value="">Not assigned (optional)</option>'+draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
 function addRow(){
  if(!$('ref').value.trim()||!$('received').value)return alert('Enter reference and receipt date.')
- $('raw').value=[$('raw').value.trim(),['office','division','kind','ref','received'].map(id=>$(id).value.trim()).join('\t')].filter(Boolean).join('\n');$('ref').value='';review()
+ try{const row=['office','division','kind','ref','received'].map(id=>$(id).value.trim());row.push(checkedNote($('manualNote').value));$('raw').value=[$('raw').value.trimEnd(),row.join('\t')].filter(Boolean).join('\n');$('ref').value='';$('manualNote').value='';review();scheduleEditorDraft()}catch(e){alert(e.message)}
 }
 function parse(text=$('raw').value){
- const date=$('day').value,rows=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set()
+ const date=$('day').value,entries=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set(),rows=entries.map(r=>r.slice(0,5)),notes=new Map()
  if(!date||date>today())throw Error('Check report date.')
  rows.forEach((r,i)=>{
  const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
- if(r.length!==5||!unit||(s!==''&&!unit.split('|').slice(1).includes(s))||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
+ if((entries[i].length!==5&&entries[i].length!==6)||r.length!==5||!unit||(s!==''&&!unit.split('|').slice(1).includes(s))||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
  if(ids.has(k+'|'+id.toUpperCase()))throw Error('Duplicate '+k+' reference '+id+' in row '+(i+1))
- ids.add(k+'|'+id.toUpperCase())
+ ids.add(k+'|'+id.toUpperCase());const note=checkedNote(entries[i][5]);if(note)notes.set(caseKey(r),note)
  })
- return {cfg:draft.cfg,date,rows}
+ const officeNotes=Array.from(document.querySelectorAll('.officeNoteInput')).flatMap(el=>{const n=checkedNote(el.value),o=names(draft.cfg)[Number(el.dataset.officeIndex)];return o&&n?[[o,n]]:[]})
+ return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,printNotes:$('printNotes')?.checked!==false}
 }
 function review(){
  try{const d=parse(),prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[2]===r[2]&&x[3].toUpperCase()===r[3].toUpperCase()))
  $('review').innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Verify before removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
  }catch(e){$('review').textContent=e.message}
 }
-function preview(){try{draft=shown=parse();reportScope=$('regenScope')?.value||reportScope;reportExportLayout=$('regenLayout')?.value||reportExportLayout;render()}catch(e){alert(e.message)}}
+function preview(){try{draft=shown=parse();reportScope=$('regenScope')?.value||reportScope;reportExportLayout=$('regenLayout')?.value||reportExportLayout;queueDraftSave(draft,true);render()}catch(e){alert(e.message)}}
 function publish(){
  try{
  const d=parse()
@@ -702,6 +780,8 @@ function publish(){
  if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return, including nil returns.')
  d.verifiedOffices=names(d.cfg)
  d.verifiedCategories=labels.slice()
+ if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
+ if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes}
  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
  const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
  if(portalMode){
@@ -736,7 +816,8 @@ function captionText(short){
  '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there.'+(scopeKey(d)==='rti'?'':' For physical appeals, use the existing office procedure.')+' No dashboard entry required.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
-function pdfPlan(d,i,filter,split,mode='summary'){
+function pdfPlan(d,i,filter,split,mode='summary',withNotes=false){
+ withNotes=mode!=='summary'&&!!withNotes
  if(mode!=='summary')split=false
  const group=i<0,who=group?'All offices':names(d.cfg)[i]
  const filterTitle=({all:'All pending',late:'Overdue only',soon:'Due in 0-3 days'})[filter]||filter
@@ -769,21 +850,22 @@ function pdfPlan(d,i,filter,split,mode='summary'){
   let page
   for(const [index,r] of sorted.entries()){
    const chunks=(v,k)=>String(v).match(new RegExp('.{1,'+k+'}','g'))||['']
-   const columns=[chunks(r[0],13),chunks(r[1]||'Unassigned',16),chunks(r[3],23)]
-   const height=Math.max(2,columns[1].length,columns[2].length)*10+4
+   const columns=withNotes?[wrapCell(r[0],13),wrapCell(r[1]||'Unassigned',13),wrapCell(r[3],20),wrapCell(r[2],12),wrapCell(caseNote(d,r),24)]:[chunks(r[0],13),chunks(r[1]||'Unassigned',16),chunks(r[3],23)]
+   const height=Math.max(2,columns[1].length,columns[2].length,...columns.slice(3).map(a=>a.length))*10+4
+   const groupNote=withNotes?wrapCell(officeNote(d,r[0])?'Office: '+officeNote(d,r[0]):'',24):[''],sectionHeight=withNotes&&groupNote[0]?Math.max(19,groupNote.length*10+7):19
    const newGroup=!page||key(page.cases.at(-1).r)!==key(r)
-   if(!page||page.height+height+(newGroup?19:0)>580){
+   if(!page||page.height+height+(newGroup?sectionHeight:0)>580){
     page={name:who,items:rows,cases:[],height:0}
     pages.push(page)
    }
    const section=!page.cases.length||newGroup
-   page.cases.push({r,columns,index,height,section});page.height+=height+(section?19:0)
+   page.cases.push({r,columns,index,height,section,sectionHeight,groupNote});page.height+=height+(section?sectionHeight:0)
   }
   if(!sorted.length)pages.push({name:who,items:rows,cases:[],height:0})
  }
  const oldest=items=>items.length?Math.max(...items.map(r=>age(d,r)))+'d':'-'
  const msg=[...(mode==='summary'?[]:['🔒 *Internal • Authorised recipients only*']),'*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
- return {d,who,title,rows,pages,oldest,msg,mode,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(scopeSlug(d)+'-'+who+'-'+filterTitle).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
+ return {d,who,title,rows,pages,oldest,msg,mode,withNotes,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(scopeSlug(d)+'-'+who+'-'+filterTitle).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
 }
 // Shared copies contain summary counts only. The recipient never needs a portal session.
 // Keep previously issued aggregate links readable.
@@ -870,14 +952,15 @@ function buildReportPDF(plan){
    pill(x,105,129,48,bg);txt(x+10,136,v,21,true,c,39);txt(x+47,134,t,10,true,c,79)
   })
   if(cases){
-   const heading=(r,top)=>{
+   const heading=(r,top,sh=19,gn=[''])=>{
     const title=region?r[0]:r[1]||'Unassigned division'
-    box(26,top,543,19,pdfColor(theme.soft))
-    box(26,top,4,19,blue)
-    txt(36,top+13,title,11,true,navy,519)
-    return top+19
+    box(26,top,543,sh,pdfColor(theme.soft))
+    box(26,top,4,sh,blue)
+    txt(36,top+13,title,11,true,navy,plan.withNotes?385:519)
+    if(plan.withNotes&&gn[0])gn.forEach((line,k)=>txt(noteColumnX[6],top+12+k*10,line,8.4,true,navy,noteColumnWidths[6]))
+    return top+sh
    }
-   const large=cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height+cases.length*29<=580
+   const large=!plan.withNotes&&cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height+cases.length*29<=580
    txt(26,105,reviewPeriodText(d),8.5,false,gray,543)
    txt(26,119,items.length+(items.length===1?' case':' cases')+(region?'':' by division'),15)
    txt(305,119,'Earliest review date first within each '+(region?'office':'division'),10,false,gray,264)
@@ -902,6 +985,18 @@ function buildReportPDF(plan){
      txt(245,top+Math.min(40,rowH-h+10),'Received  '+stamp(r[4]),9,false,gray,133)
      txt(387,top+Math.min(40,rowH-h+10),'Review by  '+stamp(target(r)),10,true,navy,170)
      top+=rowH
+    }
+   }else if(plan.withNotes){
+    const x=noteColumnX,w=noteColumnWidths
+    box(26,170,543,22,navy);noteHeaders.forEach((v,j)=>txt(x[j],185,v,8.5,true,white,w[j]))
+    let top=192
+    const extra=cases.length?Math.min(6,Math.max(0,Math.floor((591-height)/cases.length))):0
+    for(const {r,columns,index,height:h,section,sectionHeight,groupNote} of cases){
+     if(section)top=heading(r,top,sectionHeight,groupNote)
+     const c=shade(r),y=top+10+extra/2,rowH=h+extra
+     box(26,top,543,rowH,index%2?white:ice);box(26,top,2,rowH,c);box(x[6]-3,top,.5,rowH,muted)
+     txt(x[0],y,index+1,8,false,gray,w[0]);columns[1].forEach((v,k)=>txt(x[1],y+k*10,v,8.8,false,navy,w[1]));columns[3].forEach((v,k)=>txt(x[2],y+k*10,v,8.7,true,navy,w[2]));columns[2].forEach((v,k)=>txt(x[3],y+k*10,v,8.7,true,blue,w[3]))
+     txt(x[4],y,shortDate(r[4]),8.4,false,gray,w[4]);txt(x[4],y+10,shortDate(target(r)),8.4,true,c,w[4]);txt(x[5],y,age(d,r)+'d old',8.7,false,gray,w[5]);txt(x[5],y+10,timing(r),8.3,true,c,w[5]);columns[4].forEach((v,k)=>txt(x[6],y+k*10,v||'-',8.7,false,navy,w[6]));top+=rowH
     }
    }else{
     const x=[30,52,52,155,256,400,464,500]
@@ -1067,12 +1162,12 @@ function attachmentMode(keepFormat=false){
  shareCaption=p.msg;$('caption').innerHTML='<div style="padding:12px;background:white;color:#143561;border-radius:8px;margin-bottom:12px;overflow-wrap:anywhere">📄 '+esc(p.file)+'<br>'+p.pages.length+' page(s)</div>'+esc(p.msg).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')
  $('hint').textContent=''
 }
-function selectedPDF(){return pdfPlan(shareData(),Number($('targetOffice').value),$('pdfFilter').value,false,'details')}
+function selectedPDF(){return pdfPlan(shareData(),Number($('targetOffice').value),$('pdfFilter').value,false,'details',includeSharedNotes)}
 function openPending(i=Number($('targetOffice').value)){
  if(!shown.demo&&!connected)return alert('Sign in to the ADG(B) portal as administrator to download case details.')
  if(!verified(shown))return alert('Publish a verified report before downloading.')
  if(!Number.isInteger(i)||i< -1||i>=names(shown.cfg).length)return alert('Select an office first.')
- deliverCasePDF('preview',pdfPlan(shareData(),i,'all',false,'details'))
+ deliverCasePDF('preview',pdfPlan(shareData(),i,'all',false,'details',tab===4?includeSharedNotes:printNotesFor(shareData())))
 }
 function sendPDF(action){
  if(!$('attachPDF').checked||(!connected&&!shown.demo))return
@@ -1083,7 +1178,7 @@ function linkedReport(action,inline=false){
  if(!verified(shown)||(!shown.demo&&!connected)||Number($('targetOffice').value)!==-1)return alert('Select a verified all-office report.')
  const img=$('shot')
  if(!img.complete||!img.naturalWidth||!img.src.startsWith('data:image/jpeg'))return alert('Wait for the dashboard image to load.')
- const p=pdfPlan(shareData(),-1,'all',false,'details')
+ const p=pdfPlan(shareData(),-1,'all',false,'details',includeSharedNotes)
  p.cover={src:img.src,width:img.naturalWidth,height:img.naturalHeight}
  if(inline)p.inlineNotice=true
  p.file=(shown.demo?'DEMO-':'')+'ADGB-'+scopeSlug(p.d)+'-Office-Cases-'+shown.date+'.pdf'
@@ -1091,6 +1186,7 @@ function linkedReport(action,inline=false){
  deliverCasePDF(action,p)
 }
 function deliverCasePDF(action,p){
+ if(p.withNotes&&[...(p.d.caseNotes||[]).map(n=>n[2]),...(p.d.officeNotes||[]).map(n=>n[1])].some(n=>/[^\x20-\x7e•·–—]/.test(n)))return alert('PDF notes must use English/Latin text. Use JPEG for notes with other scripts, or edit the notes before generating PDF.')
  if(p.mode!=='summary'&&p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300))return alert('Registration number cannot be rendered reliably. Check the registration number before export.')
  if(p.mode!=='summary'&&action==='share'&&!p.inlineNotice&&!confirm('This PDF includes registration numbers for '+p.who+'. Share with authorised recipients only. Continue?'))return
  const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'})
@@ -1139,12 +1235,13 @@ function changeReportScope(key){
  else{generation++;$('shot').removeAttribute('src');$('shot').hidden=true}
 }
 function share(){
+ includeSharedNotes=false
  const d=shareData()
  $('paper').innerHTML=graphic(d,false)
  $('panel').innerHTML=`<section class="scopePanel"><h3>Report to share</h3><div id="scopeChoices" class="scopeChoices" role="group" aria-label="Choose RTI or PG categories">${scopePicker()}</div></section><div class="grid"><section style="padding:0;overflow:hidden;background:#efeae2"><div style="background:#075e54;color:white;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="flex:1 1 112px;overflow-wrap:anywhere"><b id="audience">All offices</b><small style="display:block;font-size:12px;margin-top:3px">WhatsApp preview · Nothing sent</small></div><button id="mainShare" disabled type="button" onclick="sendImage()" style="background:white;color:#075e54;font-weight:800;min-height:44px">Share JPEG on WhatsApp</button><button id="caseOnly" hidden type="button" onclick="openPending()" style="min-height:44px;background:white;color:#075e54;border:none;font-weight:750;padding:9px 11px;white-space:nowrap" title="Open all pending cases for the selected office or group"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Pending PDF</button></div><div style="background:#dcf8c6;padding:10px;margin:16px 12px 16px 8%;border-radius:14px 0 14px 14px"><div id="imageLoading" style="text-align:center;background:#fff;border-radius:9px;padding:14px;color:#075e54;font-weight:700" role="status">Preparing executive summary…</div><div id="imageFallback" hidden></div><img id="shot" hidden alt="Executive summary JPEG" style="width:100%;cursor:pointer" onclick="detail=false;render()"><div id="caption" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;line-height:1.5;color:#172a22"></div><div id="docPreview" hidden><button id="detailPreviewButton" style="width:100%;background:#fff;color:#102f53;text-align:left;padding:12px" onclick="previewCases()">📄 Office-wise pending cases · PDF<br><small>Preview the separate PDF</small></button><img id="caseShot" hidden alt="Office-wise pending cases JPEG" style="width:100%;margin-top:8px;border-radius:7px"></div></div></section>
  <section><h3>Send a pendency reminder</h3><label>Reminder for <select id="targetOffice" onchange="changeRecipient()">${officeOptions(d)}</select></label><p>Choose WhatsApp in the share menu, then select the authorised group.</p>
  <div id="linkSettings" style="background:#ecf8f2;border:1px solid #97d7bd;padding:14px;border-radius:12px;margin-bottom:12px">
- <b>WhatsApp report format</b>
+ <b>WhatsApp report format</b><label class="row" style="margin-top:8px"><input type="checkbox" id="shareNotes" onchange="includeSharedNotes=this.checked;attachmentMode(true);updateFiles()"> Include internal notes in office-wise attachments</label><small style="display:block;color:#486079">Off by default; notes never appear in summary JPEG or captions.</small>
  <label for="includeCases" style="display:block;font-size:13px;margin:8px 0 4px">Choose what to share</label><select id="includeCases" autocomplete="off" onchange="updateFiles()" style="width:100%;min-height:44px;font-weight:650"><option value="summary">Executive summary · JPEG only</option><option value="pdf">Summary JPEG + details PDF (2 shares)</option><option value="jpeg">Summary JPEG + details JPEG (2 shares)</option></select>
  <div id="twoShareNote" hidden style="font-size:12px;color:#153d70;font-weight:650;margin-top:8px">Two files · Tap each button once. Send details only to authorised recipients (registration numbers included).</div>
  <div style="display:grid;gap:6px;margin-top:9px">
@@ -1326,15 +1423,16 @@ function caseJPEGGraphic(p,i){
   const x=26+k*183;rect(x,130,177,29,b,4);txt(x+9,149,n+' · '+label,11,c,true,158)
  })
  rect(26,173,543,22,navy,2)
- const cols=[30,52,155,258,398,462,499]
- ;['No.','Division','Category','Registration no.','Receipt / review','Age','Priority'].forEach((v,j)=>txt(cols[j],188,v,8.5,'#fff',true,j===6?68:cols[j+1]-cols[j]-3))
+ const cols=p.withNotes?noteColumnX:[30,52,155,258,398,462,499]
+ ;(p.withNotes?noteHeaders:['No.','Division','Category','Registration no.','Receipt / review','Age','Priority']).forEach((v,j)=>txt(cols[j],188,v,8.5,'#fff',true,p.withNotes?noteColumnWidths[j]:j===6?68:cols[j+1]-cols[j]-3))
  let y=195
- const used=page.height,extra=page.cases.length?Math.min(12,Math.max(0,Math.floor((587-used)/page.cases.length))):0
- for(const {r,index,height,section,columns} of page.cases){
-  if(section){rect(26,y,543,19,theme.soft);rect(26,y,3,19,theme.primary);txt(35,y+13,r[0],12,navy,true,526);y+=19}
+ const used=page.height,extra=page.cases.length?Math.min(p.withNotes?6:12,Math.max(0,Math.floor((587-used)/page.cases.length))):0
+ for(const {r,index,height,section,columns,sectionHeight=19,groupNote=['']} of page.cases){
+  if(section){rect(26,y,543,sectionHeight,theme.soft);rect(26,y,3,sectionHeight,theme.primary);txt(35,y+13,r[0],12,navy,true,p.withNotes?385:526);if(p.withNotes&&groupNote[0])groupNote.forEach((line,k)=>txt(cols[6],y+12+k*10,line,8.4,navy,true,noteColumnWidths[6]));y+=sectionHeight}
   const remaining=d.cfg.limits[labels.indexOf(r[2])]-age(d,r),c=remaining<0?red:remaining<=3?amber:teal
   const rowH=height+extra,b=y+11+extra/2
   rect(26,y,543,rowH,index%2?'#fff':'#f2f6fb');rect(26,y,2,rowH,c)
+  if(p.withNotes){const w=noteColumnWidths;rect(cols[6]-3,y,.5,rowH,'#dce4eb');txt(cols[0],b,index+1,8,gray,false,w[0]);columns[1].forEach((v,k)=>txt(cols[1],b+k*10,v,8.8,navy,false,w[1]));columns[3].forEach((v,k)=>txt(cols[2],b+k*10,v,8.7,navy,true,w[2]));columns[2].forEach((v,k)=>txt(cols[3],b+k*10,v,8.7,theme.primary,true,w[3]));txt(cols[4],b,shortDate(r[4]),8.4,gray,false,w[4]);txt(cols[4],b+10,shortDate(reviewDate(d,r)),8.4,c,true,w[4]);txt(cols[5],b,age(d,r)+'d old',8.7,gray,false,w[5]);txt(cols[5],b+10,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',8.3,c,true,w[5]);columns[4].forEach((v,k)=>txt(cols[6],b+k*10,v||'—',8.7,navy,false,w[6]));y+=rowH;continue}
   txt(cols[0],b,index+1,8,gray,false,19)
   columns[1].forEach((v,k)=>txt(cols[1],b+k*10,v,9.2,navy,false,100))
   txt(cols[2],b,r[2],9,navy,true,100)
@@ -1469,7 +1567,7 @@ function changeCaption(short){
 }
 function caseAttachment(){
  if(!verified(shown)||(!shown.demo&&!connected)||Number($('targetOffice').value)!==-1||$('attachPDF').checked)return null
- const p=pdfPlan(shareData(),-1,'all',false,'details')
+ const p=pdfPlan(shareData(),-1,'all',false,'details',includeSharedNotes)
  if(p.rows.some(r=>/[^ -~]/.test(r[3])||r[3].length>300)){alert('Check the registration numbers before export.');return null}
  p.file=(shown.demo?'Demo-':'') +scopeSlug(p.d)+'-Cases-'+shown.date+'.pdf'
  p.documentOnly=true;p.inlineNotice=true
@@ -1758,7 +1856,7 @@ function dashboardEntry(){
  return '<section class="tools entryAction"><div><strong>Prepare a pendency report</strong><small>Upload PDFs or Excel/CSV, or enter pending cases manually.</small></div><button type="button" class="entryButton" onclick="render(2)">Upload / Enter Pending Details <span aria-hidden="true">→</span></button></section>'
 }
 function dashboard(){
- const d=shareData(),tools=dashboardEntry()+(canEnterPending()&&!shown.demo?'<div class="row tools">'+btn('Edit & Regenerate Report','editGeneratedReport()','go')+'</div>':'')+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div><div class="tools scopeChoices" role="group" aria-label="Report type">'+scopePicker()+'</div>'+reminders(d)
+ const d=shareData(),tools=dashboardEntry()+(canEnterPending()&&!shown.demo?'<div class="tools row"><small id="dashboardDraftStatus" role="status">'+esc(draftStatusText())+'</small>'+(draftVersion?btn('Open saved draft','restoreSavedDraft('+draftVersion+')'):'')+btn('Draft revisions','render(3)')+'</div>':'')+(canEnterPending()&&!shown.demo?'<div class="row tools">'+btn('Edit & Regenerate Report','editGeneratedReport()','go')+'</div>':'')+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div><div class="tools scopeChoices" role="group" aria-label="Report type">'+scopePicker()+'</div>'+reminders(d)
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
  else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(d,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Office-wise Pending PDF opens the complete case list. Select an office reminder to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
@@ -1844,5 +1942,5 @@ if(window.location?.hash?.startsWith('#list2-'))directPage()
 else if(window.location?.hash?.startsWith('#cases1-'))lockedPage()
 else if(window.location?.hash?.startsWith('#pdf1-')||window.location?.search==='?summary=1'){showSharedPDF();window.addEventListener('hashchange',showSharedPDF)}
 else if(portalMode){startPortal();window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
-else if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
+else if(bound){$('notice').textContent='Loading private reports…';google.script.run.withFailureHandler(e=>$('notice').textContent=e.message).withSuccessHandler(list=>{busy=false;historyList=list;if(list.length){shown=list.at(-1);draft=structuredClone(shown)}initDraftStorage();render()}).readReports()}else {startPage();window.addEventListener?.('hashchange',startPage)}
 </script></html>
