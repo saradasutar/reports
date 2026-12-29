@@ -10,6 +10,9 @@
 #tabs .entryTab{background:#06765c;border-color:#06765c;color:#fff;font-weight:800}#tabs .entryTab.on{background:#064d3c;box-shadow:0 0 0 2px #a8dfcd}.entryAction{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#effaf5;border:1px solid #b1dcca;border-left:5px solid #078168;padding:11px 14px;margin:8px 0 10px;border-radius:11px}.entryAction strong{font-size:16px;color:#075c47}.entryAction small{display:block;color:#486079;margin-top:4px;font-size:12px}.entryAction .entryButton{background:#06765c;border:1px solid #06765c;color:white;font-weight:800;min-height:46px;border-radius:8px;padding:10px 13px;white-space:nowrap}.entryAction .entryButton span{font-size:18px;margin-left:4px}.entryAction .entryButton:focus-visible,#tabs .entryTab:focus-visible{outline:3px solid #dfaa30;outline-offset:2px}.entryHeading{font-size:22px;margin:0 0 4px;color:#102f52}.entrySubtitle{margin:0 0 14px;color:#486079;font-size:13px}.entryImport h3,.entryManual{font-size:15px;margin:0 0 10px;color:#102f52}.entryManual{margin-top:15px}@media(max-width:650px){#tabs .entryTab{flex:1 1 100%;order:6;font-size:14px;min-height:44px}.entryAction{display:block;padding:11px}.entryAction .entryButton{width:100%;margin-top:9px;white-space:normal}.entryHeading{font-size:19px}}
 .pdfQueue{display:grid;gap:5px;margin:10px 0}.pdfQueue[hidden]{display:none}.pdfQueueItem{display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;border:1px solid #c9d9e9;border-radius:8px;padding:6px 9px}.pdfQueueItem span{min-width:0;overflow-wrap:anywhere}.pdfQueueItem small{display:block;color:#486079}.pdfQueueItem button{min-height:32px;padding:5px 9px;color:#a51d35;flex-shrink:0}.pdfQueueStatus{font-weight:700;color:#123d78;margin:3px 0}.pdfSourceList{display:grid;gap:5px;margin:8px 0 12px}.pdfSourceList .pdfQueueItem{align-items:flex-start}.pdfImportSummary{display:grid;gap:4px;background:#eaf6f1;border:1px solid #b4dccc;border-radius:10px;padding:12px;color:#075b46}.pdfImportSummary span{font-size:13px}.pdfMatch{display:inline-block;border-radius:6px;padding:5px 8px;margin:3px 0 10px;font-weight:700;font-size:12px}.pdfMatch.ok{background:#e4f6ed;color:#086649}.pdfMatch.check{background:#fff0cd;color:#86520a}.pdfEvidence{font-size:12px;margin-top:8px;overflow-wrap:anywhere}.pdfEvidence p{margin:4px 0;color:#40566c}.pdfCase select,.pdfCase input:not([type=checkbox]){max-width:100%}
 .pdfDateNote{background:#edf5ff;border:1px solid #d5e5f7;border-radius:9px;padding:9px;margin:8px 0;font-size:12px;color:#16395e}.pdfDateNote button{font-size:12px;padding:6px 9px;margin-top:4px}
+.movementHeader{background:var(--move-dark);color:white;border-left:6px solid var(--move-primary);padding:14px 16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}.movementHeader h2{margin:0;font-size:21px}.movementHeader p{margin:3px 0;font-size:13px;color:#fff}.movementControls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;align-items:end}.movementControls label{font-size:12px;font-weight:700;margin:0}.movementControls select{display:block;width:100%;margin-top:4px;min-width:0}.movementCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.movementCard{border:1px solid #d8e2eb;border-top:4px solid var(--move-primary);background:white;border-radius:10px;padding:10px;text-align:left;color:#183a58;min-width:0}.movementCard strong{font-size:27px;line-height:1.15;margin-top:6px}.movementCard small{color:#4a6074;letter-spacing:0;font-weight:600;display:block}.movementCard.clickable:hover{background:#edf4fa;color:#153d70}.movementTable th{background:var(--move-dark)}.movementTable td,.movementTable th{font-size:13px;padding:7px 5px;overflow-wrap:anywhere}.movementTable tbody tr:nth-child(even){background:#f1f5fa}.movementTable tfoot td{background:var(--move-dark);color:white}.movementTable tfoot .moveNegative{color:#a1f3ce}.movementTable tfoot .movePositive{color:#ffbac4}.movementTable tfoot .moveNeutral{color:#fff}.movementTable td:first-child{font-weight:700}.movementSummary{max-width:1040px;margin:auto}.movementSummary section{margin:10px 0}.movementSummary .movementHeader{margin:0 0 9px}.movementLegend{font-size:12px;color:#485d71;line-height:1.45}.moveNegative{color:#087460;font-weight:700}.movePositive{color:#b52339;font-weight:700}.moveNeutral{color:#536779}.movementRows{max-height:52vh;overflow:auto}.movementRows table{table-layout:fixed}.movementRows .ref{overflow-wrap:anywhere}.movementRows th{position:sticky;top:0}.movementModal{width:min(950px,94vw)}.movementModal .row input{flex:1;min-width:120px}.movementCards button:focus-visible,.movementControls select:focus-visible{outline:3px solid #efb239;outline-offset:2px}
+@media(max-width:650px){.movementControls{grid-template-columns:1fr 1fr}.movementControls label:last-child{grid-column:1/-1}.movementCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.movementCard{padding:8px}.movementCard:first-child{grid-column:1/-1}.movementCard strong{font-size:23px}.movementTable td,.movementTable th{font-size:11px;padding:6px 3px}.movementSummary .scroll{overflow-x:auto}.movementTable{min-width:580px}.movementRows .movementTable{min-width:540px}.movementHeader h2{font-size:18px}}
+@media print{#paper .movementPrint{font:10pt Arial,sans-serif;color:#172b42;max-width:none;padding:0}#paper .movementPrint .movementHeader{padding:8px 12px;border-radius:4px}#paper .movementPrint .movementHeader h2{font-size:17pt}#paper .movementPrint .movementHeader p{font-size:9pt}#paper .movementPrint .movementTable{width:100%;min-width:0}#paper .movementPrint .movementTable th,#paper .movementPrint .movementTable td{font-size:9pt;padding:4px 5px}#paper .movementPrint .movementCards{grid-template-columns:repeat(5,1fr);margin:6px 0;gap:5px}#paper .movementPrint .movementCard{padding:5px 8px;border-radius:4px;break-inside:avoid}#paper .movementPrint .movementCard strong{font-size:18pt}#paper .movementPrint section{padding:5px 0;border:0;margin:2px 0;break-inside:auto}#paper .movementPrint tr{break-inside:avoid}#paper .movementPrint thead{display:table-header-group}#paper .movementPrint .scroll{overflow:visible}#paper .movementPrint .movementLegend{font-size:8.5pt}#paper .movementPrint h3{font-size:12pt;margin:4px 0}#paper .movementPrint .tools{display:none!important}}
 </style>
 <main><nav id="tabs"></nav><div id="notice"></div><div id="report"></div><div id="panel"></div></main><div id="paper"></div>
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
@@ -164,11 +167,12 @@ async function restoreSavedDraft(revision){
 
 
 function render(n=0){
+ if(tab===5&&n!==5)$("paper").innerHTML=""
  if(n!==4)generation++
  if(busy)return
  if(portalMode&&!connected&&[1,2,3].includes(n))return
  tab=n
- $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts','Report comparison'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')
  $('notice').textContent=bound?'Private spreadsheet • Drafts and published reports are stored separately when the draft backend is active.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  if(portalMode){
  portalHome()
@@ -179,8 +183,9 @@ function render(n=0){
  if(!n)dashboard()
  if(n===1)setup()
  if(n===2)editor()
- if(n===3)$('panel').innerHTML='<section id="draftRevisionList">'+draftHistoryHTML()+'</section><section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+'</section>'
+ if(n===3)$('panel').innerHTML='<section id="draftRevisionList">'+draftHistoryHTML()+'</section><section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+btn('Compare reports','render(5)')+'</section>'
  if(n===4)share()
+ if(n===5)movementPage(true)
 }
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
@@ -802,6 +807,100 @@ function previousReview(d){
  return prior?scopedReport(prior,scopeKey(d)):null
 }
 function verified(d){d=originalReport(d);return d.demo||historyList.includes(d)&&Array.isArray(d.verifiedOffices)&&names(d.cfg).every(n=>d.verifiedOffices.includes(n))&&labels.every(l=>d.verifiedCategories?.includes(l))}
+// Comparison of retained verified published snapshots; never mutates drafts or the database.
+let movementCurrent=-1,movementPrevious=-1,movementScope='all',movementData=null
+function sampleMovementHistory(){
+ const old=structuredClone(demo);old.date='2026-12-19'
+ old.rows=old.rows.filter((r,i)=>r[4]<=old.date&&![3,12,20,28].includes(i))
+ old.rows.push(['CE(B)','D2','RTI','SAMPLE-OLD-1','2026-11-09'],['SE Hubli','HQ','PG','SAMPLE-OLD-2','2026-12-06'],['SE Mysore','EE Mysore','RTI Appeal','SAMPLE-OLD-3','2026-11-20'])
+ // A sample reassignment demonstrates movement without changing the sample currently displayed.
+ const moved=old.rows.find(r=>r[0]==='CE(B)'&&r[2]==='RTI');if(moved){moved[0]='ADG(B)';moved[1]='Admin'}
+ return [old,demo]
+}
+function movementHistory(){
+ if(portalMode&&!connected||!historyList.length&&!bound&&!connected)return sampleMovementHistory()
+ return historyList.filter(d=>!d.demo&&verified(d))
+}
+const officeSet=d=>JSON.stringify(names(d.cfg).slice().sort())
+const sameMovementRegion=(a,b)=>a.cfg.name===b.cfg.name&&officeSet(a)===officeSet(b)
+function movementCompute(previous,current,key){
+ if(!previous||!current||!sameMovementRegion(previous,current)||previous.date>current.date)throw Error('Select comparable reports from the same region and main offices.')
+ const p=scopedReport(previous,key),c=scopedReport(current,key)
+ const pm=new Map(p.rows.map(r=>[caseKey(r),r])),cm=new Map(c.rows.map(r=>[caseKey(r),r]))
+ if(pm.size!==p.rows.length||cm.size!==c.rows.length)throw Error('A report has duplicate category/registration identifiers. Review it before comparing.')
+ const newRows=c.rows.filter(r=>!pm.has(caseKey(r))),goneRows=p.rows.filter(r=>!cm.has(caseKey(r))),continued=c.rows.filter(r=>pm.has(caseKey(r)))
+ const reassigned=continued.filter(r=>pm.get(caseKey(r))[0]!==r[0]),divisionChanged=continued.filter(r=>pm.get(caseKey(r))[0]===r[0]&&pm.get(caseKey(r))[1]!==r[1])
+ const make=(title,oldRows,newList)=>{
+  const newly=newList.filter(r=>!pm.has(caseKey(r))).length,gone=oldRows.filter(r=>!cm.has(caseKey(r))).length
+  const mi=newList.filter(r=>pm.has(caseKey(r))&&pm.get(caseKey(r))[0]!==r[0]).length,mo=oldRows.filter(r=>cm.has(caseKey(r))&&cm.get(caseKey(r))[0]!==r[0]).length
+  const before=oldRows.length,after=newList.length,overBefore=count(p,oldRows),overAfter=count(c,newList)
+  return {title,before,after,delta:after-before,newly,gone,mi,mo,overBefore,overAfter,overDelta:overAfter-overBefore}
+ }
+ const offices=names(current.cfg).map(o=>make(o,p.rows.filter(r=>r[0]===o),c.rows.filter(r=>r[0]===o)))
+ const categories=scopeCategories(c).map(k=>make(k,p.rows.filter(r=>r[2]===k),c.rows.filter(r=>r[2]===k)))
+ return {p,c,previous,current,pm,cm,newRows,goneRows,continued,reassigned,divisionChanged,offices,categories,
+  limitsChanged:JSON.stringify(scopeIndexes(c).map(i=>current.cfg.limits[i]))!==JSON.stringify(scopeIndexes(c).map(i=>previous.cfg.limits[i])),
+  total:make('Region',p.rows,c.rows),demo:!!current.demo}
+}
+const movementDelta=n=>'<span class="'+(n<0?'moveNegative':n>0?'movePositive':'moveNeutral')+'">'+(n>0?'+':'')+n+'</span>'
+function movementReportLabel(report,i){
+ const pos=historyList.indexOf(report),num=report.demo?'Sample '+(i+1):'Report '+(portalMode&&connected?version-historyList.length+pos+1:pos+1)
+ return shortDate(report.date)+' · '+num
+}
+function movementCardsHTML(m,interactive){
+ const items=[['Pending now',m.total.after,'Earlier '+m.total.before+' · net '+(m.total.delta>0?'+':'')+m.total.delta,''],['Newly listed',m.newRows.length,'Not in earlier report','new'],['No longer listed',m.goneRows.length,'Verify disposal / transfer','gone'],['Continuing',m.continued.length,'Present in both reports','continued'],['Office reassigned',m.reassigned.length,'Same case, different office','moved']]
+ return '<div class="movementCards">'+items.map(([label,value,sub,k])=>interactive&&k?'<button class="movementCard clickable" onclick="movementShow(\''+k+'\')"><small>'+label+'</small><strong>'+value+'</strong><small>'+sub+'</small></button>':'<div class="movementCard"><small>'+label+'</small><strong>'+value+'</strong><small>'+sub+'</small></div>').join('')+'</div>'
+}
+function movementTableHTML(m,category=false){
+ const all=category?m.categories:m.offices
+ const td=r=>'<tr><td>'+esc(r.title)+'</td><td>'+r.before+'</td><td>'+r.after+'</td><td>'+movementDelta(r.delta)+'</td><td>'+r.newly+'</td><td>'+r.gone+'</td>'+(!category?'<td>'+r.mi+' / '+r.mo+'</td>':'')+'<td>'+r.overBefore+' → '+r.overAfter+'</td><td>'+movementDelta(r.overDelta)+'</td></tr>'
+ return '<div class="scroll"><table class="movementTable"><thead><tr><th>'+(category?'Category':'Office')+'</th><th>Earlier</th><th>Current</th><th>Net</th><th>New</th><th>No longer listed</th>'+(!category?'<th>Moved in / out</th>':'')+'<th>Overdue<br>earlier → now</th><th>Overdue net</th></tr></thead><tbody>'+all.map(td).join('')+'</tbody><tfoot>'+td(m.total)+'</tfoot></table></div>'
+}
+function movementSummaryHTML(m,interactive){
+ const theme=reportTheme(m.c),style='--move-dark:'+theme.dark+';--move-primary:'+theme.primary
+ const notes='No longer listed means the reference is absent from the later list; it is not proof of disposal. Office reassignment is shown only when the same category and registration reference appears under a different main office. Division changes: '+m.divisionChanged.length+'.'
+ const limitNotes=m.limitsChanged?' Review periods changed between reports; overdue figures use each report’s own limits and should not be interpreted as like-for-like performance.':' Both reports use the same selected-category review periods.'
+ return '<div class="'+(interactive?'movementSummary':'movementPrint')+'" style="'+style+'"><div class="movementHeader"><div><h2>'+esc(scopeName(m.c))+' · Pendency movement</h2><p>'+esc(m.current.cfg.name)+'</p><p>'+esc(m.previousLabel)+' → '+esc(m.currentLabel)+' · '+(m.demo?'SAMPLE DATA':bound||connected?'INTERNAL · retained published snapshots':'SESSION SNAPSHOTS · not saved to Sheet')+'</p></div>'+(!interactive?'':'<button onclick="movementPrint()" class="go">Print / Save PDF</button>')+'</div>'+movementCardsHTML(m,interactive)+'<section><h3>Office-wise comparison</h3>'+movementTableHTML(m)+'</section><section><h3>Category-wise comparison</h3>'+movementTableHTML(m,true)+'</section><p class="movementLegend">'+esc(notes+limitNotes)+'</p></div>'
+}
+function movementPage(reset=false){
+ const history=movementHistory(),host=$('panel')
+ if(reset){movementCurrent=history.length-1;movementPrevious=-1;movementScope=reportScope}
+ if(history.length<2){movementData=null;$('paper').innerHTML='';host.innerHTML='<section><h3>Report comparison</h3><p>At least two verified published reports are needed. Draft revisions are excluded.</p>'+btn('History','render(3)')+'</section>';return}
+ if(movementCurrent<0||movementCurrent>=history.length)movementCurrent=history.length-1
+ const current=history[movementCurrent]
+ const comparable=history.map((d,i)=>({d,i})).filter(({d,i})=>i<movementCurrent&&d.date<=current.date&&sameMovementRegion(d,current))
+ if(!comparable.some(({i})=>i===movementPrevious))movementPrevious=comparable.at(-1)?.i??-1
+ const opt=(d,i,v)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(movementReportLabel(d,i)+' · '+d.rows.length+' pending')+'</option>'
+ const control='<section class="tools"><h3>Compare published reports</h3><div class="movementControls"><label>Earlier report<select aria-label="Earlier report" onchange="movementPrevious=Number(this.value);movementPage()">'+(comparable.length?comparable.map(({d,i})=>opt(d,i,movementPrevious)).reverse().join(''):'<option value="-1">No comparable report</option>')+'</select></label><label>Current report<select aria-label="Current report" onchange="movementCurrent=Number(this.value);movementPrevious=-1;movementPage()">'+history.map((d,i)=>opt(d,i,movementCurrent)).reverse().join('')+'</select></label><label>Report type<select aria-label="Comparison report type" onchange="movementScope=this.value;movementPage()">'+Object.entries(scopeOptions).map(([k,v])=>'<option value="'+k+'" '+(k===movementScope?'selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></label></div></section>'
+ if(movementPrevious<0){movementData=null;$('paper').innerHTML='';host.innerHTML=control+'<section><p>No earlier verified report has the same region and main office list. Select another current report.</p></section>';return}
+ try{
+  movementData=movementCompute(history[movementPrevious],current,movementScope)
+  movementData.previousLabel=movementReportLabel(history[movementPrevious],movementPrevious);movementData.currentLabel=movementReportLabel(current,movementCurrent)
+  host.innerHTML=control+movementSummaryHTML(movementData,true);$('paper').innerHTML=movementSummaryHTML(movementData,false)
+ }catch(e){movementData=null;$('paper').innerHTML='';host.innerHTML=control+'<section>'+esc(e.message)+'</section>'}
+}
+function movementPrint(){if(tab===5&&movementData){
+ $('paper').innerHTML=movementSummaryHTML(movementData,false)
+ const original=document.title,m=movementData
+ document.title='Pendency-Comparison-'+scopeSlug(m.c)+'-'+m.previous.date+'-to-'+m.current.date+(m.demo?'-SAMPLE':'')
+ try{window.print()}finally{document.title=original}
+}}
+function movementShow(kind){
+ const m=movementData;if(tab!==5||!m)return
+ const choices={new:['Newly listed',m.newRows],gone:['No longer listed',m.goneRows],continued:['Continuing cases',m.continued],moved:['Office reassignment',m.reassigned]}
+ if(!choices[kind])return
+ const [title,rows]=choices[kind],isGone=kind==='gone'
+ const records=rows.map(r=>{
+  const prior=m.pm.get(caseKey(r)),now=m.cm.get(caseKey(r)),source=isGone?m.p:m.c
+  const location=x=>x?x[0]+(x[1]?' / '+x[1]:''):'—'
+  return '<tr><td class="ref">'+esc(r[3])+'</td><td>'+esc(r[2])+'</td><td>'+esc(location(prior))+'</td><td>'+esc(location(now))+'</td><td>'+esc(shortDate(r[4]))+'</td><td>'+age(source,r)+'d '+(late(source,r)?'<b class="red">Overdue</b>':'')+'</td></tr>'
+ })
+ const theme=reportTheme(m.c)
+ $('details').innerHTML='<h3>'+title+' · '+rows.length+'</h3><p class="movementLegend">'+(m.demo?'Sample cases only. ':'Internal case comparison. ')+(isGone?'Absence from the later report does not establish disposal. Verify against the official portal.':'Select the official portal for action.')+'</p><div class="row"><input type="search" placeholder="Search reference, office or category" aria-label="Search comparison cases" oninput="movementFilter(this.value)"></div><div class="movementRows scroll" style="--move-dark:'+theme.dark+'"><table class="movementTable"><thead><tr><th>Registration</th><th>Category</th><th>Earlier office / division</th><th>Current office / division</th><th>Receipt</th><th>Age</th></tr></thead><tbody id="movementCaseRows">'+(records.join('')||'<tr><td colspan="6">No cases in this group.</td></tr>')+'</tbody></table></div>'
+ $('dlg').classList.add('movementModal');$('dlg').addEventListener('close',()=>{$('dlg').classList.remove('movementModal')},{once:true});$('dlg').showModal()
+}
+function movementFilter(value){const q=String(value).trim().toLowerCase();for(const row of $('movementCaseRows').children)row.hidden=!row.textContent.toLowerCase().includes(q)}
+
 function captionText(short){
  const d=shareData(),od=count(d,d.rows),soon=upcoming(d,d.rows),g=groups(d),prev=previousReview(d)
  if(short)return (d.demo?'DEMO · ':verified(d)?'':'DRAFT · ')+'*'+scopeName(d)+'* · '+d.date.split('-').reverse().join('.')+'\n'+d.rows.length+' pending · '+od+' overdue · '+soon+' due within 3 days'
@@ -1856,7 +1955,7 @@ function dashboardEntry(){
  return '<section class="tools entryAction"><div><strong>Prepare a pendency report</strong><small>Upload PDFs or Excel/CSV, or enter pending cases manually.</small></div><button type="button" class="entryButton" onclick="render(2)">Upload / Enter Pending Details <span aria-hidden="true">→</span></button></section>'
 }
 function dashboard(){
- const d=shareData(),tools=dashboardEntry()+(canEnterPending()&&!shown.demo?'<div class="tools row"><small id="dashboardDraftStatus" role="status">'+esc(draftStatusText())+'</small>'+(draftVersion?btn('Open saved draft','restoreSavedDraft('+draftVersion+')'):'')+btn('Draft revisions','render(3)')+'</div>':'')+(canEnterPending()&&!shown.demo?'<div class="row tools">'+btn('Edit & Regenerate Report','editGeneratedReport()','go')+'</div>':'')+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div><div class="tools scopeChoices" role="group" aria-label="Report type">'+scopePicker()+'</div>'+reminders(d)
+ const d=shareData(),tools=dashboardEntry()+(canEnterPending()&&!shown.demo?'<div class="tools row"><small id="dashboardDraftStatus" role="status">'+esc(draftStatusText())+'</small>'+(draftVersion?btn('Open saved draft','restoreSavedDraft('+draftVersion+')'):'')+btn('Draft revisions','render(3)')+'</div>':'')+(canEnterPending()&&!shown.demo?'<div class="row tools">'+btn('Edit & Regenerate Report','editGeneratedReport()','go')+'</div>':'')+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+btn('Compare reports','render(5)')+'</div><div class="tools scopeChoices" role="group" aria-label="Report type">'+scopePicker()+'</div>'+reminders(d)
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
  else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(d,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Office-wise Pending PDF opens the complete case list. Select an office reminder to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
@@ -1935,7 +2034,7 @@ function startPage(){
  const hash=window.location?.hash||''
  $('panel').oninput=null
  if(hash.startsWith('#reply?'))return replyPage(new URLSearchParams(hash.slice(7)))
- render(hash==='#entry'&&canEnterPending()?2:['#share','#cases'].includes(hash)?4:0)
+ render(hash==='#entry'&&canEnterPending()?2:['#share','#cases'].includes(hash)?4:hash==='#compare'?5:0)
 }
 
 if(window.location?.hash?.startsWith('#list2-'))directPage()
