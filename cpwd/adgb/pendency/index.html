@@ -483,6 +483,19 @@ function pdfCard(r,i,source){
  const dateNote=dual?'<div class="pdfDateNote"><b>Earliest receipt date:</b> '+readable(r.receiptChoices[0])+' · Other date: '+readable(r.receiptChoices[1])+' <button type="button" onclick="restorePdfDate(this.closest(\'fieldset\'))">Restore earliest</button></div>':''
  return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
 }
+function addManualPDF(kind='Physical PG Appeal'){
+ const host=$('pdfManualCases')
+ if(!host)return
+ const index=$('details').querySelectorAll('.pdfCase').length
+ host.insertAdjacentHTML('beforeend',pdfCard(['','',kind,'',''],index,'Manual entry'))
+ const card=host.lastElementChild
+ card.querySelector('.includePDF').checked=true
+ card.querySelector('.pdfMatch').textContent='Manual case · enter details'
+ const remove=document.createElement('button')
+ remove.type='button';remove.textContent='Remove manual case';remove.onclick=()=>card.remove()
+ card.appendChild(remove)
+ card.querySelector('select').focus()
+}
 function restorePdfDate(card){
  if(card.dataset.earliest)card.querySelector('input[type=date]').value=card.dataset.earliest
 }
@@ -544,7 +557,7 @@ async function stagePDF(input){
    finally{if(task)await task.destroy()}
   }
   if(raw!==$('raw'))return
-  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join('')+'<p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go'):'<p>No case rows added. For individual cases, use a detailed PDF, CSV or manual entry.</p>')
+  $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join(''):'<p>No recognised case rows. Add manual cases below if needed.</p>')+'<section class="pdfManualSection"><h3>Add other pending cases</h3><p>Enter cases not included in the PDF. Division is optional.</p><div class="row">'+btn('+ Physical PG Appeal',"addManualPDF('Physical PG Appeal')",'go')+btn('+ Other RTI / PG case',"addManualPDF('')")+'</div><div id="pdfManualCases"></div></section><p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF / Print',"acceptPDF('pdf')",'go')
   msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
  }catch(e){msg.textContent=e.message}
  finally{panel.inert=false;$('tabs').inert=false}
