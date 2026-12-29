@@ -595,8 +595,29 @@ function editor(){
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel without headers, separated by tabs. Edit or remove lines below. Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date</b>
  <textarea id=raw rows=10 wrap=off>${esc(draft.rows.map(r=>r.join('\t')).join('\n'))}</textarea>
- <div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
+ <div id="caseEditList"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div><div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label><button class="go" onclick="regenerateDraft('jpg')">Regenerate JPEG</button><button class="go" onclick="regenerateDraft('pdf')">Regenerate PDF</button></div><div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
  divisions();$('raw').oninput=$('day').oninput=review; review()
+}
+function regenerateDraft(output){
+ try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;draft=shown=d;render();exportImportedReport(scopedReport(d,scope),mode,output)}catch(e){alert(e.message)}
+}
+function showCaseEditor(){
+ try{
+ const d=parse(),host=$('caseEditList')
+ host.innerHTML='<h3>Edit individual cases</h3>'+d.rows.map((r,i)=>'<div class="row" style="margin:6px 0"><span>'+esc(r[3])+' · '+esc(r[0])+' · '+esc(r[1]||'Unassigned')+'</span>'+btn('Edit','editDraftCase('+i+')')+btn('Remove','removeDraftCase('+i+')')+'</div>').join('')
+ }catch(e){alert(e.message)}
+}
+function editDraftCase(i){
+ try{const d=parse(),r=d.rows[i];if(!r)return
+ $('details').innerHTML='<h3>Edit pending case</h3>'+pdfCard(r,i,'Existing case')+btn('Save changes','saveDraftCase('+i+')','go')
+ $('dlg').showModal()
+ }catch(e){alert(e.message)}
+}
+function saveDraftCase(i){
+ try{const d=parse(),card=$('details').querySelector('.pdfCase');d.rows[i]=Array.from(card.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim());const raw=d.rows.map(r=>r.join('\t')).join('\n');parse(raw);$('raw').value=raw;$('dlg').close();review();showCaseEditor()}catch(e){alert(e.message)}
+}
+function removeDraftCase(i){
+ try{const d=parse();if(!confirm('Remove this pending case from the draft?'))return;d.rows.splice(i,1);$('raw').value=d.rows.map(r=>r.join('\t')).join('\n');review();showCaseEditor()}catch(e){alert(e.message)}
 }
 function divisions(){$('division').innerHTML='<option value="">Not assigned (optional)</option>'+draft.cfg.units[$('office').selectedIndex].split('|').slice(1).map(x=>'<option>'+esc(x)+'</option>').join('')}
 function addRow(){
@@ -1663,12 +1684,16 @@ function reminders(d){
  }).join('')+(urgent.length?'':'<strong style="color:#00775f">No overdue cases or deadlines in the next three days</strong>')+'</div>'
 }
 
+function editGeneratedReport(){
+ if(!canEnterPending()||shown.demo)return
+ draft=structuredClone(shown);render(2)
+}
 function dashboardEntry(){
  if(!canEnterPending())return ''
  return '<section class="tools entryAction"><div><strong>Prepare a pendency report</strong><small>Upload PDFs or Excel/CSV, or enter pending cases manually.</small></div><button type="button" class="entryButton" onclick="render(2)">Upload / Enter Pending Details <span aria-hidden="true">→</span></button></section>'
 }
 function dashboard(){
- const tools=dashboardEntry()+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'+reminders(shown)
+ const tools=dashboardEntry()+(canEnterPending()&&!shown.demo?'<div class="row tools">'+btn('Edit & Regenerate Report','editGeneratedReport()','go')+'</div>':'')+'<div class="row tools switches">'+['Executive','Mobile','Details'].map(l=>btn(l,"setView('"+l+"') ",(detail?'Details':layout)===l?'on':'')).join('')+btn('WhatsApp','render(4)','go')+btn('Download JPG','jpg()')+btn('Print A4','print()')+'</div>'+reminders(shown)
  if(detail){tableDashboard();$('report').innerHTML=tools+$('report').innerHTML}
  else $('report').innerHTML=tools+'<div class="graphic '+layout+'">'+graphic(shown,layout==='Mobile')+'</div><div class="tools note">Select a category, office bar or count for cases. Office-wise Pending PDF opens the complete case list. Select an office reminder to preview its PDF and WhatsApp caption. Nothing is sent automatically.</div>'
  $('report').onclick=e=>{let a=e.target.closest('[data-office]');if(a)inspectRows(+a.dataset.office,+a.dataset.kind)}
