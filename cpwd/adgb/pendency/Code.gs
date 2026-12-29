@@ -25,7 +25,7 @@ function validateReport_(d,today){
   if(!confirmed(d.verifiedOffices,[...offices.keys()])||!confirmed(d.verifiedCategories,categories))throw Error('Confirm every office and all categories before publication.')
   const refs=new Set()
   d.rows.forEach((r,i)=>{
-    if(!Array.isArray(r)||r.length!==5||!offices.get(r[0])?.includes(r[1])||!categories.includes(r[2])||typeof r[3]!=='string'||!r[3].trim()||!validDate(r[4])||r[4]>d.date)throw Error('Invalid row '+(i+1))
+    if(!Array.isArray(r)||r.length!==5||!offices.has(r[0])||(r[1]!==''&&!offices.get(r[0]).includes(r[1]))||!categories.includes(r[2])||typeof r[3]!=='string'||!r[3].trim()||!validDate(r[4])||r[4]>d.date)throw Error('Invalid row '+(i+1))
     const key=r[3].trim().toUpperCase()
     if(refs.has(key))throw Error('Duplicate reference '+(i+1))
     refs.add(key)
