@@ -538,10 +538,19 @@ function acceptPDF(output){
   const rows=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked).map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim()))
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
   if(rows.some(r=>r.length!==5||r.some((x,i)=>(i!==1&&!x)||/[\r\n\t]/.test(x))))throw Error('Complete office, category, registration and receipt date. Division is optional.')
-  const raw=$('raw'),merged=[raw.value.trimEnd(),...rows.map(r=>r.join('\t'))].filter(Boolean).join('\n')
+  const raw=$('raw'),existing=parse(raw.value).rows.slice(),key=r=>r[2]+'|'+r[3].toUpperCase(),positions=new Map(existing.map((r,i)=>[key(r),i]))
+  let skipped=0,updated=0
+  for(const r of rows){
+   const k=key(r)
+   if(!positions.has(k)){positions.set(k,existing.length);existing.push(r);continue}
+   const i=positions.get(k),old=existing[i]
+   if(old.every((v,j)=>v===r[j])){skipped++;continue}
+   if(confirm('Duplicate '+r[2]+' reference: '+r[3]+'\nExisting: '+old.join(' | ')+'\nIncoming: '+r.join(' | ')+'\nOK = use incoming details. Cancel = retain existing case.')){existing[i]=r;updated++}else skipped++
+  }
+  const merged=existing.map(r=>r.join('\t')).join('\n')
   const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
   raw.value=merged;$('dlg').close();review()
-  $('importMessage').textContent=rows.length+' added · '+d.rows.length+' cases in draft. Check all sources before publication.'
+  $('importMessage').textContent=rows.length+' reviewed · '+skipped+' duplicates skipped · '+updated+' updated · '+d.rows.length+' cases in draft. Check all sources before publication.'
   if(output){draft=shown=d;render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}
  }catch(e){$('pdfError').textContent=e.message}
 }
@@ -630,8 +639,8 @@ function parse(text=$('raw').value){
  rows.forEach((r,i)=>{
  const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
  if(r.length!==5||!unit||(s!==''&&!unit.split('|').slice(1).includes(s))||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
- if(ids.has(id.toUpperCase()))throw Error('Duplicate reference in row '+(i+1))
- ids.add(id.toUpperCase())
+ if(ids.has(k+'|'+id.toUpperCase()))throw Error('Duplicate '+k+' reference '+id+' in row '+(i+1))
+ ids.add(k+'|'+id.toUpperCase())
  })
  return {cfg:draft.cfg,date,rows}
 }
