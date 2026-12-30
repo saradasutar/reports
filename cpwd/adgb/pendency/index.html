@@ -277,6 +277,7 @@ function setup(){
  <section><h3>ADG(B) storage</h3><p>Publish a verified snapshot to keep it in the existing portal database. History opens the latest 30 reports. Draft changes are temporary. Sharing sends only the summary you choose. Office staff do not need to update this portal.</p></section>`
 }
 
+function validDirectoryName(value){return !!String(value||'').trim()&&!/[|\\t\\r\\n]/.test(String(value))}
 function persistOfficeDirectory(message){
  draft={...draft,cfg:{...draft.cfg,units:draft.cfg.units.slice()}}
  shown=draft
@@ -311,14 +312,14 @@ function renameOffice(i){
  const old=draft.cfg.units[i]?.split('|')[0];if(!old)return
  const value=prompt('New name for '+old,old);if(value===null)return
  const name=value.trim()
- if(!name||draft.cfg.units.some((u,k)=>k!==i&&u.split('|')[0].toLowerCase()===name.toLowerCase()))return alert('Enter a unique office name.')
+ if(!validDirectoryName(name)||draft.cfg.units.some((u,k)=>k!==i&&u.split('|')[0].toLowerCase()===name.toLowerCase()))return alert('Enter a unique office name.')
  const units=draft.cfg.units.slice(),p=units[i].split('|');p[0]=name;units[i]=p.join('|')
  const rows=draft.rows.map(r=>r[0]===old?[name,...r.slice(1)]:r)
  draft={...draft,cfg:{...draft.cfg,units},rows};shown=draft;persistOfficeDirectory('Office renamed: '+old+' → '+name);officeManager();focusOffice(i)
 }
 function addOffice(){
  const name=$('newOfficeName').value.trim(),division=$('newOfficeDivision').value.trim()
- if(!name||!division)return alert('Enter both office name and its first division.')
+ if(!validDirectoryName(name)||!validDirectoryName(division))return alert('Enter valid office and first-division names. Do not use | or line breaks.')
  if(draft.cfg.units.some(u=>u.split('|')[0].toLowerCase()===name.toLowerCase()))return alert('This office already exists.')
  const units=draft.cfg.units.concat(name+'|'+division);draft={...draft,cfg:{...draft.cfg,units}}
  persistOfficeDirectory('Added office: '+name);officeManager();focusOffice(units.length-1)
@@ -326,7 +327,7 @@ function addOffice(){
 function addDivision(){
  const i=Number($('selectedOfficeIndex').value),units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p)return
  const name=$('newDivisionName').value.trim()
- if(!name)return alert('Enter a division name.')
+ if(!validDirectoryName(name))return alert('Enter a valid division name. Do not use | or line breaks.')
  if(p.slice(1).some(d=>d.toLowerCase()===name.toLowerCase()))return alert('This division already exists under this office.')
  p.push(name);units[i]=p.join('|');draft={...draft,cfg:{...draft.cfg,units}}
  persistOfficeDirectory('Added '+name+' under '+p[0]+'.');officeManager();focusOffice(i)
@@ -334,7 +335,7 @@ function addDivision(){
 function saveDivision(i,j){
  const units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p||!p[j+1])return
  const old=p[j+1],name=$('division_'+j)?.value.trim()
- if(!name)return alert('A division name cannot be blank.')
+ if(!validDirectoryName(name))return alert('Enter a valid division name. Do not use | or line breaks.')
  if(p.slice(1).some((d,k)=>k!==j&&d.toLowerCase()===name.toLowerCase()))return alert('This division already exists.')
  p[j+1]=name;units[i]=p.join('|')
  const rows=draft.rows.map(r=>r[0]===p[0]&&r[1]===old?[r[0],name,...r.slice(2)]:r)
