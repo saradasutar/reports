@@ -20,7 +20,7 @@
 'use strict'
 const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'],colors=['#1964cb','#5141b8','#007669','#ab5308','#8834ad','#102f53']
-const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'],limits:[30,30,21,30,30]}
+const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore|EE(C) Kalaburagi','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli'],limits:[30,30,21,30,30]}
 const bound=!!window.google?.script?.run, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
 const demo={cfg:base,date:'2026-12-26',demo:true,rows:[]}
 ;[[[12]],[[24,14,38,7],[26],[45,16,18],[19]],[[22,9,6],[],[12,15],[64]],[],[[21,13,7,5],[72],[14,26],[],[24]],[[18,34,14],[22],[19,8,15],[36],[78]]].forEach((a,i)=>a.forEach((b,k)=>b.forEach(age=>demo.rows.push([base.units[i].split('|')[0],'Admin,D1,D1,D3,HORT,ED1,D1,D1,D3,ED1,HALPD-I,HALPD-II,HALPED,HALPD-I,HALPD-II,HALPD-I,EE Mysore,EE Mangalore,EE Mangalore,EE Mangalore,EE Challakere,EE Mysore,EE Challakere,EE Mysore,EE(C) Kalaburagi,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Kalaburagi,EE(C) Kalaburagi'.split(',')[demo.rows.length],labels[k],'SAMPLE-'+(demo.rows.length+1),new Date(Date.parse(demo.date)-age*86400000).toISOString().slice(0,10)]))))
@@ -170,9 +170,9 @@ function render(n=0){
  if(tab===5&&n!==5)$("paper").innerHTML=""
  if(n!==4)generation++
  if(busy)return
- if(portalMode&&!connected&&[1,2,3].includes(n))return
+ if(portalMode&&!connected&&[1,2,3,6].includes(n))return
  tab=n
- $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts','Report comparison'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')
+ $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts','Report comparison','Office & Division Manager'].map((t,i)=>portalMode&&!connected&&[1,2,3,6].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')
  $('notice').textContent=bound?'Private spreadsheet • Drafts and published reports are stored separately when the draft backend is active.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  if(portalMode){
  portalHome()
@@ -186,6 +186,7 @@ function render(n=0){
  if(n===3)$('panel').innerHTML='<section id="draftRevisionList">'+draftHistoryHTML()+'</section><section><h3>Published reports · latest 30 loaded</h3>'+ (historyList.map((d,i)=>'<p>'+esc(d.cfg.name)+' · '+d.date+' · '+d.rows.length+' pending '+btn('View','view('+i+')')+btn('Copy to draft','copyDraft('+i+')')+'</p>').reverse().join('')||'No reports published yet.')+btn('View current draft','view(-1)')+btn('Compare reports','render(5)')+'</section>'
  if(n===4)share()
  if(n===5)movementPage(true)
+ if(n===6)officeManager()
 }
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
@@ -275,6 +276,102 @@ function setup(){
  <div class="row"><button class="go" onclick="startNew()">Start blank report</button><button onclick="exportConfig()">Export setup only</button><label>Load setup <input type="file" accept=".json" onchange="loadConfig(this)"></label></div></section>
  <section><h3>ADG(B) storage</h3><p>Publish a verified snapshot to keep it in the existing portal database. History opens the latest 30 reports. Draft changes are temporary. Sharing sends only the summary you choose. Office staff do not need to update this portal.</p></section>`
 }
+
+function persistOfficeDirectory(message){
+ draft={...draft,cfg:{...draft.cfg,units:draft.cfg.units.slice()}}
+ shown=draft
+ queueDraftSave(draft,true,true)
+ const status=$('directoryStatus')
+ if(status)status.textContent=(message||'Directory updated.')+(portalMode||bound?' Changes are being saved to the private draft.':' Changes are local to this browser preview.')
+}
+function officeManager(){
+ const units=draft.cfg.units.map((u,i)=>({i,parts:u.split('|'),office:u.split('|')[0],divisions:u.split('|').slice(1)}))
+ let html='<section><div class="row" style="justify-content:space-between"><div><h2>Office & Division Manager</h2><p>Manage office names and divisions used for PDF recognition, data entry and new reports.</p></div><span class="pdfMatch ok">Admin directory</span></div><div class="pdfDateNote"><b>Changes apply to the current draft and future imports.</b> Published historical reports are not rewritten.</div><div class="row"><button class="go" onclick="applyKalaburagiCorrection()">Apply correction: move EE(C) Kalaburagi to SE Mysore</button><button onclick="exportConfig()">Export directory</button></div><div id="directoryStatus" role="status" style="font-weight:700;margin:8px 0"></div></section>';
+ html+='<section><h3>Current office directory · '+units.length+' offices</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">';
+ for(const u of units){
+  html+='<article style="--c:#164d7a;color:#163754;border:1px solid #d6e2ee;border-top:4px solid #164d7a"><div class="row" style="justify-content:space-between"><b>'+esc(u.office)+'</b><small>'+u.divisions.length+' divisions</small></div><div style="font-size:13px;line-height:1.8;margin:8px 0">';
+  u.divisions.forEach((d,j)=>{html+='<div class="row" style="justify-content:space-between;gap:5px"><span>'+esc(d)+'</span><span>'+btn('Edit','editDivision('+u.i+','+j+')')+btn('↑','moveDivision('+u.i+','+j+',-1)')+btn('↓','moveDivision('+u.i+','+j+',1)')+'</span></div>'});
+  html+='</div><div class="row">'+btn('Manage office','focusOffice('+u.i+')','go')+btn('Rename','renameOffice('+u.i+')')+btn('Office ↑','moveOffice('+u.i+',-1)')+btn('Office ↓','moveOffice('+u.i+',1)')+'</div></article>';
+ }
+ html+='</div></section><section><h3>Add a new office</h3><div class="grid"><label>Office name<input id="newOfficeName" placeholder="e.g. SE New Office" style="width:100%"></label><label>First division name<input id="newOfficeDivision" placeholder="e.g. HQ" value="HQ" style="width:100%"></label></div><button class="go" onclick="addOffice()">＋ Add office</button></section>';
+ html+='<section id="officeEditor"><h3>Selected office: <span id="selectedOfficeName">'+esc(units[0]?.office||'')+'</span></h3><input id="selectedOfficeIndex" type="hidden" value="0"><div class="row"><label style="flex:1">New division name<input id="newDivisionName" placeholder="e.g. EE(C) Kalaburagi" style="width:100%"></label><button class="go" onclick="addDivision()">＋ Add division</button></div><div id="selectedDivisionList"></div><button onclick="removeOffice(0)">Remove selected office</button></section>';
+ $('panel').innerHTML=html
+ if(units.length)focusOffice(0)
+}
+function focusOffice(i){
+ const u=draft.cfg.units[i];if(!u)return
+ const p=u.split('|'),office=p[0],divisions=p.slice(1)
+ $('selectedOfficeIndex').value=i;$('selectedOfficeName').textContent=office
+ $('selectedDivisionList').innerHTML=divisions.map((d,j)=>'<div class="row" style="margin:5px 0"><input id="division_'+j+'" value="'+esc(d)+'" style="flex:1"><button onclick="saveDivision('+i+','+j+')">Save name</button><button onclick="moveDivision('+i+','+j+',-1)">↑</button><button onclick="moveDivision('+i+','+j+',1)">↓</button><button onclick="removeDivision('+i+','+j+')">Remove</button></div>').join('')||'No divisions yet.'
+ $('newDivisionName').value='';$('officeEditor').scrollIntoView({behavior:'smooth',block:'start'})
+}
+function editDivision(i,j){focusOffice(i);const el=$('division_'+j);if(el){el.focus();el.select()}}
+function renameOffice(i){
+ const old=draft.cfg.units[i]?.split('|')[0];if(!old)return
+ const value=prompt('New name for '+old,old);if(value===null)return
+ const name=value.trim()
+ if(!name||draft.cfg.units.some((u,k)=>k!==i&&u.split('|')[0].toLowerCase()===name.toLowerCase()))return alert('Enter a unique office name.')
+ const units=draft.cfg.units.slice(),p=units[i].split('|');p[0]=name;units[i]=p.join('|')
+ const rows=draft.rows.map(r=>r[0]===old?[name,...r.slice(1)]:r)
+ draft={...draft,cfg:{...draft.cfg,units},rows};shown=draft;persistOfficeDirectory('Office renamed: '+old+' → '+name);officeManager();focusOffice(i)
+}
+function addOffice(){
+ const name=$('newOfficeName').value.trim(),division=$('newOfficeDivision').value.trim()
+ if(!name||!division)return alert('Enter both office name and its first division.')
+ if(draft.cfg.units.some(u=>u.split('|')[0].toLowerCase()===name.toLowerCase()))return alert('This office already exists.')
+ const units=draft.cfg.units.concat(name+'|'+division);draft={...draft,cfg:{...draft.cfg,units}}
+ persistOfficeDirectory('Added office: '+name);officeManager();focusOffice(units.length-1)
+}
+function addDivision(){
+ const i=Number($('selectedOfficeIndex').value),units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p)return
+ const name=$('newDivisionName').value.trim()
+ if(!name)return alert('Enter a division name.')
+ if(p.slice(1).some(d=>d.toLowerCase()===name.toLowerCase()))return alert('This division already exists under this office.')
+ p.push(name);units[i]=p.join('|');draft={...draft,cfg:{...draft.cfg,units}}
+ persistOfficeDirectory('Added '+name+' under '+p[0]+'.');officeManager();focusOffice(i)
+}
+function saveDivision(i,j){
+ const units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p||!p[j+1])return
+ const old=p[j+1],name=$('division_'+j)?.value.trim()
+ if(!name)return alert('A division name cannot be blank.')
+ if(p.slice(1).some((d,k)=>k!==j&&d.toLowerCase()===name.toLowerCase()))return alert('This division already exists.')
+ p[j+1]=name;units[i]=p.join('|')
+ const rows=draft.rows.map(r=>r[0]===p[0]&&r[1]===old?[r[0],name,...r.slice(2)]:r)
+ draft={...draft,cfg:{...draft.cfg,units},rows};persistOfficeDirectory('Renamed division: '+old+' → '+name);officeManager();focusOffice(i)
+}
+function removeDivision(i,j){
+ const units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p||!p[j+1])return
+ const name=p[j+1]
+ if(draft.rows.some(r=>r[0]===p[0]&&r[1]===name))return alert('This division is used by one or more draft cases. Reassign those cases before removing it.')
+ if(!confirm('Remove '+name+' from '+p[0]+'? Published reports are unchanged.'))return
+ p.splice(j+1,1);units[i]=p.join('|');draft={...draft,cfg:{...draft.cfg,units}};persistOfficeDirectory('Removed division: '+name);officeManager();focusOffice(i)
+}
+function moveDivision(i,j,delta){
+ const units=draft.cfg.units.slice(),p=units[i]?.split('|');if(!p)return
+ const a=j+1,b=a+delta;if(b<1||b>=p.length)return
+ ;[p[a],p[b]]=[p[b],p[a]];units[i]=p.join('|');draft={...draft,cfg:{...draft.cfg,units}};persistOfficeDirectory('Division order updated.');officeManager();focusOffice(i)
+}
+function moveOffice(i,delta){
+ const units=draft.cfg.units.slice(),j=i+delta;if(j<0||j>=units.length)return
+ ;[units[i],units[j]]=[units[j],units[i]];draft={...draft,cfg:{...draft.cfg,units}};persistOfficeDirectory('Office order updated.');officeManager();focusOffice(j)
+}
+function removeOffice(i){
+ const office=draft.cfg.units[i]?.split('|')[0];if(!office)return
+ if(draft.rows.some(r=>r[0]===office))return alert('This office has draft cases. Transfer or remove those cases before removing the office.')
+ if(!confirm('Remove '+office+' from the current draft directory? Published reports are unchanged.'))return
+ const units=draft.cfg.units.filter((_,j)=>j!==i);if(!units.length)return alert('At least one office must remain.')
+ draft={...draft,cfg:{...draft.cfg,units}};persistOfficeDirectory('Removed office: '+office);officeManager()
+}
+function applyKalaburagiCorrection(){
+ const units=draft.cfg.units.map(u=>u.split('|')),mysore=units.find(p=>p[0]==='SE Mysore'),hubli=units.find(p=>p[0]==='SE Hubli')
+ if(!mysore||!hubli)return alert('SE Mysore or SE Hubli was not found. Check the directory first.')
+ const name='EE(C) Kalaburagi'
+ if(!mysore.some(d=>d.toLowerCase()===name.toLowerCase()))mysore.push(name)
+ for(let i=hubli.length-1;i>=1;i--)if(hubli[i].toLowerCase()===name.toLowerCase())hubli.splice(i,1)
+ const rows=draft.rows.map(r=>r[0]==='SE Hubli'&&r[1]===name?['SE Mysore',name,...r.slice(2)]:r)
+ draft={...draft,cfg:{...draft.cfg,units:units.map(p=>p.join('|'))},rows};persistOfficeDirectory('EE(C) Kalaburagi is now under SE Mysore.');officeManager();focusOffice(units.findIndex(p=>p[0]==='SE Mysore'))
+}
+
 function config(){
  const c={name:$('org').value.trim(),units:$('units').value.trim().split('\n').map(x=>x.split('|').map(v=>v.trim()).join('|')),limits:labels.map((_,i)=>Number($('l'+i).value))}
  const valid=a=>a.every(v=>v&&!/[\t\r\n]/.test(v))&&new Set(a.map(v=>v.toLowerCase())).size===a.length
