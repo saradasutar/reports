@@ -86,6 +86,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  console.log('V64 staged dashboard checked: unique controls, status/type filters, local assets, width persistence and mobile layout; external services blocked.');
 
  /* RTI & PG route: smoke-test the packaged page without signing in or contacting live services. */
+ pageErrors.length=0; // Ignore intentional errors from earlier compact-link rejection checks.
  await page.goto(base+'cpwd/adgb/pendency/#entry',{waitUntil:'load'});
  await page.locator('#tabs button').first().waitFor({timeout:10000});
  await page.locator('#panel section').first().waitFor({timeout:10000});
