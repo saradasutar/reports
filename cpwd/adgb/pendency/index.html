@@ -277,7 +277,7 @@ function setup(){
  <section><h3>ADG(B) storage</h3><p>Publish a verified snapshot to keep it in the existing portal database. History opens the latest 30 reports. Draft changes are temporary. Sharing sends only the summary you choose. Office staff do not need to update this portal.</p></section>`
 }
 
-function validDirectoryName(value){return !!String(value||'').trim()&&!/[|\\t\\r\\n]/.test(String(value))}
+function validDirectoryName(value){return !!String(value||'').trim()&&!/[|\t\r\n]/.test(String(value))}
 function persistOfficeDirectory(message){
  draft={...draft,cfg:{...draft.cfg,units:draft.cfg.units.slice()}}
  shown=draft
