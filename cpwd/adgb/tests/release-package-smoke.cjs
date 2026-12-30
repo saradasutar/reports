@@ -92,6 +92,16 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.locator('#panel section').first().waitFor({timeout:10000});
  assert.deepEqual(pageErrors,[],'RTI & PG page must start without browser JavaScript errors');
  console.log('RTI & PG route verified: staged page renders its sample entry state without JavaScript errors.');
+ const managerButton=page.locator('#tabs button').filter({hasText:'Office & Division Manager'});
+ assert.equal(await managerButton.count(),1,'Office & Division Manager tab must be available');
+ await managerButton.click();
+ await page.locator('#officeEditor').waitFor({timeout:5000});
+ const mysoreCard=page.locator('#panel article').filter({hasText:'SE Mysore'}).first();
+ const hubliCard=page.locator('#panel article').filter({hasText:'SE Hubli'}).first();
+ assert.match(await mysoreCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must be shown under SE Mysore');
+ assert.doesNotMatch(await hubliCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must not remain under SE Hubli');
+ for(const id of ['newOfficeName','newOfficeDivision','newDivisionName','selectedOfficeIndex'])assert.equal(await page.locator('#'+id).count(),1,'Office manager control is missing: '+id);
+ console.log('Office manager smoke passed: visible directory, SE Mysore Kalaburagi placement, add-office and add-division controls.');
 
  await context.close();
  }finally{await browser.close();server.close();}
