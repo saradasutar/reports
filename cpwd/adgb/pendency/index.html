@@ -872,7 +872,7 @@ function review(){
    if(host)host.textContent='The verification checklist appears after a draft report has been generated and inspected.'
    return
   }
-  if(step)step.hidden=false
+  if(step){step.hidden=false;step.open=true}
   const prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[2]===r[2]&&x[3].toUpperCase()===r[3].toUpperCase()))
   host.innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Check the generated report carefully before confirming removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
   const update=()=>{if(publishButton)publishButton.disabled=document.querySelectorAll('.verify:checked').length!==labels.length||document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length}
