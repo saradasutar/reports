@@ -40,6 +40,7 @@ jobs:
           node --check sticky-v1767.js
           node --check portal-clean-v22.js
           node --check portal-intelligent-v23.js
+          node tests/pendency-page-smoke.cjs
           node tests/8cpc-portal-validation.cjs
           python -m pip install --disable-pip-version-check openpyxl==3.1.5
           python tests/validate-cpc-xlsx.py /tmp/cpc-export-test.xlsx
