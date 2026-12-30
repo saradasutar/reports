@@ -20,7 +20,7 @@
 'use strict'
 const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'],colors=['#1964cb','#5141b8','#007669','#ab5308','#8834ad','#102f53']
-const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore|EE(C) Kalaburagi','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli'],limits:[30,30,21,30,30]}
+const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'],limits:[30,30,21,30,30]}
 const bound=!!window.google?.script?.run, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
 const demo={cfg:base,date:'2026-12-26',demo:true,rows:[]}
 ;[[[12]],[[24,14,38,7],[26],[45,16,18],[19]],[[22,9,6],[],[12,15],[64]],[],[[21,13,7,5],[72],[14,26],[],[24]],[[18,34,14],[22],[19,8,15],[36],[78]]].forEach((a,i)=>a.forEach((b,k)=>b.forEach(age=>demo.rows.push([base.units[i].split('|')[0],'Admin,D1,D1,D3,HORT,ED1,D1,D1,D3,ED1,HALPD-I,HALPD-II,HALPED,HALPD-I,HALPD-II,HALPD-I,EE Mysore,EE Mangalore,EE Mangalore,EE Mangalore,EE Challakere,EE Mysore,EE Challakere,EE Mysore,EE(C) Hubli,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Hubli,EE(C) Hubli'.split(',')[demo.rows.length],labels[k],'SAMPLE-'+(demo.rows.length+1),new Date(Date.parse(demo.date)-age*86400000).toISOString().slice(0,10)]))))
@@ -288,7 +288,7 @@ function persistOfficeDirectory(message){
 function exportCurrentDirectory(){download('ADGB-Office-Directory.json',JSON.stringify({name:draft.cfg.name,units:draft.cfg.units,limits:draft.cfg.limits},null,2))}
 function officeManager(){
  const units=draft.cfg.units.map((u,i)=>({i,parts:u.split('|'),office:u.split('|')[0],divisions:u.split('|').slice(1)}))
- let html='<section><div class="row" style="justify-content:space-between"><div><h2>Office & Division Manager</h2><p>Manage office names and divisions used for PDF recognition, data entry and new reports.</p></div><span class="pdfMatch ok">Admin directory</span></div><div class="pdfDateNote"><b>Changes apply to the current draft and future imports.</b> Published historical reports are not rewritten.</div><div class="row"><button class="go" onclick="applyKalaburagiCorrection()">Apply correction: move EE(C) Kalaburagi to SE Mysore</button><button onclick="exportCurrentDirectory()">Export directory</button></div><div id="directoryStatus" role="status" style="font-weight:700;margin:8px 0"></div></section>';
+ let html='<section><div class="row" style="justify-content:space-between"><div><h2>Office & Division Manager</h2><p>Manage office names and divisions used for PDF recognition, data entry and new reports.</p></div><span class="pdfMatch ok">Admin directory</span></div><div class="pdfDateNote"><b>Changes apply to the current draft and future imports.</b> Published historical reports are not rewritten.</div><div class="row"><button class="go" onclick="applyKalaburagiCorrection()">Apply correction: keep EE(C) Kalaburagi under SE Hubli</button><button onclick="exportCurrentDirectory()">Export directory</button></div><div id="directoryStatus" role="status" style="font-weight:700;margin:8px 0"></div></section>';
  html+='<section><h3>Current office directory · '+units.length+' offices</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">';
  for(const u of units){
   html+='<article style="--c:#164d7a;color:#163754;border:1px solid #d6e2ee;border-top:4px solid #164d7a"><div class="row" style="justify-content:space-between"><b>'+esc(u.office)+'</b><small>'+u.divisions.length+' divisions · '+draft.rows.filter(r=>r[0]===u.office).length+' draft cases</small></div><div style="font-size:13px;line-height:1.8;margin:8px 0">';
@@ -368,10 +368,10 @@ function applyKalaburagiCorrection(){
  const units=draft.cfg.units.map(u=>u.split('|')),mysore=units.find(p=>p[0]==='SE Mysore'),hubli=units.find(p=>p[0]==='SE Hubli')
  if(!mysore||!hubli)return alert('SE Mysore or SE Hubli was not found. Check the directory first.')
  const name='EE(C) Kalaburagi'
- if(!mysore.some(d=>d.toLowerCase()===name.toLowerCase()))mysore.push(name)
- for(let i=hubli.length-1;i>=1;i--)if(hubli[i].toLowerCase()===name.toLowerCase())hubli.splice(i,1)
- const rows=draft.rows.map(r=>r[0]==='SE Hubli'&&r[1]===name?['SE Mysore',name,...r.slice(2)]:r)
- draft={...draft,cfg:{...draft.cfg,units:units.map(p=>p.join('|'))},rows};persistOfficeDirectory('EE(C) Kalaburagi is now under SE Mysore.');officeManager();focusOffice(units.findIndex(p=>p[0]==='SE Mysore'))
+ if(!hubli.some(d=>d.toLowerCase()===name.toLowerCase()))hubli.push(name)
+ for(let i=mysore.length-1;i>=1;i--)if(mysore[i].toLowerCase()===name.toLowerCase())mysore.splice(i,1)
+ const rows=draft.rows.map(r=>r[0]==='SE Mysore'&&String(r[1]).toLowerCase()===name.toLowerCase()?['SE Hubli',name,...r.slice(2)]:r)
+ draft={...draft,cfg:{...draft.cfg,units:units.map(p=>p.join('|'))},rows};persistOfficeDirectory('EE(C) Kalaburagi is now under SE Hubli.');officeManager();focusOffice(units.findIndex(p=>p[0]==='SE Hubli'))
 }
 
 function config(){
