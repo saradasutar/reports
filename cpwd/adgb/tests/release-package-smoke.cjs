@@ -96,6 +96,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  const directoryLink=page.locator('#tabs a[href="../office-directory.html"]');
  assert.equal(await directoryLink.count(),1,'RTI & PG must link to the common portal-wide office directory');
  assert.equal(await page.locator('#tabs button').filter({hasText:'Office & Division Manager'}).count(),0,'RTI & PG must not contain a separate local directory manager');
+ await page.evaluate(()=>sessionStorage.removeItem('adgbPortalSessionTokenV1512'));
  await page.goto(base+'cpwd/adgb/office-directory.html',{waitUntil:'load'});
  await page.locator('#guard').waitFor({state:'visible',timeout:10000});
  assert.match(await page.locator('header h1').textContent(),/Portal-wide Office & Division Directory/);
