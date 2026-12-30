@@ -59,6 +59,13 @@ assert.match(script, /function hasReportNotes\(d\)/, 'Notes column visibility mu
 assert.match(script, /const printNotesFor=d=>d\.printNotes!==false&&hasReportNotes\(d\)/, 'the Notes column must be suppressed when no note exists or the user opts out');
 assert.match(html, /Include separate Notes column only when notes are entered/, 'the optional Notes checkbox must explain empty-column suppression');
 assert.match(script, /pdfPlan\(d,-1,'all',false,'details',printNotesFor\(d\)\)/, 'office-wise PDF generation must use the effective Notes-column preference');
+const noteHelpers = script.match(/function hasReportNotes\(d\)\{[\s\S]*?\n\}\nconst printNotesFor=[^\n]+/);
+assert.ok(noteHelpers, 'effective Notes-column helper source must be available');
+const noteApi = new Function(noteHelpers[0] + '; return {hasReportNotes,printNotesFor};')();
+assert.equal(noteApi.printNotesFor({printNotes:true,caseNotes:[],officeNotes:[]}), false, 'an empty Notes column must never be printed');
+assert.equal(noteApi.printNotesFor({printNotes:true,caseNotes:[['RTI','REF-1','Checked']],officeNotes:[]}), true, 'the Notes column should print when enabled and at least one case note exists');
+assert.equal(noteApi.printNotesFor({printNotes:false,caseNotes:[['RTI','REF-1','Checked']],officeNotes:[]}), false, 'the user must be able to suppress the Notes column even when notes exist');
+assert.equal(noteApi.printNotesFor({printNotes:true,caseNotes:[],officeNotes:[['CE(B)','Nil return checked']]}), true, 'office-wise notes must also activate the optional Notes column');
 assert.match(script, /generatedDraftSignature!==signature/, 'editing after generation must invalidate the old report preview');
 assert.match(script, /if\(!generatedDraftSignature\|\|generatedDraftSignature!==draftGenerationFingerprint\(d\)\)/, 'final publication must require the current draft preview');
 assert.match(script, /queueDraftSave\(d,true\);void regenerateDraft\(output\)/, 'PDF-import output generation must use the same editor preview/review sequence');
