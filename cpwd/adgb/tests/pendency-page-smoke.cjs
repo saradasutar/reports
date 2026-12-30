@@ -51,6 +51,8 @@ assert.match(html, /id="reviewStep" hidden/, 'manual verification must remain hi
 assert.match(script, /function draftGenerationFingerprint\(d\)/, 'the exact data/layout used for output generation must be fingerprinted');
 assert.match(script, /generatedDraftSignature!==signature/, 'editing after generation must invalidate the old report preview');
 assert.match(script, /if\(!generatedDraftSignature\|\|generatedDraftSignature!==draftGenerationFingerprint\(d\)\)/, 'final publication must require the current draft preview');
+assert.match(script, /queueDraftSave\(d,true\);void regenerateDraft\(output\)/, 'PDF-import output generation must use the same editor preview/review sequence');
+assert.doesNotMatch(script, /if\(output\)\{reportScope=exportScope;reportExportLayout=exportLayout;queueDraftSave\(d,true\);render\(\)/, 'PDF-import report generation must not navigate away from the editor before output review');
 const generateStart = script.indexOf('async function regenerateDraft(output)');
 const generateEnd = script.indexOf('function publish()', generateStart);
 assert.ok(generateStart >= 0 && generateEnd > generateStart, 'draft generation action must remain present');
