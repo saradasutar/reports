@@ -38,6 +38,27 @@ assert.match(html, /setTimeout\(\(\)=>stagePDF\(\),0\)/, 'selecting PDF files mu
 assert.match(html, /Current draft · /, 'entry screen must display updated draft office totals');
 
 const script = scripts[0][1];
+const workflowSteps = [
+  'Step 2 — Generate the draft report for inspection',
+  'Step 3 — Review the generated report and confirm completeness',
+  'Step 4 — Publish final snapshot'
+].map(label => html.indexOf(label));
+assert.ok(workflowSteps.every(index => index >= 0), 'generation, review and final publication steps must all be visible');
+assert.ok(workflowSteps[0] < workflowSteps[1] && workflowSteps[1] < workflowSteps[2], 'draft generation must precede report review and final publication');
+assert.match(html, /Generate draft PDF preview/, 'first-stage PDF output must be generated as a preview');
+assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must be generated as a preview');
+assert.match(html, /id="reviewStep" hidden/, 'manual verification must remain hidden until the generated output is ready');
+assert.match(script, /function draftGenerationFingerprint\(d\)/, 'the exact data/layout used for output generation must be fingerprinted');
+assert.match(script, /generatedDraftSignature!==signature/, 'editing after generation must invalidate the old report preview');
+assert.match(script, /if\(!generatedDraftSignature\|\|generatedDraftSignature!==draftGenerationFingerprint\(d\)\)/, 'final publication must require the current draft preview');
+const generateStart = script.indexOf('async function regenerateDraft(output)');
+const generateEnd = script.indexOf('function publish()', generateStart);
+assert.ok(generateStart >= 0 && generateEnd > generateStart, 'draft generation action must remain present');
+assert.doesNotMatch(script.slice(generateStart, generateEnd), /\brender\(\)\s*;/, 'generating a draft must keep the editor and review sequence in place');
+const publishStart = script.indexOf('function publish()');
+const publishEnd = script.indexOf('// All sharing output', publishStart);
+assert.ok(publishStart >= 0 && publishEnd > publishStart, 'final publish handler must remain present');
+assert.match(script.slice(publishStart, publishEnd), /Verify all five categories after inspecting the generated report/, 'verification must explicitly follow generated-output inspection');
 function section(start, end) {
   const a = script.indexOf(start);
   const b = script.indexOf(end, a);
