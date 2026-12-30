@@ -191,6 +191,42 @@ function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
 const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0,1,2,3,4]},rti:{name:'RTI & Appeals',label:'RTI & RTI Appeals',indexes:[0,1]},pg:{name:'PG & Appeals',label:'PG, PG Appeals & Physical PG Appeals',indexes:[2,3,4]}}
 let reportScope='all',reportExportLayout='both'
+let generatedDraftSignature='',generatedPreviewUrls=[]
+function draftGenerationFingerprint(d){
+ return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],d.printNotes!==false,reportScope,reportExportLayout])
+}
+function clearGeneratedPreview(message=''){
+ generatedPreviewUrls.forEach(url=>URL.revokeObjectURL(url));generatedPreviewUrls=[]
+ const host=$('generatedPreview');if(host)host.textContent=message
+}
+function showGeneratedPDF(p){
+ const file=new File([buildReportPDF(p)],p.file,{type:'application/pdf'}),url=URL.createObjectURL(file)
+ generatedPreviewUrls.push(url)
+ const host=$('generatedPreview');host.replaceChildren()
+ const title=document.createElement('h3');title.textContent='Draft PDF generated · '+p.file
+ const note=document.createElement('p');note.textContent='Inspect the report below. On phones, use Open PDF if the embedded viewer is unavailable. This is a draft for review, not the published snapshot.'
+ const frame=document.createElement('iframe');frame.title='Generated draft PDF preview';frame.src=url;frame.style.cssText='width:100%;height:640px;border:1px solid #b8c9da;border-radius:8px;background:#fff'
+ const actions=document.createElement('div');actions.className='row'
+ const open=document.createElement('a');open.href=url;open.target='_blank';open.rel='noopener';open.textContent='Open PDF in new tab';open.style.cssText='display:inline-block;padding:10px;font-weight:700'
+ const download=document.createElement('a');download.href=url;download.download=p.file;download.textContent='Download draft PDF';download.style.cssText='display:inline-block;padding:10px;font-weight:700'
+ actions.append(open,download);host.append(title,note,actions,frame);return true
+}
+function showGeneratedJPEGs(files){
+ const host=$('generatedPreview');host.replaceChildren()
+ const title=document.createElement('h3');title.textContent='Draft JPEG report generated · '+files.length+' page(s)'
+ const note=document.createElement('p');note.textContent='Inspect every page below before completing the verification checklist. These files are draft copies.'
+ host.append(title,note)
+ files.forEach((file,index)=>{
+  const url=URL.createObjectURL(file);generatedPreviewUrls.push(url)
+  const figure=document.createElement('figure');figure.style.cssText='margin:10px 0;padding:10px;border:1px solid #d5e0ea;border-radius:9px;background:#fff'
+  const image=document.createElement('img');image.src=url;image.alt='Draft report page '+(index+1);image.loading='lazy';image.style.cssText='display:block;width:100%;max-height:560px;object-fit:contain;background:#f5f7fa'
+  const caption=document.createElement('figcaption');caption.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px'
+  const label=document.createElement('b');label.textContent=(file.name.includes('Summary')?'Executive summary':'Office-wise details')+' · Page '+(index+1)
+  const link=document.createElement('a');link.href=url;link.download=file.name;link.textContent='Download JPEG'
+  caption.append(label,link);figure.append(image,caption);host.appendChild(figure)
+ })
+ return true
+}
 const reportThemes={
  all:{dark:'#493579',primary:'#6549a1',accent:'#855fc0',pale:'#eee8f8',bg:'#f5f1fa',soft:'#dcd1ef'},
  rti:{dark:'#123d78',primary:'#1765b7',accent:'#347fce',pale:'#e6effc',bg:'#f0f5fc',soft:'#cfe0f5'},
@@ -631,15 +667,18 @@ function selectCompletePDF(){
 async function exportImportedReport(d,mode,output){
  try{
   if(mode==='summary'){
-   if(output==='jpg')return jpg(d)
+   if(output==='jpg'){
+    const src=await makeImage(false,d)
+    return showGeneratedJPEGs([new File([Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))],'DRAFT-'+scopeSlug(d)+'-'+d.date+'-Executive-Summary.jpg',{type:'image/jpeg'})])
+   }
    const p={...pdfPlan(d,-1,'all',false,'summary'),pages:[],file:'DRAFT-'+scopeSlug(d)+'-Executive-Summary-'+d.date+'.pdf',cover:await makeImage(false,d,true)}
-   return deliverCasePDF('download',p)
+   return showGeneratedPDF(p)
   }
   const p=pdfPlan(d,-1,'all',false,'details',printNotesFor(d))
   p.file='DRAFT-'+scopeSlug(d)+'-'+mode+'-'+d.date+'.pdf'
   if(output==='pdf'){
    if(mode==='both')p.cover=await makeImage(false,d,true)
-   return deliverCasePDF('download',p)
+   return showGeneratedPDF(p)
   }
   const pages=(mode==='both'?[graphic(d,false)]:[]).concat(p.pages.map((_,i)=>caseJPEGGraphic(p,i)))
   const files=[]
@@ -647,13 +686,8 @@ async function exportImportedReport(d,mode,output){
    const src=await rasterizeSVG(pages[i],2)
    files.push(new File([Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))],'DRAFT-'+scopeSlug(d)+'-'+d.date+'-Page-'+String(i+1).padStart(2,'0')+(mode==='both'&&i===0?'-Summary':'-Cases')+'.jpg',{type:'image/jpeg'}))
   }
-  const section=document.createElement('section')
-  section.className='tools';section.innerHTML='<h3>JPEG report ready · '+files.length+' page(s)</h3><p>Download each page below. Draft · internal use only.</p>'
-  for(const [i,file] of files.entries()){
-   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.textContent='Download '+(mode==='both'&&i===0?'Executive Summary':'Office-wise page '+(i+(mode==='both'?0:1)));a.style.cssText='display:block;padding:10px';section.appendChild(a)
-  }
-  $('report').prepend(section);section.scrollIntoView({block:'start'})
- }catch(e){alert('Report export failed: '+e.message)}
+  return showGeneratedJPEGs(files)
+ }catch(e){alert('Report preview failed: '+e.message);return false}
 }
 function acceptPDF(output,auto=false){ 
  try{
@@ -762,6 +796,8 @@ async function stagePDF(files=pdfUploadQueue.slice()){
 }
 
 function editor(){
+ generatedDraftSignature=''
+ clearGeneratedPreview('Step 2: Generate a draft PDF or JPEG after entering or importing the pending details. The generated output will appear here for inspection.')
  clearPDFQueue()
  if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
  const draftOfficeCounts=groups(draft).map(([name,rows])=>'<span><b>'+esc(name)+'</b> · '+rows.length+'</span>').join('')
@@ -772,8 +808,14 @@ function editor(){
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
  <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label class="row"><input type="checkbox" id="printNotes" ${printNotesFor(draft)?'checked':''}> Include separate Notes column in A4 office-wise PDF / JPEG</label>
- <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div><div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label><button class="go" onclick="regenerateDraft('jpg')">Regenerate JPEG</button><button class="go" onclick="regenerateDraft('pdf')">Regenerate PDF</button></div><div id=review></div><div class=row><button onclick="preview()">Validate & preview draft</button><button class=go onclick="publish()">Publish snapshot</button></div><p>Validate before leaving this tab. Physical appeals remain in subsequent drafts until removed.</p></section>`
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('printNotes').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);renderDraftControls();review()
+ <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div>
+  <h3>Step 2 — Generate the draft report for inspection</h3><p>Choose the report type and layout, then generate the actual draft output. Open and inspect the PDF or every JPEG page before proceeding to verification.</p>
+  <div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label></div>
+  <div class="row"><button class="go" onclick="regenerateDraft('pdf')">Generate draft PDF preview</button><button class="go" onclick="regenerateDraft('jpg')">Generate draft JPEG preview</button><button type="button" onclick="preview()">Validate draft data</button></div>
+  <div id="generatedPreview" aria-live="polite" style="margin:12px 0;padding:12px;background:#f1f6fb;border:1px solid #d4e0ec;border-radius:10px">Generate the draft output to inspect the actual report.</div>
+  <details id="reviewStep" hidden style="margin:12px 0;padding:12px;border:1px solid #b8c9da;border-radius:10px"><summary style="cursor:pointer;font-weight:800">Step 3 — Review the generated report and confirm completeness</summary><p>Complete these checks only after inspecting the generated PDF or JPEG output. Any change to the draft or report layout requires a fresh generated report and a fresh review.</p><div id=review></div></details>
+  <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>Step 4 — Publish final snapshot</button></div><p>Physical appeals remain in subsequent drafts until removed. Published snapshots are separate from private drafts.</p></section>`
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('printNotes').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=$('regenLayout').onchange=()=>{review()};renderDraftControls();review()
 }
 function regenerateDraft(output){
  try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;reportScope=scope;reportExportLayout=mode;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,scope),mode,output)}catch(e){alert(e.message)}
@@ -814,33 +856,67 @@ function parse(text=$('raw').value){
  return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,printNotes:$('printNotes')?.checked!==false}
 }
 function review(){
- try{const d=parse(),prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[2]===r[2]&&x[3].toUpperCase()===r[3].toUpperCase()))
- $('review').innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Verify before removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
- }catch(e){$('review').textContent=e.message}
-}
-function preview(){try{draft=shown=parse();reportScope=$('regenScope')?.value||reportScope;reportExportLayout=$('regenLayout')?.value||reportExportLayout;queueDraftSave(draft,true);render()}catch(e){alert(e.message)}}
-function publish(){
  try{
- const d=parse()
- if(pdfImportNeedsConfirmation&&!confirm('At least one selected PDF did not produce individual case rows. Have you checked every PDF and manually entered all pending cases that were not extracted? If the source is genuinely NIL, confirm that zero pending is correct. Cancel to return to the draft.'))return
- if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories first.')
- if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return, including nil returns.')
- d.verifiedOffices=names(d.cfg)
- d.verifiedCategories=labels.slice()
- if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
- if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes}
- if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
- const done=()=>{pdfImportNeedsConfirmation=false;busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
- if(portalMode){
- if(!connected)return alert('Administrator access required.')
- busy=true;$('panel').inert=true;$('tabs').inert=true;$('notice').textContent='Saving to the ADG(B) database…'
- saveChecked(d).catch(e=>{busy=false;$('notice').textContent=e.message;alert(e.message)}).finally(()=>{$('tabs').inert=false;$('panel').inert=false})
- return
- }
- if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
+  const d=parse(),signature=draftGenerationFingerprint(d),step=$('reviewStep'),host=$('review'),publishButton=$('publishSnapshot')
+  if(!generatedDraftSignature||generatedDraftSignature!==signature){
+   if(generatedDraftSignature&&generatedDraftSignature!==signature){
+    generatedDraftSignature=''
+    clearGeneratedPreview('The draft or report layout has changed. Generate a fresh draft PDF or JPEG and inspect it before reviewing the report.')
+   }
+   if(step)step.hidden=true
+   if(publishButton)publishButton.disabled=true
+   if(host)host.textContent='The verification checklist appears after a draft report has been generated and inspected.'
+   return
+  }
+  if(step)step.hidden=false
+  const prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[2]===r[2]&&x[3].toUpperCase()===r[3].toUpperCase()))
+  host.innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Check the generated report carefully before confirming removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
+  const update=()=>{if(publishButton)publishButton.disabled=document.querySelectorAll('.verify:checked').length!==labels.length||document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length}
+  host.querySelectorAll('.verify,.officeVerify').forEach(el=>el.addEventListener('change',update));update()
+ }catch(e){const host=$('review');if(host)host.textContent=e.message}
+}
+function preview(){
+ try{
+  draft=shown=parse();queueDraftSave(draft,true);review()
+  const host=$('generatedPreview')
+  if(host&&!generatedDraftSignature)host.textContent='Draft data is valid and saved to private draft storage. Generate a draft PDF or JPEG next; the verification checklist will become available after the output is generated.'
  }catch(e){alert(e.message)}
 }
-// All sharing output is aggregate only; use the selected snapshot and its configured limits.
+async function regenerateDraft(output){
+ try{
+  const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value
+  reportScope=scope;reportExportLayout=mode;draft=shown=d;generatedDraftSignature=''
+  clearGeneratedPreview('Generating the draft report…');review();queueDraftSave(d,true)
+  const generated=await exportImportedReport(scopedReport(d,scope),mode,output)
+  if(!generated)throw Error('The draft report could not be generated. Correct the issue and try again.')
+  generatedDraftSignature=draftGenerationFingerprint(d)
+  const note=document.createElement('p');note.style.cssText='padding:10px;background:#eaf5ed;border:1px solid #b9d8bf;border-radius:8px;font-weight:700'
+  note.textContent='Draft output generated. Inspect the PDF or every JPEG page above. The verification checklist is now available below.'
+  $('generatedPreview').prepend(note);review()
+ }catch(e){generatedDraftSignature='';review();alert(e.message)}
+}
+function publish(){
+ try{
+  const d=parse()
+  if(!generatedDraftSignature||generatedDraftSignature!==draftGenerationFingerprint(d))return alert('Generate and inspect the draft PDF or JPEG first. Then complete the review checklist before publishing the final snapshot.')
+  if(pdfImportNeedsConfirmation&&!confirm('At least one selected PDF did not produce individual case rows. Have you checked every PDF and manually entered all pending cases that were not extracted? If the source is genuinely NIL, confirm that zero pending is correct. Cancel to return to the draft.'))return
+  if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories after inspecting the generated report.')
+  if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return after inspecting the generated report.')
+  d.verifiedOffices=names(d.cfg)
+  d.verifiedCategories=labels.slice()
+  if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
+  if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes}
+  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
+  const done=()=>{pdfImportNeedsConfirmation=false;busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+  if(portalMode){
+   if(!connected)return alert('Administrator access required.')
+   busy=true;$('panel').inert=true;$('tabs').inert=true;$('notice').textContent='Saving to the ADG(B) database…'
+   saveChecked(d).catch(e=>{busy=false;$('notice').textContent=e.message;alert(e.message)}).finally(()=>{$('tabs').inert=false;$('panel').inert=false})
+   return
+  }
+  if(bound){busy=true;$('panel').inert=true;google.script.run.withFailureHandler(e=>{busy=false;$('panel').inert=false;alert(e.message)}).withSuccessHandler(()=>{$('panel').inert=false;done()}).publishReport(historyList.length,d)}else done()
+ }catch(e){alert(e.message)}
+}// All sharing output is aggregate only; use the selected snapshot and its configured limits.
 function dueSoon(d,r){const remaining=d.cfg.limits[labels.indexOf(r[2])]-age(d,r);return remaining>=0&&remaining<=3}
 function upcoming(d,a){return a.filter(r=>dueSoon(d,r)).length}
 function previousReview(d){
