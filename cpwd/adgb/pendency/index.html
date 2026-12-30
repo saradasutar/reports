@@ -558,7 +558,15 @@ function pdfCases(lines){
  }
  const rows=[]
  for(let j=0;j<serialRows.length;j++){
-  const from=serialRows[j],to=serialRows[j+1]??lines.length
+  const serialIndex=serialRows[j],to=serialRows[j+1]??lines.length
+  // CPWD registration IDs are normally wrapped: "CPWDB/R/" appears just above
+  // the serial/date line and "E/26/..." appears below it. Start at that prefix.
+  const floor=j?serialRows[j-1]+1:start+1
+  let from=serialIndex
+  for(let k=serialIndex;k>=floor;k--){
+   const regLine=lines[k].cells.filter(c=>c.x>=regLeft&&c.x<regRight).map(c=>c.s).join(' ')
+   if(/\bCPWD[A-Z]*\s*\/\s*[A-Z]+\s*\//i.test(regLine)||pdfReferences(regLine).length){from=k;break}
+  }
   const chunk=lines.slice(from,to)
   const cells=chunk.flatMap(l=>l.cells)
   const regText=cells.filter(c=>c.x>=regLeft&&c.x<regRight).map(c=>c.s).join(' ')
