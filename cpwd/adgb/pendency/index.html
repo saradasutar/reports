@@ -153,7 +153,7 @@ function portalHome(){
  $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
 }
 function sameReport(a,b){
- const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],(d.caseNotes?.length||d.officeNotes?.length)?printNotesFor(d):true]
+ const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],noteModeFor(d)]
  return !!a && !a.demo && JSON.stringify(fields(a))===JSON.stringify(fields(b))
 }
 async function saveChecked(d){
@@ -216,10 +216,11 @@ function hasReportNotes(d){
  const officeNotes=Array.isArray(d?.officeNotes)?d.officeNotes.map(n=>n?.[1]):[]
  return [...caseNotes,...officeNotes].some(value=>String(value||'').trim().length>0)
 }
-const printNotesFor=d=>d.printNotes!==false&&hasReportNotes(d)
+const noteModeFor=d=>['inline','column','none'].includes(d?.noteMode)?d.noteMode:(d?.printNotes===false?'none':'inline')
+const printNotesFor=d=>noteModeFor(d)!=='none'&&hasReportNotes(d)
 // Draft revisions are private and independent of the existing Published history/version.
 let draftAuto=true,draftState='idle',draftVersion=0,draftRevisions=[],draftSavedAt='',draftLatest=null,draftCanPublishNotes=false,draftTimer=0,draftPending=null,draftSaving=false
-const draftPayload=d=>({cfg:structuredClone(d.cfg),date:d.date,rows:structuredClone(d.rows),caseNotes:noteTuples(d.rows,caseNoteMap(d)),officeNotes:structuredClone(d.officeNotes||[]),printNotes:printNotesFor(d)})
+const draftPayload=d=>({cfg:structuredClone(d.cfg),date:d.date,rows:structuredClone(d.rows),caseNotes:noteTuples(d.rows,caseNoteMap(d)),officeNotes:structuredClone(d.officeNotes||[]),noteMode:noteModeFor(d),printNotes:printNotesFor(d)})
 function draftStatusText(){
  if(!bound&&!connected)return 'Device preview only; no private sheet autosave.'
  if(draftState==='checking')return 'Checking private draft storage…'
@@ -305,7 +306,7 @@ const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0
 let reportScope='all',reportExportLayout='both'
 let generatedDraftSignature='',generatedPreviewUrls=[]
 function draftGenerationFingerprint(d){
- return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],d.printNotes!==false,reportScope,reportExportLayout])
+ return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],noteModeFor(d),reportScope,reportExportLayout])
 }
 function clearGeneratedPreview(message=''){
  generatedPreviewUrls.forEach(url=>URL.revokeObjectURL(url));generatedPreviewUrls=[]
@@ -789,7 +790,7 @@ async function exportImportedReport(d,mode,output){
    const p={...pdfPlan(d,-1,'all',false,'summary'),pages:[],file:'DRAFT-'+scopeSlug(d)+'-Executive-Summary-'+d.date+'.pdf',cover:await makeImage(false,d,true)}
    return showGeneratedPDF(p)
   }
-  const p=pdfPlan(d,-1,'all',false,'details',printNotesFor(d))
+  const p=pdfPlan(d,-1,'all',false,'details',noteModeFor(d))
   p.file='DRAFT-'+scopeSlug(d)+'-'+mode+'-'+d.date+'.pdf'
   if(output==='pdf'){
    if(mode==='both')p.cover=await makeImage(false,d,true)
@@ -926,7 +927,7 @@ function editor(){
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
- <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label class="row"><input type="checkbox" id="printNotes" ${printNotesFor(draft)?'checked':''}> Include separate Notes column only when notes are entered (PDF / JPEG)</label>
+ <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label>How to display optional notes <select id="noteMode"><option value="inline">Bold note below each relevant case (recommended)</option><option value="column">Separate Notes column</option><option value="none">Do not include notes in report output</option></select></label><p class="muted">The note field is available for every RTI, PG and combined report. Empty notes are not displayed. Office-level notes appear below the office heading in inline mode.</p>
  <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div>
   <h3>Step 2 — Generate the draft report for inspection</h3><p>Choose the report type and layout, then generate the actual draft output. Open and inspect the PDF or every JPEG page before proceeding to verification.</p>
   <div class="row"><label>Report type <select id="regenScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; Appeals</option><option value="pg">PG &amp; Appeals</option></select></label><label>Report layout <select id="regenLayout"><option value="both">Both · Summary + Office-wise</option><option value="summary">Executive Summary</option><option value="office">Office-wise Details</option></select></label></div>
@@ -934,7 +935,7 @@ function editor(){
   <div id="generatedPreview" aria-live="polite" style="margin:12px 0;padding:12px;background:#f1f6fb;border:1px solid #d4e0ec;border-radius:10px">Generate the draft output to inspect the actual report.</div>
   <details id="reviewStep" hidden style="margin:12px 0;padding:12px;border:1px solid #b8c9da;border-radius:10px"><summary style="cursor:pointer;font-weight:800">Step 3 — Review the generated report and confirm completeness</summary><p>Complete these checks only after inspecting the generated PDF or JPEG output. Any change to the draft or report layout requires a fresh generated report and a fresh review.</p><div id=review></div></details>
   <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>Step 4 — Publish final snapshot</button></div><p>Physical appeals remain in subsequent drafts until removed. Published snapshots are separate from private drafts.</p></section>`
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('printNotes').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};renderDraftControls();review()
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};renderDraftControls();review()
 }
 function regenerateDraft(output){
  try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;reportScope=scope;reportExportLayout=mode;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,scope),mode,output)}catch(e){alert(e.message)}
@@ -972,7 +973,7 @@ function parse(text=$('raw').value){
  ids.add(k+'|'+id.toUpperCase());const note=checkedNote(entries[i][5]);if(note)notes.set(caseKey(r),note)
  })
  const officeNotes=Array.from(document.querySelectorAll('.officeNoteInput')).flatMap(el=>{const n=checkedNote(el.value),o=names(draft.cfg)[Number(el.dataset.officeIndex)];return o&&n?[[o,n]]:[]})
- return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,printNotes:$('printNotes')?.checked!==false}
+ return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,noteMode:$('noteMode')?.value||'inline',printNotes:($('noteMode')?.value||'inline')!=='none'}
 }
 function review(){
  try{
@@ -1026,7 +1027,7 @@ function publish(){
   d.verifiedOffices=names(d.cfg)
   d.verifiedCategories=labels.slice()
   if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
-  if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes}
+  if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes;delete d.noteMode}
   if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
   const done=()=>{pdfImportNeedsConfirmation=false;busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
   if(portalMode){
@@ -1154,8 +1155,9 @@ function captionText(short){
  '', '🎯 *Our common goal: Zero overdue.*','Please check the respective official portals and dispose of outstanding cases there.'+(scopeKey(d)==='rti'?'':' For physical appeals, use the existing office procedure.')+' No dashboard entry required.',...(d.rows.length?['',replyLink(d)]:[]), ...(verified(d)?['👏 Appreciation to offices with zero overdue. Keep up the timely work.']:[]),
  ...(d.demo?['','Illustrative figures and review limits.']:statusOf(d)==='DRAFT'?['','Draft — verify before circulation.']:[])].join('\n')
 }
-function pdfPlan(d,i,filter,split,mode='summary',withNotes=false){
- withNotes=mode!=='summary'&&!!withNotes
+function pdfPlan(d,i,filter,split,mode='summary',noteChoice=false){
+ const noteMode=mode==='summary'?'none':(typeof noteChoice==='string'?noteChoice:(noteChoice?'column':'none'))
+ const withNotes=noteMode==='column',inlineNotes=noteMode==='inline'
  if(mode!=='summary')split=false
  const group=i<0,who=group?'All offices':names(d.cfg)[i]
  const filterTitle=({all:'All pending',late:'Overdue only',soon:'Due in 0-3 days'})[filter]||filter
@@ -1189,21 +1191,22 @@ function pdfPlan(d,i,filter,split,mode='summary',withNotes=false){
   for(const [index,r] of sorted.entries()){
    const chunks=(v,k)=>String(v).match(new RegExp('.{1,'+k+'}','g'))||['']
    const columns=withNotes?[wrapCell(r[0],13),wrapCell(r[1]||'Unassigned',13),wrapCell(r[3],20),wrapCell(r[2],12),wrapCell(caseNote(d,r),24)]:[chunks(r[0],13),chunks(r[1]||'Unassigned',16),chunks(r[3],23)]
-   const height=Math.max(2,columns[1].length,columns[2].length,...columns.slice(3).map(a=>a.length))*10+4
-   const groupNote=withNotes?wrapCell(officeNote(d,r[0])?'Office: '+officeNote(d,r[0]):'',24):[''],sectionHeight=withNotes&&groupNote[0]?Math.max(19,groupNote.length*10+7):19
+   const noteLines=inlineNotes?wrapCell(caseNote(d,r),88):['']
+   const height=Math.max(2,columns[1].length,columns[2].length,...columns.slice(3).map(a=>a.length))*10+4+(noteLines[0]?10+noteLines.length*10:0)
+   const groupNote=(withNotes||inlineNotes)&&officeNote(d,r[0])?wrapCell('Office note: '+officeNote(d,r[0]),withNotes?24:88):[''],sectionHeight=(withNotes||inlineNotes)&&groupNote[0]?Math.max(19,groupNote.length*10+7):19
    const newGroup=!page||key(page.cases.at(-1).r)!==key(r)
    if(!page||page.height+height+(newGroup?sectionHeight:0)>580){
     page={name:who,items:rows,cases:[],height:0}
     pages.push(page)
    }
    const section=!page.cases.length||newGroup
-   page.cases.push({r,columns,index,height,section,sectionHeight,groupNote});page.height+=height+(section?sectionHeight:0)
+   page.cases.push({r,columns,index,height,section,sectionHeight,groupNote,noteLines});page.height+=height+(section?sectionHeight:0)
   }
   if(!sorted.length)pages.push({name:who,items:rows,cases:[],height:0})
  }
  const oldest=items=>items.length?Math.max(...items.map(r=>age(d,r)))+'d':'-'
  const msg=[...(mode==='summary'?[]:['🔒 *Internal • Authorised recipients only*']),'*'+d.cfg.name+'*','📄 *'+who+' • '+title+'*',d.date.split('-').reverse().join('.')+' · '+statusOf(d),'','*'+rows.length+' cases* in this PDF','🔴 '+count(d,rows)+' overdue  |  🟠 '+upcoming(d,rows)+' due in 0–3 days',...(rows.length?['⏳ Oldest in this report — '+oldest(rows)]:[]),...(rows.length?['Please review the attached report and prioritise timely disposal through the usual channels.','✅ A reply in the group is optional.']:['No cases match this selection.']),...(d.demo?['Sample figures only.']:[])].join('\n')
- return {d,who,title,rows,pages,oldest,msg,mode,withNotes,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(scopeSlug(d)+'-'+who+'-'+filterTitle).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
+ return {d,who,title,rows,pages,oldest,msg,mode,withNotes,inlineNotes,file:(mode==='summary'?'':'INTERNAL-'+mode+'-')+(d.demo?'DEMO-':'')+(scopeSlug(d)+'-'+who+'-'+filterTitle).replace(/[^a-zA-Z0-9]+/g,'-')+(group&&split?'-by-office':'')+'-'+d.date+'.pdf'}
 }
 // Shared copies contain summary counts only. The recipient never needs a portal session.
 // Keep previously issued aggregate links readable.
@@ -1295,10 +1298,10 @@ function buildReportPDF(plan){
     box(26,top,543,sh,pdfColor(theme.soft))
     box(26,top,4,sh,blue)
     txt(36,top+13,title,11,true,navy,plan.withNotes?385:519)
-    if(plan.withNotes&&gn[0])gn.forEach((line,k)=>txt(noteColumnX[6],top+12+k*10,line,8.4,true,navy,noteColumnWidths[6]))
+    if(plan.withNotes&&gn[0])gn.forEach((line,k)=>txt(noteColumnX[6],top+12+k*10,line,8.4,true,navy,noteColumnWidths[6]));else if(plan.inlineNotes&&gn[0])gn.forEach((line,k)=>txt(42,top+12+k*10,line,8.4,true,blue,515))
     return top+sh
    }
-   const large=!plan.withNotes&&cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height+cases.length*29<=580
+   const large=!plan.withNotes&&!plan.inlineNotes&&cases.every(({r})=>r[1].length<=24&&(!region||r[0].length+r[1].length<=27))&&cases.length<=12&&height+cases.length*29<=580
    txt(26,105,reviewPeriodText(d),8.5,false,gray,543)
    txt(26,119,items.length+(items.length===1?' case':' cases')+(region?'':' by division'),15)
    txt(305,119,'Earliest review date first within each '+(region?'office':'division'),10,false,gray,264)
@@ -1358,7 +1361,7 @@ function buildReportPDF(plan){
      txt(x[5],y,shortDate(r[4]),8.4,false,gray,x[6]-x[5]-3)
      txt(x[5],y+10,shortDate(target(r)),8.4,true,color,x[6]-x[5]-3)
      txt(x[6],y,age(d,r)+'d',8.7,true,navy,26)
-     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7])
+     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7]);if(plan.inlineNotes&&caseNote(d,r)){const noteY=top+h-4;box(40,noteY-10,520,12,sand);txt(46,noteY,'NOTE: '+caseNote(d,r),8.2,true,navy,506)}
      top+=h+extra
     }
    }
@@ -1505,7 +1508,7 @@ function openPending(i=Number($('targetOffice').value)){
  if(!shown.demo&&!connected)return alert('Sign in to the ADG(B) portal as administrator to download case details.')
  if(!verified(shown))return alert('Publish a verified report before downloading.')
  if(!Number.isInteger(i)||i< -1||i>=names(shown.cfg).length)return alert('Select an office first.')
- deliverCasePDF('preview',pdfPlan(shareData(),i,'all',false,'details',tab===4?includeSharedNotes:printNotesFor(shareData())))
+ deliverCasePDF('preview',pdfPlan(shareData(),i,'all',false,'details',tab===4?(includeSharedNotes?'column':'none'):noteModeFor(shareData())))
 }
 function sendPDF(action){
  if(!$('attachPDF').checked||(!connected&&!shown.demo))return
@@ -1766,7 +1769,7 @@ function caseJPEGGraphic(p,i){
  let y=195
  const used=page.height,extra=page.cases.length?Math.min(p.withNotes?6:12,Math.max(0,Math.floor((587-used)/page.cases.length))):0
  for(const {r,index,height,section,columns,sectionHeight=19,groupNote=['']} of page.cases){
-  if(section){rect(26,y,543,sectionHeight,theme.soft);rect(26,y,3,sectionHeight,theme.primary);txt(35,y+13,r[0],12,navy,true,p.withNotes?385:526);if(p.withNotes&&groupNote[0])groupNote.forEach((line,k)=>txt(cols[6],y+12+k*10,line,8.4,navy,true,noteColumnWidths[6]));y+=sectionHeight}
+  if(section){rect(26,y,543,sectionHeight,theme.soft);rect(26,y,3,sectionHeight,theme.primary);txt(35,y+13,r[0],12,navy,true,p.withNotes?385:526);if(p.withNotes&&groupNote[0])groupNote.forEach((line,k)=>txt(cols[6],y+12+k*10,line,8.4,navy,true,noteColumnWidths[6]));else if(p.inlineNotes&&groupNote[0])groupNote.forEach((line,k)=>txt(42,y+12+k*10,line,8.4,theme.primary,true,515));y+=sectionHeight}
   const remaining=d.cfg.limits[labels.indexOf(r[2])]-age(d,r),c=remaining<0?red:remaining<=3?amber:teal
   const rowH=height+extra,b=y+11+extra/2
   rect(26,y,543,rowH,index%2?'#fff':'#f2f6fb');rect(26,y,2,rowH,c)
@@ -1778,7 +1781,7 @@ function caseJPEGGraphic(p,i){
   txt(cols[4],b,shortDate(r[4]),8.8,gray,false,61)
   txt(cols[4],b+10,shortDate(reviewDate(d,r)),8.8,c,true,61)
   txt(cols[5],b,age(d,r)+'d',9,navy,true,33)
-  txt(cols[6],b,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',9,c,true,68)
+  txt(cols[6],b,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',9,c,true,68);if(p.inlineNotes&&caseNote(d,r)){const lines=wrapCell(caseNote(d,r),88);lines.forEach((line,k)=>txt(35,y+rowH-4-(lines.length-1-k)*10,'NOTE: '+line,8.5,navy,true,525))}
   y+=rowH
  }
  if(!page.cases.length){rect(26,207,543,54,'#e3f5ef',5);txt(42,239,'No pending cases in this report.',15,teal,true)}
