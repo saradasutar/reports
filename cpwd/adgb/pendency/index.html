@@ -670,9 +670,9 @@ function acceptPDF(output,auto=false){
   }
   const merged=rawReport({rows:existing,caseNotes:noteTuples(existing,notes)})
   const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
-  raw.value=merged;if(!auto){$('dlg').close();clearPDFQueue()}review()
+  raw.value=merged;draft=shown=d;if(!auto){$('dlg').close();clearPDFQueue()}review()
   $('importMessage').textContent=rows.length+' reviewed · '+skipped+' duplicates skipped · '+updated+' updated · '+d.rows.length+' cases in draft. Check all sources before publication.'
-  if(output){reportScope=exportScope;reportExportLayout=exportLayout;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}else scheduleEditorDraft()
+  if(output){reportScope=exportScope;reportExportLayout=exportLayout;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}else{scheduleEditorDraft();if(auto)render(2)}
  }catch(e){$('pdfError').textContent=e.message}
 }
 // Build one local queue across repeated file-picker selections (also works on phones).
@@ -762,7 +762,9 @@ async function stagePDF(files=pdfUploadQueue.slice()){
 function editor(){
  clearPDFQueue()
  if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
- $('panel').innerHTML=`<section><h2 class="entryHeading">Upload / Enter Pending Details</h2><p class="entrySubtitle">${esc(draft.cfg.name)} · Draft</p><label>Report date <input type=date id=day value="${draft.date}"></label>
+ const draftOfficeCounts=groups(draft).map(([name,rows])=>'<span><b>'+esc(name)+'</b> · '+rows.length+'</span>').join('')
+ const draftTotals='<div class="pdfImportSummary" style="margin:8px 0 12px"><strong>Current draft · '+draft.rows.length+' pending cases</strong><span>'+draftOfficeCounts+'</span></div>'
+ $('panel').innerHTML=`<section><h2 class="entryHeading">Upload / Enter Pending Details</h2><p class="entrySubtitle">${esc(draft.cfg.name)} · Draft</p>${draftTotals}<label>Report date <input type=date id=day value="${draft.date}"></label>
  <div class="entryImport" style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><h3>Upload multiple PDFs</h3><div class="row"><button type="button" class="go" id="addPDFs" onclick="$('pdfFile').click()">＋ Select PDFs</button><input id="pdfFile" type="file" accept=".pdf,application/pdf" multiple hidden onchange="selectPDFs(this)"><button type="button" class="go" id="reviewPDFs" onclick="stagePDF()" disabled>Review selected PDFs</button><button type="button" id="clearPDFs" onclick="clearPDFQueue();$('importMessage').textContent='Selection cleared.'" hidden>Clear all</button></div><div id="pdfQueue" class="pdfQueue" hidden></div><p>Upload up to 10 PDFs (25 MB / 100 pages per batch). Recognised cases are added automatically to the draft and office totals; only uncertain or unreadable pages need manual review. PDFs stay on this device.</p><p>Recognised office, optional division, category, registration and receipt date are filled automatically. Age tables open as summaries only.</p><div class="row"><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div><p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
