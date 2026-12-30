@@ -85,6 +85,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.deepEqual(localFailures,[],'Staged dashboard local assets failed to load');
  console.log('V64 staged dashboard checked: unique controls, status/type filters, local assets, width persistence and mobile layout; external services blocked.');
 
+ assert.equal(await page.locator('.adgb-side-nav a[href="./office-directory.html"]').count(),1,'Main portal must expose the portal-wide office directory in navigation');
  /* RTI & PG route: smoke-test the packaged page without signing in or contacting live services. */
  pageErrors.length=0; // Ignore intentional errors from earlier compact-link rejection checks.
  await page.goto(base+'cpwd/adgb/pendency/#entry',{waitUntil:'load'});
@@ -92,16 +93,17 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.locator('#panel section').first().waitFor({timeout:10000});
  assert.deepEqual(pageErrors,[],'RTI & PG page must start without browser JavaScript errors');
  console.log('RTI & PG route verified: staged page renders its sample entry state without JavaScript errors.');
- const managerButton=page.locator('#tabs button').filter({hasText:'Office & Division Manager'});
- assert.equal(await managerButton.count(),1,'Office & Division Manager tab must be available');
- await managerButton.click();
- await page.locator('#officeEditor').waitFor({timeout:5000});
- const mysoreCard=page.locator('#panel article').filter({hasText:'SE Mysore'}).first();
- const hubliCard=page.locator('#panel article').filter({hasText:'SE Hubli'}).first();
- assert.doesNotMatch(await mysoreCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must not be listed under SE Mysore');
- assert.match(await hubliCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must be shown under SE Hubli');
- for(const id of ['newOfficeName','newOfficeDivision','newDivisionName','selectedOfficeIndex'])assert.equal(await page.locator('#'+id).count(),1,'Office manager control is missing: '+id);
- console.log('Office manager smoke passed: visible directory, SE Mysore Kalaburagi placement, add-office and add-division controls.');
+ const directoryLink=page.locator('#tabs a[href="../office-directory.html"]');
+ assert.equal(await directoryLink.count(),1,'RTI & PG must link to the common portal-wide office directory');
+ assert.equal(await page.locator('#tabs button').filter({hasText:'Office & Division Manager'}).count(),0,'RTI & PG must not contain a separate local directory manager');
+ await page.goto(base+'cpwd/adgb/office-directory.html',{waitUntil:'load'});
+ await page.locator('#guard').waitFor({state:'visible',timeout:10000});
+ assert.match(await page.locator('header h1').textContent(),/Portal-wide Office & Division Directory/);
+ assert.equal(await page.locator('a.back[href="./index.html"]').count(),1,'Common directory must link back to the ADG(B) main portal');
+ assert.match(await page.locator('#guard').innerText(),/Administrator login required/,'Directory editing must remain protected by administrator access');
+ await page.goto(base+'cpwd/adgb/8cpc.html',{waitUntil:'load'});
+ assert.equal(await page.locator('.ux21-shortcuts a[href="./office-directory.html"]').count(),1,'8th CPC must link to the same office directory');
+ console.log('Portal-wide directory routing verified from RTI & PG, the main portal page, and 8th CPC; administrator gate remains visible.');
 
  await context.close();
  }finally{await browser.close();server.close();}
