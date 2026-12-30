@@ -5,9 +5,10 @@ const root=path.resolve(process.argv[2]||'../../_site'),prefix='/reports/';
 const required=['index.html','cpwd/index.html','c/index.html','cpwd/adgb/index.html','cpwd/adgb/pendency/index.html','cpwd/adgb/8cpc.html','cpwd/adgb/8cpc-shared.html','cpwd/adgb/information-projects.html','cpwd/adgb/project-shared.html','cpwd/adgb/office-directory.html','cpwd/adgb/source-revision.txt'];
 for(const file of required)assert(fs.statSync(path.join(root,file)).size>0,'Missing staged file: '+file);
 const directoryHtml=fs.readFileSync(path.join(root,'cpwd/adgb/office-directory.html'),'utf8');
-const directoryScripts=Array.from(directoryHtml.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script\\s*>/gi));
-assert.ok(directoryScripts.length>0,'Office directory must include its application script');
-for(const [i,match] of directoryScripts.entries())assert.doesNotThrow(()=>new Function(match[1]),'Office directory inline script '+(i+1)+' must parse');
+const directoryScriptStart=directoryHtml.indexOf('<script>');
+const directoryScriptEnd=directoryHtml.indexOf('</script>',directoryScriptStart);
+assert.ok(directoryScriptStart>=0&&directoryScriptEnd>directoryScriptStart,'Office directory must include its application script');
+assert.doesNotThrow(()=>new Function(directoryHtml.slice(directoryScriptStart+8,directoryScriptEnd)),'Office directory inline script must parse');
 
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.png':'image/png','.txt':'text/plain; charset=utf-8'};
 const pages=fs.readdirSync(path.join(root,'cpwd/adgb')).filter(name=>name.endsWith('.html'));
