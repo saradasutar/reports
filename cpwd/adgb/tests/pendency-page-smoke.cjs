@@ -48,6 +48,7 @@ assert.ok(workflowSteps[0] < workflowSteps[1] && workflowSteps[1] < workflowStep
 assert.match(html, /Generate draft PDF preview/, 'first-stage PDF output must be generated as a preview');
 assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must be generated as a preview');
 assert.match(html, /id="reviewStep" hidden/, 'manual verification must remain hidden until the generated output is ready');
+assert.match(script, /step\.open=true/, 'review checklist should open automatically after the draft output is generated');
 assert.match(script, /function draftGenerationFingerprint\(d\)/, 'the exact data/layout used for output generation must be fingerprinted');
 assert.match(script, /generatedDraftSignature!==signature/, 'editing after generation must invalidate the old report preview');
 assert.match(script, /if\(!generatedDraftSignature\|\|generatedDraftSignature!==draftGenerationFingerprint\(d\)\)/, 'final publication must require the current draft preview');
