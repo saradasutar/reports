@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(process.argv[2]||'../../_site'),prefix='/reports/';
-const required=['index.html','cpwd/index.html','c/index.html','cpwd/adgb/index.html','cpwd/adgb/8cpc.html','cpwd/adgb/8cpc-shared.html','cpwd/adgb/information-projects.html','cpwd/adgb/project-shared.html','cpwd/adgb/office-directory.html','cpwd/adgb/source-revision.txt'];
+const required=['index.html','cpwd/index.html','c/index.html','cpwd/adgb/index.html','cpwd/adgb/pendency/index.html','cpwd/adgb/8cpc.html','cpwd/adgb/8cpc-shared.html','cpwd/adgb/information-projects.html','cpwd/adgb/project-shared.html','cpwd/adgb/office-directory.html','cpwd/adgb/source-revision.txt'];
 for(const file of required)assert(fs.statSync(path.join(root,file)).size>0,'Missing staged file: '+file);
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.png':'image/png','.txt':'text/plain; charset=utf-8'};
 const pages=fs.readdirSync(path.join(root,'cpwd/adgb')).filter(name=>name.endsWith('.html'));
@@ -19,6 +19,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
 (async()=>{await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,base=origin+prefix;
  const browser=await chromium.launch({headless:true});try{
  const context=await browser.newContext(),page=await context.newPage();
+ const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  let external=0;
  await context.route('**/*',route=>{if(new URL(route.request().url()).origin!==origin){external++;return route.abort();}return route.continue();});
  /* Intercept only the final destination, never an actual backend call. */
@@ -83,6 +84,13 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
 
  assert.deepEqual(localFailures,[],'Staged dashboard local assets failed to load');
  console.log('V64 staged dashboard checked: unique controls, status/type filters, local assets, width persistence and mobile layout; external services blocked.');
+
+ /* RTI & PG route: smoke-test the packaged page without signing in or contacting live services. */
+ await page.goto(base+'cpwd/adgb/pendency/#entry',{waitUntil:'load'});
+ await page.locator('#tabs button').first().waitFor({timeout:10000});
+ await page.locator('#panel section').first().waitFor({timeout:10000});
+ assert.deepEqual(pageErrors,[],'RTI & PG page must start without browser JavaScript errors');
+ console.log('RTI & PG route verified: staged page renders its sample entry state without JavaScript errors.');
 
  await context.close();
  }finally{await browser.close();server.close();}
