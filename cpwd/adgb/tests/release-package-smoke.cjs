@@ -101,6 +101,12 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.match(await page.locator('header h1').textContent(),/Portal-wide Office & Division Directory/);
  assert.equal(await page.locator('a.back[href="./index.html"]').count(),1,'Common directory must link back to the ADG(B) main portal');
  assert.match(await page.locator('#guard').innerText(),/Administrator login required/,'Directory editing must remain protected by administrator access');
+assert.equal(await page.locator('#parentRows').count(),1,'Shared directory must include the parent-office table');
+assert.equal(await page.locator('#addParentBtn').count(),1,'Administrator must be able to add a controlling office');
+assert.equal(await page.locator('#parentOrderList').count(),1,'Parent-office display order control must be present');
+assert.equal(await page.locator('#parentModal').count(),1,'New controlling offices must use the secured parent-office form');
+assert.equal(await page.locator('#formId').evaluate(el=>el.readOnly),true,'Existing subordinate Office IDs must remain immutable in the editor');
+assert.equal(await page.locator('#parentId').evaluate(el=>el.readOnly),false,'New parent Office IDs must be entered only at creation and become immutable afterwards');
  await page.goto(base+'cpwd/adgb/8cpc.html',{waitUntil:'load'});
  assert.equal(await page.locator('.ux21-shortcuts a[href="./office-directory.html"]').count(),1,'8th CPC must link to the same office directory');
  console.log('Portal-wide directory routing verified from RTI & PG, the main portal page, and 8th CPC; administrator gate remains visible.');
