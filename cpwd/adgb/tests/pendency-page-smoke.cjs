@@ -26,4 +26,68 @@ assert.deepEqual(pdfReferences('Received on 30 / 12 / 2026'), []);
 assert.match(html, /Show extracted text|Show extracted text|Show extracted PDF text/i, 'unrecognised PDF pages must expose local extracted text');
 assert.match(html, /pdfImportNeedsConfirmation/, 'PDF batches with no extracted case rows must be tracked');
 assert.match(html, /At least one selected PDF did not produce individual case rows/, 'publishing must warn before accepting an unverified zero-case PDF batch');
+
+assert.match(html, /acceptPDF\(undefined,true\)/, 'recognised PDF records must be accepted automatically on upload');
+assert.match(html, /Current draft · /, 'entry screen must display updated draft office totals');
+
+const script = scripts[0][1];
+function section(start, end) {
+  const a = script.indexOf(start);
+  const b = script.indexOf(end, a);
+  assert.ok(a >= 0 && b > a, 'Missing parser source section: ' + start);
+  return script.slice(a, b);
+}
+const parserCode = [
+  section('const pdfNorm=', 'function pdfHas'),
+  section('function pdfHas', 'function pdfOfficeAliases'),
+  section('function pdfDivisionAliases', 'function pdfAssignment'),
+  section('function pdfReferences', 'function pdfColumns'),
+  section('function pdfDate(s)', '// Match only configured offices'),
+  section('function pdfDateChecked', 'function pdfDeskDates'),
+  section('function pdfDocumentContext', 'function pdfCases'),
+  section('function pdfCases', 'function pdfOptions')
+].join('\n');
+const parser = new Function(
+  "const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'];" +
+  "const draft={cfg:{units:[" +
+    "'ADG(B)|Admin|QA'," +
+    "'CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2'," +
+    "'CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED'," +
+    "'SE&PD|HQ|PD1|PD2|PED'," +
+    "'SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore'," +
+    "'SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'" +
+  "]}};" +
+  "const names=c=>c.units.map(x=>x.split('|')[0]);" +
+  "const pdfDivs=office=>draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[];" +
+  parserCode +
+  "return {pdfDocumentContext,pdfCases};"
+)();
+function page(title, prefix, continuation, receipt='11/10/2026') {
+  return [
+    {y:790,cells:[{x:50,s:title}],text:title},
+    {y:760,cells:[
+      {x:56,s:'S.No.'},{x:101,s:'Registration'},{x:179,s:'Requester'},
+      {x:258,s:'Received'},{x:322,s:'Pending'}
+    ],text:'S.No. Registration Requester Received Pending'},
+    {y:723,cells:[{x:101,s:prefix}],text:prefix},
+    {y:717,cells:[
+      {x:56,s:'1'},{x:179,s:'Test Applicant'},{x:258,s:receipt},{x:322,s:'CPIO'}
+    ],text:'1 Test Applicant '+receipt+' CPIO'},
+    {y:711,cells:[{x:101,s:continuation}],text:continuation}
+  ];
+}
+const cases = [
+  ['List of Total Request(s) Pending with CE-Bangalore-HQ-Test as on 30/12/2026','CPWDB/R/','E/26/00001','CE(B)','HQ','RTI'],
+  ['List of Total Request(s) Pending with CE-Bangalore-D2-Test as on 30/12/2026','CPWDB/R/','P/26/00002','CE(B)','D2','RTI'],
+  ['List of Total Request(s) Pending with CE-Bangalore-ED2-Test as on 30/12/2026','CPWDB/R/','E/26/00003','CE(B)','ED2','RTI'],
+  ['List of Total Request(s) Pending with SE & PD- Bangalore- PD1-Test as on 30/12/2026','CPWDB/R/','E/26/00004','SE&PD','PD1','RTI'],
+  ['List of Total Request(s) Pending with SE-Mysore-Raichur-Test as on 30/12/2026','CPWDB/R/','E/26/00005','SE Mysore','','RTI'],
+  ['List of Total Appeal(s) Pending with SE-Hubli-FAA as on 30/12/2026','CPWDB/A/','E/26/00006','SE Hubli','','RTI Appeal']
+];
+for (const [title,prefix,tail,office,division,category] of cases) {
+  const rows=parser.pdfCases(page(title,prefix,tail));
+  assert.equal(rows.length,1,'Expected one extracted row for '+title);
+  assert.deepEqual(rows[0].slice(0,5),[office,division,category,prefix+tail,'2026-10-11']);
+}
+console.log('RTI & PG auto-import regression tests: six CPWD office/title templates, wrapped IDs, dates and appeal category passed.');
 console.log('RTI & PG pendency page: JavaScript syntax, spaced registration IDs and extraction fallback checks passed.');
