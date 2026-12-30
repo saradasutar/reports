@@ -24,4 +24,6 @@ assert.deepEqual(pdfReferences('RTI / 2026 / 001234'), ['RTI/2026/001234']);
 assert.deepEqual(pdfReferences('Received on 30 / 12 / 2026'), []);
 
 assert.match(html, /Show extracted text|Show extracted text|Show extracted PDF text/i, 'unrecognised PDF pages must expose local extracted text');
+assert.match(html, /pdfImportNeedsConfirmation/, 'PDF batches with no extracted case rows must be tracked');
+assert.match(html, /At least one selected PDF did not produce individual case rows/, 'publishing must warn before accepting an unverified zero-case PDF batch');
 console.log('RTI & PG pendency page: JavaScript syntax, spaced registration IDs and extraction fallback checks passed.');
