@@ -105,6 +105,7 @@ const parser = new Function(
     "'SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'" +
   "]}};" +
   "const names=c=>c.units.map(x=>x.split('|')[0]);" +
+  "const directoryParentForName=()=>null;const directoryChildForName=()=>null;const directoryChildAliases=()=>[];" +
   "const pdfDivs=office=>draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[];" +
   parserCode +
   "return {pdfDocumentContext,pdfCases,pdfDivisionAliases};"
