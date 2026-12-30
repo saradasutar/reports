@@ -15,15 +15,12 @@ for (const [index, match] of scripts.entries()) {
 }
 assert.match(html, /function startPortal\(/, 'administrator portal startup must remain present');
 assert.match(html, /function tableDashboard\(/, 'dashboard renderer must remain present');
-assert.ok(html.includes('Office & Division Manager'), 'office manager must be visible as a dashboard tab');
-assert.ok(html.includes('function officeManager('), 'office directory manager must be available');
-assert.ok(html.includes('function addOffice(') && html.includes('function addDivision('), 'manager must support adding offices and divisions');
-assert.ok(html.includes('function renameOffice(') && html.includes('function saveDivision('), 'manager must support renaming offices and divisions');
-assert.ok(html.includes('function moveOffice(') && html.includes('function moveDivision('), 'manager must support reordering offices and divisions');
-assert.ok(html.includes('function removeOffice(') && html.includes('function removeDivision('), 'manager must support removing unused offices and divisions');
+assert.ok(html.includes('../office-directory.html'), 'RTI & PG must link to the portal-wide Office & Division Directory');
+assert.ok(!html.includes('Office & Division Manager\'].map'), 'RTI & PG must not expose a separate local office manager');
+assert.ok(!html.includes('function officeManager('), 'RTI-local office manager must be removed in favour of the shared master');
 assert.ok(html.includes('SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore'), 'SE Mysore must not include EE(C) Kalaburagi');
 assert.ok(html.includes('SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'), 'EE(C) Kalaburagi must be configured under SE Hubli');
-assert.ok(html.includes('function applyKalaburagiCorrection('), 'existing draft must have a one-click Kalaburagi directory correction');
+assert.ok(html.includes('SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'), 'RTI parser defaults must keep Kalaburagi under SE Hubli');
 
 const referenceSource = scripts[0][1].match(/function pdfReferences\(s\)\{[\s\S]*?\n\}/);
 assert.ok(referenceSource, 'PDF registration-number matcher must be present');
