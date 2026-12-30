@@ -521,55 +521,61 @@ function pdfDeskDates(text){
  const dates=found.map(pdfDateChecked)
  return dates.every(Boolean)?dates.sort():[]
 }
+function pdfDocumentContext(lines){
+ const title=lines.slice(0,Math.min(lines.length,22)).map(l=>l.text).join(' ')
+ const n=pdfNorm(title)
+ let office=''
+ if(/\bse\s+and\s+pd\b/.test(n))office='SE&PD'
+ else if(/\bse\s+mysore\b/.test(n))office='SE Mysore'
+ else if(/\bse\s+hubli\b/.test(n))office='SE Hubli'
+ else if(/\bce\s+(?:bengaluru|bangalore)\b/.test(n))office='CE(B)'
+ if(!names(draft.cfg).includes(office))office=''
+ let division=''
+ if(office)division=pdfDivs(office).find(d=>pdfDivisionAliases(office,d).some(a=>pdfHas(n,a)))||''
+ const dateMatch=title.match(/\bas\s+on\s+(\d{1,2}[./-]\d{1,2}[./-]\d{4})/i)
+ const reportDate=dateMatch?pdfDateChecked(dateMatch[1]):''
+ const appeal=/\bappeal(?:s)?\b/i.test(title)
+ return {title,office,division,reportDate,appeal}
+}
 function pdfCases(lines){
- const header=lines.slice(0,6).map(l=>l.text).join(' ')
- const history=/ACTION HISTORY OF RTI/i.test(header),cols=history?[]:pdfColumns(lines)
- const anchors=lines.map((l,i)=>({l,i,refs:pdfReferences(l.text)})).filter(a=>a.refs.length)
+ const context=pdfDocumentContext(lines)
+ const headerIndex=lines.findIndex(l=>/registration/i.test(l.text)&&/s\.?\s*no/i.test(l.text))
+ const start=headerIndex>=0?headerIndex:lines.findIndex(l=>/registration/i.test(l.text))
+ if(start<0)return []
+ const headerCells=lines.slice(start,Math.min(lines.length,start+5)).flatMap(l=>l.cells)
+ const at=(re)=>headerCells.find(c=>re.test(c.s))
+ const sno=at(/s\.?\s*no/i),reg=at(/registration/i),requester=at(/requester/i),received=at(/received/i),pending=at(/pending/i)
+ if(!sno||!reg||!requester||!received)return []
+ const serialEdge=(sno.x+reg.x)/2
+ const regLeft=(reg.x+requester.x)/2
+ const regRight=(requester.x+received.x)/2
+ const dateLeft=(requester.x+received.x)/2
+ const dateRight=pending?(received.x+pending.x)/2:received.x+95
+ const serialRows=[]
+ for(let i=start+1;i<lines.length;i++){
+  const serial=lines[i].cells.some(c=>c.x<serialEdge&&/^\s*\d{1,3}(?:\s|$)/.test(c.s))
+  if(serial)serialRows.push(i)
+ }
  const rows=[]
- const first=anchors[0]?.i??lines.length
- const headingText=lines.slice(0,first).map(l=>l.text).join(' ')
- const deskTemplate=/registration\s*(?:no\.?|number)/i.test(headingText)&&/date\s+of\s+receipt|receipt\s+date/i.test(headingText)&&/pending[\s\S]*days/i.test(headingText)&&/pending\s+with/i.test(headingText)
- // Only labelled office headings apply to other rows; a regional title does not.
- const context=lines.slice(0,first).map(l=>l.text).filter(t=>/^\s*(?:office|main office|division|pending with|operational desk|assigned to)\s*[:–-]\s*\S/i.test(t)).join(' ')
- for(const [j,a] of anchors.entries()){
-  const {l,i,refs}=a
-  // Read wrapped values in the same table row only when column positions are known.
-  const next=anchors[j+1]
-  const nearby=lines.filter((q,k)=>k>=i&&(!next||k<next.i)&&Math.abs(q.y-l.y)<=36)
-  const field=type=>nearby.flatMap(q=>q.cells.filter(c=>cols.some(col=>col.type===type&&c.x>=col.x&&c.x<col.end))).map(c=>c.s).join(' ')
-  const assigned=field('assignment'),hasAssign=cols.some(c=>c.type==='assignment')
-  const receipt=field('receipt'),hasDateColumns=cols.some(c=>c.type==='receipt'||c.type==='otherDate')
-  const rowText=nearby.map(q=>q.text).join(' ')
-  const deskCodes=deskTemplate?['SEMCC','BANCE'].filter(code=>pdfHas(rowText,code)):[]
-  const deskDates=deskTemplate&&refs.length===1?pdfDeskDates(rowText):[]
-  for(const ref of refs){
-   const pg=deskTemplate||/^(?:CPGRAMS?|PG|DARPG|DOUrD|PMOPG)\/|\/G\//i.test(ref)||(/CPGRAMS|public grievance|operational desk pending/i.test(header)&&!/(?:\/R\/|^CPWD[A-Z]*\/)/i.test(ref))
-   const cat=/\/PHY\//i.test(ref)?'Physical PG Appeal':/\/A\//i.test(ref)?(pg?'PG Appeal':/RTI|^CPWD/i.test(header+' '+ref)||/^CPWD/i.test(ref)?'RTI Appeal':''):/\/R\//i.test(ref)||history?'RTI':pg?'PG':''
-   const labelledAssignment=nearby.slice(1).filter(q=>/^\s*(?:office|main office|division|pending with|pending at|operational desk|assigned to)\s*[:–-]\s*\S/i.test(q.text)).map(q=>q.text).join(' ')
-   let txt=hasAssign?assigned:[l.text.replace(ref,''),labelledAssignment].filter(Boolean).join(' ')
-   // Portal office codes may wrap below the registration line or start left of a centred header.
-   if(deskCodes.length)txt=[txt,...deskCodes].join(' ')
-   if(history){
-    // Action-history remarks can describe previous offices. Use only the latest explicit forwarding line.
-    const actions=lines.filter(q=>/forwarded to\s+(?:cpio|faa|office|officer)|assigned to/i.test(q.text))
-    const last=actions.at(-1)
-    txt=last?actions.filter(q=>Math.abs(q.y-last.y)<=16).map(q=>q.text).join(' '):''
-   }
-   const explicitAssignment=hasAssign||history||!!labelledAssignment||/\b(?:office|division|pending with|pending at|assigned to)\s*[:–-]/i.test(txt)
-   let [office,division]=refs.length===1?pdfAssignment(txt,explicitAssignment,context):['','']
-   if(refs.length===1&&!division&&hasAssign&&!assigned.trim()&&context){
-    const [co,cd]=pdfAssignment(context,true)
-    if(co&&cd&&(!office||office===co)){office=co;division=cd;txt=context}
-   }
-   const labelled=l.text.match(/(?:receipt date|date of receipt|received on|registration date)\s*[:–-]?\s*(\d{4}-\d\d-\d\d|\d{1,2}[./-]\d{1,2}[./-]\d{4})/i)?.[1]
-   const pgReceiptDates=pg&&!history&&!deskTemplate&&refs.length===1&&cols.some(c=>c.type==='receipt')?pdfDeskDates(receipt):[]
-   const choices=deskTemplate?deskDates:pgReceiptDates
-   const date=history?pdfDateChecked(lines.find(q=>/RTI REQUEST/i.test(q.text)&&pdfDate(q.text))?.text||''):refs.length!==1?'':deskTemplate?(deskDates[0]||''):pgReceiptDates.length?pgReceiptDates[0]:hasDateColumns?pdfDateChecked(receipt):pdfDateChecked(labelled||l.text)
-   const row=[office,division,cat,ref,date]
-   row.assignmentText=txt.trim().slice(0,240)
-   if(choices.length===2)row.receiptChoices=choices
-   rows.push(row)
-  }
+ for(let j=0;j<serialRows.length;j++){
+  const from=serialRows[j],to=serialRows[j+1]??lines.length
+  const chunk=lines.slice(from,to)
+  const cells=chunk.flatMap(l=>l.cells)
+  const regText=cells.filter(c=>c.x>=regLeft&&c.x<regRight).map(c=>c.s).join(' ')
+  let refs=pdfReferences(regText)
+  if(!refs.length)refs=pdfReferences(cells.map(c=>c.s).join(' '))
+  if(refs.length!==1)continue
+  const dateText=cells.filter(c=>c.x>=dateLeft-5&&c.x<dateRight).map(c=>c.s).join(' ')
+  const date=pdfDateChecked(dateText)||pdfDateChecked((cells.map(c=>c.s).join(' ').match(/\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{4})\b/)||[])[0]||'')
+  const ref=refs[0]
+  let category=''
+  if(/\/A\//i.test(ref))category=/grievance|public\s+grievance|\bpg\b/i.test(context.title)?'PG Appeal':'RTI Appeal'
+  else if(/\/G\//i.test(ref)||/\bgrievance\b/i.test(context.title))category='PG'
+  else if(/\/R\//i.test(ref)||/\/T\//i.test(ref))category='RTI'
+  else if(context.appeal)category='RTI Appeal'
+  const row=[context.office,context.division,category,ref,date]
+  row.assignmentText=context.title.slice(0,240)
+  rows.push(row)
  }
  return rows
 }
@@ -584,7 +590,7 @@ function pdfCard(r,i,source,note=''){
  const meta=dual?' data-earliest="'+esc(r.receiptChoices[0])+'"':''
  const readable=d=>d.split('-').reverse().join('/')
  const dateNote=dual?'<div class="pdfDateNote"><b>Earliest receipt date:</b> '+readable(r.receiptChoices[0])+' · Other date: '+readable(r.receiptChoices[1])+' <button type="button" onclick="restorePdfDate(this.closest(\'fieldset\'))">Restore earliest</button></div>':''
- return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF"> Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div><label style="display:block;margin-top:8px">Case note (optional · 160 characters)<textarea class="caseNoteInput" rows="2" maxlength="160" placeholder="Short progress or action note" style="width:100%;white-space:pre-wrap">'+esc(note)+'</textarea></label>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
+ return '<fieldset class="pdfCase"'+meta+'><legend><label><input type="checkbox" class="includePDF" '+(complete?'checked':'')+' > Include '+(i+1)+' · '+esc(source)+'</label></legend><div class="pdfMatch '+(complete?'ok':'check')+'">'+label+'</div><div class="row"><label>Office<br><select onchange="this.closest(\'fieldset\').querySelectorAll(\'select\')[1].innerHTML=pdfOptions(pdfDivs(this.value))">'+pdfOptions(names(draft.cfg),r[0])+'</select></label><label>Division (optional)<br><select>'+pdfOptions(pdfDivs(r[0]),r[1])+'</select></label><label>Category<br><select>'+pdfOptions(labels,r[2])+'</select></label><label>Registration number<br><input type="text" value="'+esc(r[3])+'"></label><label>Receipt date<br><input type="date" value="'+esc(r[4])+'"></label></div><label style="display:block;margin-top:8px">Case note (optional · 160 characters)<textarea class="caseNoteInput" rows="2" maxlength="160" placeholder="Short progress or action note" style="width:100%;white-space:pre-wrap">'+esc(note)+'</textarea></label>'+dateNote+(r.assignmentText?'<details class="pdfEvidence"><summary>Source text · check extracted details</summary><p>'+esc(r.assignmentText)+'</p></details>':'')+'</fieldset>'
 }
 function addManualPDF(kind='Physical PG Appeal'){
  const host=$('pdfManualCases')
@@ -640,7 +646,7 @@ async function exportImportedReport(d,mode,output){
   $('report').prepend(section);section.scrollIntoView({block:'start'})
  }catch(e){alert('Report export failed: '+e.message)}
 }
-function acceptPDF(output){ 
+function acceptPDF(output,auto=false){ 
  try{
   const selected=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF').checked),rows=selected.map(c=>Array.from(c.querySelectorAll('select,input[type=text],input[type=date]'),el=>el.value.trim())),incomingNotes=selected.map(c=>checkedNote(c.querySelector('.caseNoteInput')?.value||''))
   if(!rows.length)throw Error('Tick Include for each pending case you verified.')
@@ -656,7 +662,7 @@ function acceptPDF(output){
   }
   const merged=rawReport({rows:existing,caseNotes:noteTuples(existing,notes)})
   const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
-  raw.value=merged;$('dlg').close();clearPDFQueue();review()
+  raw.value=merged;if(!auto){$('dlg').close();clearPDFQueue()}review()
   $('importMessage').textContent=rows.length+' reviewed · '+skipped+' duplicates skipped · '+updated+' updated · '+d.rows.length+' cases in draft. Check all sources before publication.'
   if(output){reportScope=exportScope;reportExportLayout=exportLayout;draft=shown=d;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}else scheduleEditorDraft()
  }catch(e){$('pdfError').textContent=e.message}
@@ -693,7 +699,7 @@ function clearPDFQueue(){pdfUploadQueue=[];renderPDFQueue()}
 async function stagePDF(files=pdfUploadQueue.slice()){
  const msg=$('importMessage'),raw=$('raw')
  if(!files.length||!msg||!raw)return
- let cards=[],notes=[],warnings=[],evidence=[],sourceStats=[],pages=0,completeCount=0,locationCount=0,dualCount=0,officeCount=0
+ let cards=[],notes=[],warnings=[],evidence=[],sourceStats=[],pages=0,completeCount=0,locationCount=0,dualCount=0,officeCount=0,reportDates=[]
  const panel=$('panel')
  try{
   if(files.length>10||files.reduce((n,f)=>n+f.size,0)>25000000)throw Error('Choose up to 10 PDFs totalling 25 MB or less.')
@@ -712,6 +718,7 @@ async function stagePDF(files=pdfUploadQueue.slice()){
      msg.textContent='Reading '+source
      const page=await doc.getPage(p),tc=await page.getTextContent()
      const lines=pdfLines(tc.items.filter(i=>i.str?.trim()).map(i=>[Math.round(i.transform[4]),Math.round(i.transform[5]),i.str.trim()]))
+     const pageContext=pdfDocumentContext(lines);if(pageContext.reportDate)reportDates.push(pageContext.reportDate)
      if(!lines.length){warnings.push(source+' — No readable text. Use a text PDF or CSV.');continue}
      let summary
      try{summary=ageSummary(lines)}catch(e){warnings.push(source+' — '+e.message);continue}
@@ -731,7 +738,15 @@ async function stagePDF(files=pdfUploadQueue.slice()){
   if(raw!==$('raw'))return
   pdfImportNeedsConfirmation=sourceStats.some(v=>v.cases===0||v.warnings>0)
   $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2><div class="pdfSourceList" aria-label="Results by source PDF">'+sourceStats.map(v=>'<div class="pdfQueueItem"><span><b>'+esc(v.name)+'</b><small>'+v.pages+' page(s) · '+v.cases+' possible case(s)'+(v.summaries?' · '+v.summaries+' summary page(s)':'')+'</small></span><b class="'+(v.warnings?'red':'green')+'">'+(v.warnings?v.warnings+' to check':'Read')+'</b></div>').join('')+'</div>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+evidence.map(v=>'<details class="pdfEvidence"><summary>Show extracted text · '+esc(v.source)+'</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#f7f9fc;padding:9px;border-radius:8px">'+esc(v.text)+'</pre></details>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join(''):'<p>No recognised case rows. Add manual cases below if needed.</p>')+'<section class="pdfManualSection"><h3>Add other pending cases</h3><p>Enter cases not included in the PDF. Division is optional.</p><div class="row">'+btn('+ Physical PG Appeal',"addManualPDF('Physical PG Appeal')",'go')+btn('+ Other RTI / PG case',"addManualPDF('')")+'</div><div id="pdfManualCases"></div></section><p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label><label>Report layout <select id="pdfExportLayout"><option value="both">Both · Summary + Office-wise details</option><option value="summary">Executive Summary only</option><option value="office">Office-wise Pending Details only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF',"acceptPDF('pdf')",'go')
+  const uniqueDates=[...new Set(reportDates)].sort()
+  if(uniqueDates.length){$('day').value=uniqueDates.at(-1);review()}
   $('pdfExportScope').value=reportScope;$('pdfExportLayout').value=reportExportLayout;msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
+  const readyCount=Array.from($('details').querySelectorAll('.pdfCase')).filter(c=>c.querySelector('.includePDF')?.checked).length
+  if(readyCount){
+   acceptPDF(undefined,true)
+   const auto=document.createElement('div');auto.className='pdfImportSummary';auto.innerHTML='<strong>✓ '+readyCount+' recognised case(s) added automatically to the draft.</strong><span>Office totals and the draft have been updated. Check the selected records below and correct any field that needs review.</span>'
+   $('details').prepend(auto)
+  }
  }catch(e){msg.textContent=e.message}
  finally{panel.inert=false;$('tabs').inert=false}
 }
@@ -740,7 +755,7 @@ function editor(){
  clearPDFQueue()
  if(draft.demo){$('panel').innerHTML='<section>Sample data is read-only. '+btn('Set up blank report','render(1)')+'</section>';return}
  $('panel').innerHTML=`<section><h2 class="entryHeading">Upload / Enter Pending Details</h2><p class="entrySubtitle">${esc(draft.cfg.name)} · Draft</p><label>Report date <input type=date id=day value="${draft.date}"></label>
- <div class="entryImport" style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><h3>Upload multiple PDFs</h3><div class="row"><button type="button" class="go" id="addPDFs" onclick="$('pdfFile').click()">＋ Select PDFs</button><input id="pdfFile" type="file" accept=".pdf,application/pdf" multiple hidden onchange="selectPDFs(this)"><button type="button" class="go" id="reviewPDFs" onclick="stagePDF()" disabled>Review selected PDFs</button><button type="button" id="clearPDFs" onclick="clearPDFQueue();$('importMessage').textContent='Selection cleared.'" hidden>Clear all</button></div><div id="pdfQueue" class="pdfQueue" hidden></div><p>Select RTI, RTI Appeal, PG and PG Appeal PDFs together, or add them one at a time. Review all selected files in one list. Up to 10 files, 25 MB total and 100 pages per batch. PDFs stay on this device.</p><p>Recognised office, optional division, category, registration and receipt date are filled automatically. Age tables open as summaries only.</p><div class="row"><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div><p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
+ <div class="entryImport" style="background:#edf5ff;border-radius:12px;padding:12px;margin:12px 0"><h3>Upload multiple PDFs</h3><div class="row"><button type="button" class="go" id="addPDFs" onclick="$('pdfFile').click()">＋ Select PDFs</button><input id="pdfFile" type="file" accept=".pdf,application/pdf" multiple hidden onchange="selectPDFs(this)"><button type="button" class="go" id="reviewPDFs" onclick="stagePDF()" disabled>Review selected PDFs</button><button type="button" id="clearPDFs" onclick="clearPDFQueue();$('importMessage').textContent='Selection cleared.'" hidden>Clear all</button></div><div id="pdfQueue" class="pdfQueue" hidden></div><p>Upload up to 10 PDFs (25 MB / 100 pages per batch). Recognised cases are added automatically to the draft and office totals; only uncertain or unreadable pages need manual review. PDFs stay on this device.</p><p>Recognised office, optional division, category, registration and receipt date are filled automatically. Age tables open as summaries only.</p><div class="row"><button onclick="templateCSV()">Download CSV template</button><label class="go" style="padding:10px;border-radius:8px;cursor:pointer">Preview CSV / TSV<input type=file hidden accept=".csv,.tsv" onchange="stageCSV(this)"></label></div><p>Save your Excel sheet as CSV UTF-8. Use one row per case and dates in YYYY-MM-DD or DD/MM/YYYY. Keep registration numbers as text.</p>
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
