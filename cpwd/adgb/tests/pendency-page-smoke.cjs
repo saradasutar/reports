@@ -15,6 +15,15 @@ for (const [index, match] of scripts.entries()) {
 }
 assert.match(html, /function startPortal\(/, 'administrator portal startup must remain present');
 assert.match(html, /function tableDashboard\(/, 'dashboard renderer must remain present');
+assert.ok(html.includes('Office & Division Manager'), 'office manager must be visible as a dashboard tab');
+assert.ok(html.includes('function officeManager('), 'office directory manager must be available');
+assert.ok(html.includes('function addOffice(') && html.includes('function addDivision('), 'manager must support adding offices and divisions');
+assert.ok(html.includes('function renameOffice(') && html.includes('function saveDivision('), 'manager must support renaming offices and divisions');
+assert.ok(html.includes('function moveOffice(') && html.includes('function moveDivision('), 'manager must support reordering offices and divisions');
+assert.ok(html.includes('function removeOffice(') && html.includes('function removeDivision('), 'manager must support removing unused offices and divisions');
+assert.ok(html.includes('SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore|EE(C) Kalaburagi'), 'EE(C) Kalaburagi must be configured under SE Mysore');
+assert.ok(html.includes('SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli'), 'EE(C) Kalaburagi must no longer be under SE Hubli');
+assert.ok(html.includes('function applyKalaburagiCorrection('), 'existing draft must have a one-click Kalaburagi directory correction');
 
 const referenceSource = scripts[0][1].match(/function pdfReferences\(s\)\{[\s\S]*?\n\}/);
 assert.ok(referenceSource, 'PDF registration-number matcher must be present');
@@ -55,13 +64,13 @@ const parser = new Function(
     "'CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2'," +
     "'CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED'," +
     "'SE&PD|HQ|PD1|PD2|PED'," +
-    "'SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore'," +
-    "'SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'" +
+    "'SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore|EE(C) Kalaburagi'," +
+    "'SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli'" +
   "]}};" +
   "const names=c=>c.units.map(x=>x.split('|')[0]);" +
   "const pdfDivs=office=>draft.cfg.units.find(u=>u.split('|')[0]===office)?.split('|').slice(1)||[];" +
   parserCode +
-  "return {pdfDocumentContext,pdfCases};"
+  "return {pdfDocumentContext,pdfCases,pdfDivisionAliases};"
 )();
 function page(title, prefix, continuation, receipt='11/10/2026') {
   return [
@@ -90,5 +99,6 @@ for (const [title,prefix,tail,office,division,category] of cases) {
   assert.equal(rows.length,1,'Expected one extracted row for '+title);
   assert.deepEqual(rows[0].slice(0,5),[office,division,category,prefix+tail,'2026-10-11']);
 }
+assert.ok(parser.pdfDivisionAliases('SE Mysore','EE(C) Kalaburagi').includes('EE Kalaburagi'));
 console.log('RTI & PG auto-import regression tests: six CPWD office/title templates, wrapped IDs, dates and appeal category passed.');
 console.log('RTI & PG pendency page: JavaScript syntax, spaced registration IDs and extraction fallback checks passed.');
