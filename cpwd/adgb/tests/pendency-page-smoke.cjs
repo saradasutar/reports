@@ -16,4 +16,12 @@ for (const [index, match] of scripts.entries()) {
 assert.match(html, /function startPortal\(/, 'administrator portal startup must remain present');
 assert.match(html, /function tableDashboard\(/, 'dashboard renderer must remain present');
 
-console.log('RTI & PG pendency page: inline JavaScript syntax and startup checks passed.');
+const referenceSource = scripts[0][1].match(/function pdfReferences\(s\)\{[\s\S]*?\n\}/);
+assert.ok(referenceSource, 'PDF registration-number matcher must be present');
+const pdfReferences = new Function('return (' + referenceSource[0] + ')')();
+assert.deepEqual(pdfReferences('CPWD / R / 2026 / 001234'), ['CPWD/R/2026/001234']);
+assert.deepEqual(pdfReferences('RTI / 2026 / 001234'), ['RTI/2026/001234']);
+assert.deepEqual(pdfReferences('Received on 30 / 12 / 2026'), []);
+
+assert.match(html, /Show extracted text|Show extracted text|Show extracted PDF text/i, 'unrecognised PDF pages must expose local extracted text');
+console.log('RTI & PG pendency page: JavaScript syntax, spaced registration IDs and extraction fallback checks passed.');
