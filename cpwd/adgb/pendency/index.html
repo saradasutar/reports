@@ -707,7 +707,11 @@ function acceptPDF(output,auto=false){
   const d=parse(merged),exportScope=$('pdfExportScope')?.value||'all',exportLayout=$('pdfExportLayout')?.value||'both'
   raw.value=merged;draft=shown=d;if(!auto){$('dlg').close();clearPDFQueue()}review()
   $('importMessage').textContent=rows.length+' reviewed · '+skipped+' duplicates skipped · '+updated+' updated · '+d.rows.length+' cases in draft. Check all sources before publication.'
-  if(output){reportScope=exportScope;reportExportLayout=exportLayout;queueDraftSave(d,true);render();exportImportedReport(scopedReport(d,exportScope),exportLayout,output)}else{scheduleEditorDraft();if(auto)render(2)}
+  if(output){
+   reportScope=exportScope;reportExportLayout=exportLayout
+   $('regenScope').value=exportScope;$('regenLayout').value=exportLayout
+   queueDraftSave(d,true);void regenerateDraft(output)
+  }else{scheduleEditorDraft();if(auto)render(2)}
  }catch(e){$('pdfError').textContent=e.message}
 }
 // Build one local queue across repeated file-picker selections (also works on phones).
