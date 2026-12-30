@@ -547,8 +547,8 @@ function pdfCases(lines){
  const sno=at(/s\.?\s*no/i),reg=at(/registration/i),requester=at(/requester/i),received=at(/received/i),pending=at(/pending/i)
  if(!sno||!reg||!requester||!received)return []
  const serialEdge=(sno.x+reg.x)/2
- const regLeft=(reg.x+requester.x)/2
- const regRight=(requester.x+received.x)/2
+ const regLeft=(sno.x+reg.x)/2
+ const regRight=(reg.x+requester.x)/2
  const dateLeft=(requester.x+received.x)/2
  const dateRight=pending?(received.x+pending.x)/2:received.x+95
  const serialRows=[]
