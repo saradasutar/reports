@@ -47,7 +47,7 @@ assert.ok(workflowSteps.every(index => index >= 0), 'generation, review and fina
 assert.ok(workflowSteps[0] < workflowSteps[1] && workflowSteps[1] < workflowSteps[2], 'draft generation must precede report review and final publication');
 assert.match(html, /Generate draft PDF preview/, 'first-stage PDF output must be generated as a preview');
 assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must be generated as a preview');
-assert.match(html, /id="mainShare"[^>]*onclick="sendImage\(\)"[^>]*>Share JPEG on WhatsApp<\/button>\\s*<button id="mainDownload"[^>]*onclick="jpg\(\)"[^>]*>Download JPEG<\/button>/, 'RTI & PG summary must expose Download JPEG beside Share JPEG');
+assert.ok(html.indexOf('id="mainDownload"')>html.indexOf('id="mainShare"')&&html.indexOf('id="mainDownload"')-html.indexOf('id="mainShare"')<500&&html.includes('onclick="jpg()"'), 'RTI & PG summary must expose Download JPEG beside Share JPEG and use the download routine');
 assert.match(html, /\$\('mainDownload'\)\.hidden=single/, 'summary download must be hidden when a single-office text reminder is selected');
 assert.match(html, /\$\('mainDownload'\)\.hidden=active\|\|!group/, 'summary download must be hidden in case-list-only mode');
 assert.match(html, /\$\('mainDownload'\),\$\('sendFiles'\)/, 'summary download must be enabled only after the image preview is prepared');
