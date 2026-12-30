@@ -62,7 +62,7 @@ async function saveChecked(d){
  let check
  try{check=await requestReport('read')}catch{throw Error(warning)}
  if((saved&&saved.version!==expected)||check.version!==expected||!Array.isArray(check.reports)||check.reports.length!==Math.min(30,expected)||!sameReport(check.reports.at(-1),d))throw Error(warning)
- historyList=check.reports;version=check.version;shown=historyList.at(-1);draft=structuredClone(shown);busy=false;render()
+ historyList=check.reports;version=check.version;shown=historyList.at(-1);draft=structuredClone(shown);pdfImportNeedsConfirmation=false;busy=false;render()
  $('notice').textContent='✓ Saved and verified • '+shown.date+' • '+shown.rows.length+' pending • Report '+version+' • Ready to share'
 }
 function startPortal(){
@@ -662,7 +662,7 @@ function acceptPDF(output){
  }catch(e){$('pdfError').textContent=e.message}
 }
 // Build one local queue across repeated file-picker selections (also works on phones).
-let pdfUploadQueue=[]
+let pdfUploadQueue=[],pdfImportNeedsConfirmation=false
 const pdfFileKey=f=>[f.name,f.size,f.lastModified].join('|')
 const pdfSize=n=>n>=1000000?(n/1000000).toFixed(1)+' MB':Math.max(1,Math.round(n/1000))+' KB'
 function renderPDFQueue(){
@@ -729,6 +729,7 @@ async function stagePDF(files=pdfUploadQueue.slice()){
    finally{if(task){try{await task.destroy()}catch{}}sourceStats.push({name:f.name,pages:numPages,cases:cards.length-before[0],summaries:notes.length-before[1],warnings:warnings.length-before[2]})}
   }
   if(raw!==$('raw'))return
+  pdfImportNeedsConfirmation=sourceStats.some(v=>v.cases===0||v.warnings>0)
   $('details').innerHTML='<h2>PDF review · '+files.length+' file(s)</h2><div class="pdfSourceList" aria-label="Results by source PDF">'+sourceStats.map(v=>'<div class="pdfQueueItem"><span><b>'+esc(v.name)+'</b><small>'+v.pages+' page(s) · '+v.cases+' possible case(s)'+(v.summaries?' · '+v.summaries+' summary page(s)':'')+'</small></span><b class="'+(v.warnings?'red':'green')+'">'+(v.warnings?v.warnings+' to check':'Read')+'</b></div>').join('')+'</div>'+warnings.map(w=>'<p class="red">'+esc(w)+'</p>').join('')+evidence.map(v=>'<details class="pdfEvidence"><summary>Show extracted text · '+esc(v.source)+'</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#f7f9fc;padding:9px;border-radius:8px">'+esc(v.text)+'</pre></details>').join('')+notes.join('')+(cards.length?'<h3>'+cards.length+' possible case(s)</h3><div class="pdfImportSummary"><strong>'+completeCount+' of '+cards.length+' ready (division optional)</strong><span>'+officeCount+' offices identified · '+locationCount+' divisions identified · '+(cards.length-completeCount)+' need details</span></div><p>Recognised details are filled automatically. Compare the count, office, division, receipt date and pending status with the source before including.</p>'+(dualCount?'<div class="pdfDateNote"><b>'+dualCount+' cases have two receipt dates.</b> Earliest receipt dates selected for full pendency age.<div class="row">'+btn('Restore earliest dates','restorePdfDates()')+'</div></div>':'')+btn('Select all ready cases','selectCompletePDF()')+cards.join(''):'<p>No recognised case rows. Add manual cases below if needed.</p>')+'<section class="pdfManualSection"><h3>Add other pending cases</h3><p>Enter cases not included in the PDF. Division is optional.</p><div class="row">'+btn('+ Physical PG Appeal',"addManualPDF('Physical PG Appeal')",'go')+btn('+ Other RTI / PG case',"addManualPDF('')")+'</div><div id="pdfManualCases"></div></section><p class="red" id="pdfError" role="alert"></p>'+btn('Add selected cases to draft','acceptPDF()','go')+ '<label>Report type <select id="pdfExportScope"><option value="all">Combined RTI &amp; PG</option><option value="rti">RTI &amp; RTI Appeals only</option><option value="pg">PG &amp; PG Appeals (including physical) only</option></select></label><label>Report layout <select id="pdfExportLayout"><option value="both">Both · Summary + Office-wise details</option><option value="summary">Executive Summary only</option><option value="office">Office-wise Pending Details only</option></select></label>'+btn('Generate JPEG',"acceptPDF('jpg')",'go')+btn('Generate PDF',"acceptPDF('pdf')",'go')
   $('pdfExportScope').value=reportScope;$('pdfExportLayout').value=reportExportLayout;msg.textContent='';$('dlg').showModal();$('dlg').scrollTop=0
  }catch(e){msg.textContent=e.message}
@@ -794,6 +795,7 @@ function preview(){try{draft=shown=parse();reportScope=$('regenScope')?.value||r
 function publish(){
  try{
  const d=parse()
+ if(pdfImportNeedsConfirmation&&!confirm('At least one selected PDF did not produce individual case rows. Have you checked every PDF and manually entered all pending cases that were not extracted? If the source is genuinely NIL, confirm that zero pending is correct. Cancel to return to the draft.'))return
  if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories first.')
  if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return, including nil returns.')
  d.verifiedOffices=names(d.cfg)
@@ -801,7 +803,7 @@ function publish(){
  if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
  if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes}
  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
- const done=()=>{busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
+ const done=()=>{pdfImportNeedsConfirmation=false;busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
  if(portalMode){
  if(!connected)return alert('Administrator access required.')
  busy=true;$('panel').inert=true;$('tabs').inert=true;$('notice').textContent='Saving to the ADG(B) database…'
