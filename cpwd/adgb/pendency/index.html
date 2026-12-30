@@ -45,6 +45,110 @@ async function requestReport(operation,report,extra={}){
  if(operation.startsWith('draft')?!Number.isInteger(result.draftVersion):!Number.isInteger(result.version))throw Error('The private draft-storage upgrade is not active for this backend.')
  return result
 }
+const DIRECTORY_API='https://script.google.com/macros/s/AKfycbzDXfkgXAd5WMHErA-qHn4ZMcQV-Irx4Yeg-HNgZJKKJ-RpNcAiDbpyJx_4uyJvKwIzxg/exec'
+const DIRECTORY_LEGACY_PARENT_ALIASES={
+ HEAD_OFFICE:['ADG(B)','ADG B','O/o ADG(B)'],
+ CEB:['CE(B)','CE B'],CEHAL:['CE(HAL)','CE HAL'],
+ SEPD:['SE&PD','SE and PD','SE PD'],
+ SEMYSORE:['SE Mysore','SE (Mysore)','SE Mysuru'],
+ SEHUBLI:['SE Hubli','SE (Hubli)','SE Hubballi']
+}
+function directoryJsonp(action,params={}){
+ return new Promise((resolve,reject)=>{
+  const cb='adgbDirectory_'+Math.random().toString(36).slice(2),script=document.createElement('script')
+  let finished=false
+  const timer=setTimeout(()=>finish(Error('Office Directory request timed out.')),20000)
+  function finish(error,result){
+   if(finished)return
+   finished=true;clearTimeout(timer)
+   try{delete window[cb]}catch(ignore){}
+   script.remove();error?reject(error):resolve(result)
+  }
+  window[cb]=result=>finish(null,result)
+  script.onerror=()=>finish(Error('Could not load the shared Office & Division Directory.'))
+  script.src=DIRECTORY_API+'?'+new URLSearchParams({...params,action,callback:cb,_:Date.now()})
+  document.head.appendChild(script)
+ })
+}
+function directoryHistoryNames(value){
+ try{
+  const parsed=Array.isArray(value)?value:JSON.parse(String(value||'[]'))
+  return Array.isArray(parsed)?parsed.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean):[]
+ }catch(ignore){return []}
+}
+function directoryParentAliases(parent){
+ return [parent.name,...directoryHistoryNames(parent.nameHistory),...(DIRECTORY_LEGACY_PARENT_ALIASES[parent.id]||[])]
+}
+function directoryChildAliases(office){return [office.officeName,...directoryHistoryNames(office.nameHistory)]}
+function directoryParentForName(name,includeInactive=false){
+ if(!sharedDirectory)return null
+ const wanted=pdfNorm(name)
+ return sharedDirectory.parents.find(p=>(includeInactive||p.status==='ACTIVE')&&directoryParentAliases(p).some(alias=>pdfNorm(alias)===wanted))||null
+}
+function directoryChildForName(parentId,name,includeInactive=false){
+ if(!sharedDirectory)return null
+ const wanted=pdfNorm(name)
+ return sharedDirectory.offices.find(o=>o.parentOfficeId===parentId&&(includeInactive||o.status==='ACTIVE')&&directoryChildAliases(o).some(alias=>pdfNorm(alias)===wanted))||null
+}
+function sharedDirectoryUnits(){
+ if(!sharedDirectory)return []
+ return sharedDirectory.parents.filter(p=>p.status==='ACTIVE').map(parent=>{
+  const children=sharedDirectory.offices.filter(o=>o.parentOfficeId===parent.id&&o.status==='ACTIVE').sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0))
+  return children.length?[parent.name,...children.map(o=>o.officeName)].join('|'):''
+ }).filter(Boolean)
+}
+async function loadSharedDirectory(){
+ const token=session()
+ if(!token)throw Error('Administrator login is required to load the shared Office & Division Directory.')
+ const result=await directoryJsonp('ipDirectoryBootstrap',{sessionToken:token})
+ if(!result?.ok||!Array.isArray(result.parents)||!Array.isArray(result.offices))throw Error(result?.message||'The shared Office & Division Directory could not be loaded.')
+ sharedDirectory={parents:result.parents,offices:result.offices,loadedAt:new Date().toISOString()}
+ const units=sharedDirectoryUnits()
+ if(!units.length)throw Error('No active offices/divisions are registered. Open Office & Division Directory and add or reactivate the required units.')
+ base.units=units
+}
+function rebaseReportToDirectory(source){
+ if(!sharedDirectory||!source||!Array.isArray(source.rows))return structuredClone(source)
+ const d=structuredClone(source),units=sharedDirectoryUnits(),legacy=new Map()
+ d.rows=d.rows.map(row=>{
+  const next=row.slice(),parent=directoryParentForName(row[0])
+  if(!parent){
+   const key=String(row[0]||'')
+   if(!legacy.has(key))legacy.set(key,new Set())
+   if(row[1])legacy.get(key).add(String(row[1]))
+   return next
+  }
+  next[0]=parent.name
+  if(row[1]){
+   const child=directoryChildForName(parent.id,row[1])
+   if(child)next[1]=child.officeName
+   else{
+    if(!legacy.has(parent.name))legacy.set(parent.name,new Set())
+    legacy.get(parent.name).add(String(row[1]))
+   }
+  }
+  return next
+ })
+ legacy.forEach((divisions,parentName)=>{
+  const i=units.findIndex(unit=>unit.split('|')[0]===parentName)
+  if(i>=0){
+   const old=units[i].split('|').slice(1)
+   units[i]=[parentName,...old,...Array.from(divisions).filter(name=>!old.includes(name))].join('|')
+  }else units.push([parentName,...Array.from(divisions)].join('|'))
+ })
+ d.cfg=Object.assign({},d.cfg,{units:units})
+ return d
+}
+function directoryCaseIssues(d){
+ if(!sharedDirectory||!d||!Array.isArray(d.rows))return []
+ const issues=[]
+ d.rows.forEach((row,index)=>{
+  const parent=directoryParentForName(row[0])
+  if(!parent){issues.push('Row '+(index+1)+': '+row[0]+' is inactive or missing from the shared directory.');return}
+  if(row[1]&&!directoryChildForName(parent.id,row[1]))issues.push('Row '+(index+1)+': '+row[0]+' / '+row[1]+' is inactive or missing from the shared directory.')
+ })
+ return issues
+}
 function portalHome(){
  $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
 }
@@ -70,11 +174,14 @@ function startPortal(){
  if(!session()){
   startPage();return
  }
- busy=true;$('notice').textContent='Loading private ADG(B) reports…'
- requestReport('read').then(result=>{
+ busy=true;$('notice').textContent='Loading shared Office & Division Directory…'
+ loadSharedDirectory().then(()=>{
+  $('notice').textContent='Loading private ADG(B) reports…'
+  return requestReport('read')
+ }).then(result=>{
  if(!Array.isArray(result.reports)||result.reports.length!==Math.min(30,result.version))throw Error('Incomplete report history.')
  historyList=result.reports;version=result.version;connected=true;busy=false;initDraftStorage()
- if(version){shown=historyList.at(-1);draft=structuredClone(shown);startPage()}
+ if(version){shown=historyList.at(-1);draft=rebaseReportToDirectory(shown);startPage()}
  else{shown=draft={cfg:structuredClone(base),rows:[],date:today()};render(2)}
  }).catch(e=>{
  busy=false;connected=false;$('report').innerHTML='';$('panel').innerHTML='<section><button onclick="location.reload()">Retry</button> <button onclick="render()">View sample only</button></section>'
@@ -82,7 +189,7 @@ function startPortal(){
  })
 }
 
-let historyList=[],draft=structuredClone(demo),shown=draft,tab=0,busy=bound
+let historyList=[],draft=structuredClone(demo),shown=draft,tab=0,busy=bound,sharedDirectory=null
 const names=c=>c.units.map(x=>x.split('|')[0])
 const age=(d,r)=>(Date.parse(d.date)-Date.parse(r[4]))/86400000
 const late=(d,r)=>age(d,r)>d.cfg.limits[labels.indexOf(r[2])]
@@ -166,7 +273,7 @@ async function restoreSavedDraft(revision){
  if(draftSaving||draftState!=='ready')return alert('Check draft storage first.')
  if(!confirm('Restore this saved revision into the editor? Published history is unchanged. Current unsaved edits will be replaced.'))return
  clearTimeout(draftTimer);draftPending=null
- try{const res=await callDraft('draftGet',{revision});if(!res.report)throw Error('Draft not found');draft=structuredClone(res.report);shown=draft;render(2);renderDraftControls()}
+ try{const res=await callDraft('draftGet',{revision});if(!res.report)throw Error('Draft not found');draft=rebaseReportToDirectory(res.report);shown=draft;render(2);renderDraftControls()}
  catch(e){alert(e.message)}
 }
 
@@ -193,7 +300,7 @@ function render(n=0){
  if(n===5)movementPage(true)
 }
 function view(i){shown=historyList[i]||draft;render()}
-function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=structuredClone(historyList[i]);view(-1)}}
+function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=rebaseReportToDirectory(historyList[i]);view(-1)}}
 const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0,1,2,3,4]},rti:{name:'RTI & Appeals',label:'RTI & RTI Appeals',indexes:[0,1]},pg:{name:'PG & Appeals',label:'PG, PG Appeals & Physical PG Appeals',indexes:[2,3,4]}}
 let reportScope='all',reportExportLayout='both'
 let generatedDraftSignature='',generatedPreviewUrls=[]
@@ -474,7 +581,8 @@ function pdfOfficeAliases(o){
   'se mysore':['SE Mysore','SE Mysuru','SE Mysore HQ','SE Mysore Mangalore','SE Mysore Raichur','CPWD (SEMCC)','SEMCC'],
   'se hubli':['SE Hubli','SE Hubballi','SE Hubli HQ']
  }
- return [o,...(common[k]||[])]
+ const parent=directoryParentForName(o,true)
+ return [...new Set([o,...(common[k]||[]),...(parent?directoryParentAliases(parent):[])])]
 }
 function pdfDivisionAliases(o,d){
  const k=pdfNorm(d),a=[d],n=k.match(/^(d|ed|pd)\s*([1-4])$/)
@@ -499,7 +607,9 @@ function pdfDivisionAliases(o,d){
  if(k==='ee c hubli')a.push('Hubli Civil Division','EE Civil Hubli')
  if(k==='ee e hubli')a.push('Hubli Electrical Division','EE Electrical Hubli')
  if(k==='ee c kalaburagi')a.push('Kalaburagi Civil Division','EE Civil Kalaburagi','EE Kalaburagi')
- return a
+ const parent=directoryParentForName(o,true),child=parent?directoryChildForName(parent.id,d,true):null
+ if(child)a.push(...directoryChildAliases(child))
+ return [...new Set(a)]
 }
 function pdfAssignment(text,explicit=false,context=''){
  const offices=names(draft.cfg)
@@ -907,6 +1017,8 @@ async function regenerateDraft(output){
 function publish(){
  try{
   const d=parse()
+  const directoryIssues=directoryCaseIssues(d)
+  if(directoryIssues.length)return alert('Correct cases assigned to inactive or missing offices/divisions: '+directoryIssues.slice(0,12).join(' | ')+(directoryIssues.length>12?' | and '+(directoryIssues.length-12)+' more.':''))
   if(!generatedDraftSignature||generatedDraftSignature!==draftGenerationFingerprint(d))return alert('Generate and inspect the draft PDF or JPEG first. Then complete the review checklist before publishing the final snapshot.')
   if(pdfImportNeedsConfirmation&&!confirm('At least one selected PDF did not produce individual case rows. Have you checked every PDF and manually entered all pending cases that were not extracted? If the source is genuinely NIL, confirm that zero pending is correct. Cancel to return to the draft.'))return
   if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories after inspecting the generated report.')
