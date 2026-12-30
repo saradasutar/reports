@@ -93,7 +93,7 @@ function directoryChildForName(parentId,name,includeInactive=false){
 function sharedDirectoryUnits(){
  if(!sharedDirectory)return []
  return sharedDirectory.parents.filter(p=>p.status==='ACTIVE').map(parent=>{
-  const children=sharedDirectory.offices.filter(o=>o.parentOfficeId===parent.id&&o.status==='ACTIVE').sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0))
+  const children=sharedDirectory.offices.filter(o=>o.parentOfficeId===parent.id&&o.status==='ACTIVE').sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||a.officeName.localeCompare(b.officeName))
   return children.length?[parent.name,...children.map(o=>o.officeName)].join('|'):''
  }).filter(Boolean)
 }
