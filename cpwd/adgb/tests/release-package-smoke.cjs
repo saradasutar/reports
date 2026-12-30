@@ -102,6 +102,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('a.back[href="./index.html"]').count(),1,'Common directory must link back to the ADG(B) main portal');
  assert.match(await page.locator('#guard').innerText(),/Administrator login required/,'Directory editing must remain protected by administrator access');
 assert.equal(await page.locator('#parentRows').count(),1,'Shared directory must include the parent-office table');
+for(const id of ['parentTotal','parentActive','total','active','inactive'])assert.equal(await page.locator('#'+id).count(),1,'Directory statistics renderer must have its target element: '+id);
+assert.equal(await page.locator('text=Quick guide · update the directory').count(),1,'Directory must provide a concise update guide');
+assert.match(await page.locator('#guard').innerText(),/Administrator login required/,'Unauthenticated visitors must still see the administrator gate');
 assert.equal(await page.locator('#addParentBtn').count(),1,'Administrator must be able to add a controlling office');
 assert.equal(await page.locator('#parentOrderList').count(),1,'Parent-office display order control must be present');
 assert.equal(await page.locator('#parentModal').count(),1,'New controlling offices must use the secured parent-office form');
