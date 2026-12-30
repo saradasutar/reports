@@ -50,6 +50,15 @@ assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must 
 assert.match(html, /id="reviewStep" hidden/, 'manual verification must remain hidden until the generated output is ready');
 assert.match(script, /step\.open=true/, 'review checklist should open automatically after the draft output is generated');
 assert.match(script, /function draftGenerationFingerprint\(d\)/, 'the exact data/layout used for output generation must be fingerprinted');
+assert.match(script, /async function loadSharedDirectory\(\)/, 'RTI & PG must load offices and divisions from the portal-wide directory');
+assert.match(script, /ipDirectoryBootstrap/, 'RTI & PG must use the common directory bootstrap endpoint');
+assert.match(script, /function rebaseReportToDirectory\(source\)/, 'existing reports and drafts must be reconciled to current directory names');
+assert.match(script, /function directoryCaseIssues\(d\)/, 'inactive or missing directory assignments must be detected');
+assert.match(script, /directoryIssues=directoryCaseIssues\(d\)/, 'publishing must block inactive or missing directory assignments');
+assert.match(script, /function hasReportNotes\(d\)/, 'Notes column visibility must depend on actual case or office notes');
+assert.match(script, /const printNotesFor=d=>d\.printNotes!==false&&hasReportNotes\(d\)/, 'the Notes column must be suppressed when no note exists or the user opts out');
+assert.match(html, /Include separate Notes column only when notes are entered/, 'the optional Notes checkbox must explain empty-column suppression');
+assert.match(script, /pdfPlan\(d,-1,'all',false,'details',printNotesFor\(d\)\)/, 'office-wise PDF generation must use the effective Notes-column preference');
 assert.match(script, /generatedDraftSignature!==signature/, 'editing after generation must invalidate the old report preview');
 assert.match(script, /if\(!generatedDraftSignature\|\|generatedDraftSignature!==draftGenerationFingerprint\(d\)\)/, 'final publication must require the current draft preview');
 assert.match(script, /queueDraftSave\(d,true\);void regenerateDraft\(output\)/, 'PDF-import output generation must use the same editor preview/review sequence');
