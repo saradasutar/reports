@@ -1345,7 +1345,7 @@ function buildReportPDF(plan){
     ;['No.','','Division','Category','Registration no.','Receipt / review','Age','Priority'].forEach((v,j)=>{if(v)txt(x[j],185,v,8.5,true,white,(x[j+1]||569)-x[j]-3)})
     let top=192
     const extra=Math.min(18,Math.floor((600-height)/cases.length))
-    for(const {r,columns,index,height:h,section} of cases){
+    for(const {r,columns,index,height:h,section,noteLines=['']} of cases){
      if(section)top=heading(r,top)
      const color=shade(r),y=top+10+extra/2
      if(index%2===0)box(26,top,543,h+extra,ice)
@@ -1361,7 +1361,7 @@ function buildReportPDF(plan){
      txt(x[5],y,shortDate(r[4]),8.4,false,gray,x[6]-x[5]-3)
      txt(x[5],y+10,shortDate(target(r)),8.4,true,color,x[6]-x[5]-3)
      txt(x[6],y,age(d,r)+'d',8.7,true,navy,26)
-     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7]);if(plan.inlineNotes&&caseNote(d,r)){const noteY=top+h-4;box(40,noteY-10,520,12,sand);txt(46,noteY,'NOTE: '+caseNote(d,r),8.2,true,navy,506)}
+     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7]);if(plan.inlineNotes&&noteLines[0]){const noteTop=top+h-noteLines.length*10-2;box(40,noteTop-9,520,noteLines.length*10+4,sand);noteLines.forEach((line,k)=>txt(46,noteTop+8+k*10,(k===0?'NOTE: ':'')+line,8.2,true,navy,506))}
      top+=h+extra
     }
    }
