@@ -28,6 +28,7 @@ assert.match(html, /pdfImportNeedsConfirmation/, 'PDF batches with no extracted 
 assert.match(html, /At least one selected PDF did not produce individual case rows/, 'publishing must warn before accepting an unverified zero-case PDF batch');
 
 assert.match(html, /acceptPDF\(undefined,true\)/, 'recognised PDF records must be accepted automatically on upload');
+assert.match(html, /setTimeout\(\(\)=>stagePDF\(\),0\)/, 'selecting PDF files must automatically start extraction');
 assert.match(html, /Current draft · /, 'entry screen must display updated draft office totals');
 
 const script = scripts[0][1];
