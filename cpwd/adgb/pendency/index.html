@@ -1361,7 +1361,7 @@ function buildReportPDF(plan){
      txt(x[5],y,shortDate(r[4]),8.4,false,gray,x[6]-x[5]-3)
      txt(x[5],y+10,shortDate(target(r)),8.4,true,color,x[6]-x[5]-3)
      txt(x[6],y,age(d,r)+'d',8.7,true,navy,26)
-     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7]);if(plan.inlineNotes&&noteLines[0]){const noteTop=top+h-noteLines.length*10-2;box(40,noteTop-9,520,noteLines.length*10+4,sand);noteLines.forEach((line,k)=>txt(46,noteTop+8+k*10,(k===0?'NOTE: ':'')+line,8.2,true,navy,506))}
+     txt(x[7],y,days(r)===1?'Due in 1d':timing(r),8.8,true,color,568-x[7]);if(plan.inlineNotes&&noteLines[0]){const noteTop=top+h-noteLines.length*10-2,noteY=noteTop-3,noteH=noteLines.length*10+10;box(40,noteY,520,noteH,'0.985 0.989 0.994');stream+='0.55 G 0.65 w 40 '+(842-noteY-noteH)+' 520 '+noteH+' re S\\n';noteLines.forEach((line,k)=>txt(47,noteTop+8+k*10,(k===0?'NOTE: ':'')+line,8.5,true,navy,506))}
      top+=h+extra
     }
    }
@@ -1781,7 +1781,7 @@ function caseJPEGGraphic(p,i){
   txt(cols[4],b,shortDate(r[4]),8.8,gray,false,61)
   txt(cols[4],b+10,shortDate(reviewDate(d,r)),8.8,c,true,61)
   txt(cols[5],b,age(d,r)+'d',9,navy,true,33)
-  txt(cols[6],b,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',9,c,true,68);if(p.inlineNotes&&caseNote(d,r)){const lines=wrapCell(caseNote(d,r),88);lines.forEach((line,k)=>txt(35,y+rowH-4-(lines.length-1-k)*10,'NOTE: '+line,8.5,navy,true,525))}
+  txt(cols[6],b,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',9,c,true,68);if(p.inlineNotes&&caseNote(d,r)){const lines=wrapCell(caseNote(d,r),88),first=y+rowH-4-(lines.length-1)*10,last=y+rowH-4,noteY=first-9,noteH=(lines.length-1)*10+14;out.push('<rect x="30" y="'+noteY+'" width="535" height="'+noteH+'" fill="#fbfcfd" stroke="#7b8794" stroke-width="0.7"/>');lines.forEach((line,k)=>txt(37,first+k*10,(k===0?'NOTE: ':'')+line,8.5,navy,true,520))}
   y+=rowH
  }
  if(!page.cases.length){rect(26,207,543,54,'#e3f5ef',5);txt(42,239,'No pending cases in this report.',15,teal,true)}
