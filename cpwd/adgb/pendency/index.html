@@ -483,7 +483,11 @@ function pdfAssignment(text,explicit=false,context=''){
  return [parent.length===1?parent[0]:'','']
 }
 function pdfReferences(s){
- return [...s.matchAll(/\b(?:[A-Z][A-Z0-9_-]{1,19}(?:\/[A-Z0-9_-]+){2,6}\/\d{2,}|[A-Z][A-Z0-9_-]{1,19}\/[A-Z]+\/\d{4}\/\d{2,})\b/gi)].map(m=>m[0])
+ // PDF text extractors can split a registration number into positioned fragments,
+ // leaving spaces around slashes (for example: CPWD / R / 2026 / 1234).
+ // Normalise separator spacing, without altering the identifier itself.
+ const text=String(s||'').normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g,'').replace(/[‐‑‒–—]/g,'-').replace(/\s*\/\s*/g,'/')
+ return [...text.matchAll(/\b[A-Z][A-Z0-9_-]{0,29}(?:\/[A-Z0-9_-]{1,30}){1,6}\/\d{1,12}\b/gi)].map(m=>m[0])
 }
 function pdfColumns(lines){
  // Use real column positions where recognizable headings precede the first case.
