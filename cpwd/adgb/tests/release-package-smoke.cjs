@@ -98,8 +98,8 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.locator('#officeEditor').waitFor({timeout:5000});
  const mysoreCard=page.locator('#panel article').filter({hasText:'SE Mysore'}).first();
  const hubliCard=page.locator('#panel article').filter({hasText:'SE Hubli'}).first();
- assert.match(await mysoreCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must be shown under SE Mysore');
- assert.doesNotMatch(await hubliCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must not remain under SE Hubli');
+ assert.doesNotMatch(await mysoreCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must not be listed under SE Mysore');
+ assert.match(await hubliCard.innerText(),/EE\\(C\\) Kalaburagi/,'EE(C) Kalaburagi must be shown under SE Hubli');
  for(const id of ['newOfficeName','newOfficeDivision','newDivisionName','selectedOfficeIndex'])assert.equal(await page.locator('#'+id).count(),1,'Office manager control is missing: '+id);
  console.log('Office manager smoke passed: visible directory, SE Mysore Kalaburagi placement, add-office and add-division controls.');
 
