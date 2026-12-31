@@ -18,6 +18,17 @@
 <dialog id="dlg"><button onclick="dlg.close()">Close</button><div id="details"></div></dialog>
 <script>
 'use strict'
+window.addEventListener('error',function(e){
+ const n=document.getElementById('notice'),p=document.getElementById('panel');
+ if(n)n.textContent='Dashboard startup error: '+(e.message||'JavaScript error')+(e.lineno?' · line '+e.lineno:'');
+ if(p)p.innerHTML='<section style="border:2px solid #b42318;background:#fff4f2;color:#7a211a"><h2>Dashboard could not start</h2><p>The startup error is shown above. Please share this message with the administrator.</p><button onclick="location.reload()">Retry loading</button></section>';
+});
+window.addEventListener('unhandledrejection',function(e){
+ const n=document.getElementById('notice'),p=document.getElementById('panel');
+ const message=e.reason?.message||String(e.reason||'Unknown startup failure');
+ if(n)n.textContent='Dashboard loading error: '+message;
+ if(p)p.innerHTML='<section style="border:2px solid #b42318;background:#fff4f2;color:#7a211a"><h2>Dashboard could not finish loading</h2><p>'+String(message).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p><button onclick="location.reload()">Retry loading</button></section>';
+});
 const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'],colors=['#1964cb','#5141b8','#007669','#ab5308','#8834ad','#102f53']
 const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'],limits:[30,30,21,30,30]}
