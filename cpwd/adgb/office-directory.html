@@ -30,11 +30,11 @@
 <section class="panel"><div class="section-head"><h3>Print office directory</h3><div class="actions"><button class="btn secondary" id="exportCsv">↓ Export Excel-compatible CSV</button><button class="btn" id="printAll">Print all controlling offices + sub-offices</button></div></div><div class="toolbar"><div class="field"><label>Print one controlling office with its sub-offices</label><select id="printParent"><option value="">Select controlling office</option></select></div><button class="btn secondary" id="printSelected">Print selected office</button><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#47627c"><input id="printInactive" type="checkbox"> Include inactive offices</label></div><p class="hint">Creates a formatted A4 directory with controlling-office contact details, all its registered subordinate units and their concerned officers, email IDs and mobile numbers. Use “Print all” for the consolidated directory or select one controlling office for its office-wise directory.</p></section>
 <section class="panel" id="cpioImportPanel">
 <div class="section-head"><h3>CPIO list import · review before updating</h3><span class="badge">Admin controlled · no new IDs</span></div>
-<p class="hint">Paste CSV with columns <strong>controlling_office,division,officer_name,designation,email,mobile</strong>. The tool matches only existing active divisions. Review each proposed match before applying. It will never create, rename, transfer or deactivate a division. Kalaburagi is assigned to SE Hubli as instructed.</p>
+<p class="hint">Paste CSV with columns <strong>controlling_office,division,officer_name,designation,email,mobile</strong>. The tool matches only existing active divisions. Review each proposed match before applying. It flags likely duplicate contacts and shows when an existing contact will be replaced. Officer name is mandatory; blank designation, email and mobile preserve existing values. It will never create, rename, transfer or deactivate a division. Kalaburagi is assigned to SE Hubli as instructed.</p>
 <div class="field"><label>Paste CPIO CSV (first row must be the column header)</label><textarea id="cpioImportText" rows="7" style="width:100%;border:1px solid #cbd9e7;border-radius:8px;padding:10px;font:12px ui-monospace,monospace" placeholder="controlling_office,division,officer_name,designation,email,mobile"></textarea></div>
 <div class="actions" style="margin-top:10px"><button class="btn" id="cpioImportPreview">Review matches</button><button class="btn secondary" id="cpioImportClear">Clear</button><button class="btn success" id="cpioImportApply" disabled>Apply approved matches</button></div>
 <div id="cpioImportStatus" class="hint" style="margin-top:10px">No import staged.</div>
-<div class="table-wrap" style="margin-top:12px"><table style="min-width:1050px"><thead><tr><th>Source division</th><th>Controlling office</th><th>CPIO details</th><th>Existing directory match</th><th>Review</th></tr></thead><tbody id="cpioImportRows"><tr><td colspan="5" class="muted">Paste CSV and select Review matches.</td></tr></tbody></table></div>
+<div class="table-wrap" style="margin-top:12px"><table style="min-width:1050px"><thead><tr><th>Source division</th><th>Controlling office</th><th>CPIO details</th><th>Existing directory match</th><th>Data checks</th><th>Review</th></tr></thead><tbody id="cpioImportRows"><tr><td colspan="6" class="muted">Paste CSV and select Review matches.</td></tr></tbody></table></div>
 </section>
 <section class="panel" id="faaImportPanel">
 <div class="section-head"><h3>Main-office FAA contact import · review before updating</h3><span class="badge">Existing controlling offices only</span></div>
@@ -166,19 +166,52 @@ function importParent(row){
  return st.parents.find(p=>{const n=importNorm(p.name);return raw===n||(raw.includes('ce bangalore')&&n.includes('ce b'))||(raw.includes('ce hal')&&n.includes('ce hal'))||(raw.includes('se pd bangalore')&&n.includes('se pd'))||(raw.includes('se mysore')&&n.includes('mysore'))||(raw.includes('se hubli')&&n.includes('hubli'))||(raw.includes('adg')&&n.includes('adg'))});
 }
 let cpioImportStage=[];
+function cpioContactKey(value){return importNorm(value)}
+function cpioDataReview(row,stageDuplicates){
+ const target=st.offices.find(o=>o.officeId===row.targetId);
+ const flags=[];
+ if(!String(row.officer_name||'').trim())flags.push('Officer name is required');
+ const incomingEmail=cpioContactKey(row.email),incomingMobile=String(row.mobile||'').replace(/\D/g,'');
+ const incomingName=cpioContactKey(row.officer_name);
+ if(incomingEmail){
+  const sameStage=cpioImportStage.filter(x=>x!==row&&cpioContactKey(x.email)===incomingEmail);
+  if(sameStage.length)flags.push('Email also appears in CSV row(s) '+sameStage.map(x=>x.sourceRow).join(', '));
+  const existing=st.offices.filter(o=>o.status==='ACTIVE'&&o.officeId!==row.targetId&&cpioContactKey(o.email)===incomingEmail);
+  if(existing.length)flags.push('Email already used by '+existing.map(o=>o.officeName).slice(0,3).join(', ')+(existing.length>3?'…':''));
+ }
+ if(incomingMobile){
+  const sameStage=cpioImportStage.filter(x=>x!==row&&String(x.mobile||'').replace(/\D/g,'')===incomingMobile);
+  if(sameStage.length)flags.push('Mobile also appears in CSV row(s) '+sameStage.map(x=>x.sourceRow).join(', '));
+  const existing=st.offices.filter(o=>o.status==='ACTIVE'&&o.officeId!==row.targetId&&String(o.mobile||'').replace(/\D/g,'')===incomingMobile);
+  if(existing.length)flags.push('Mobile already used by '+existing.map(o=>o.officeName).slice(0,3).join(', ')+(existing.length>3?'…':''));
+ }
+ if(target&&row.officer_name&&target.officerName&&cpioContactKey(target.officerName)!==incomingName)flags.push('Existing officer name will be replaced');
+ if(target&&row.designation&&target.officerDesignation&&cpioContactKey(target.officerDesignation)!==cpioContactKey(row.designation))flags.push('Existing designation will be replaced');
+ if(target&&row.email&&target.email&&cpioContactKey(target.email)!==incomingEmail)flags.push('Existing email will be replaced');
+ if(target&&row.mobile&&target.mobile&&String(target.mobile).replace(/\D/g,'')!==incomingMobile)flags.push('Existing mobile will be replaced');
+ return flags;
+}
 function renderCpioImport(){
- const body=$('cpioImportRows');if(!cpioImportStage.length){body.innerHTML='<tr><td colspan="5" class="muted">No staged rows.</td></tr>';$('cpioImportApply').disabled=true;return}
+ const body=$('cpioImportRows');
+ if(!cpioImportStage.length){body.innerHTML='<tr><td colspan="6" class="muted">No staged rows.</td></tr>';$('cpioImportApply').disabled=true;return}
  const targetCounts=new Map();cpioImportStage.forEach(r=>{if(r.targetId)targetCounts.set(r.targetId,(targetCounts.get(r.targetId)||0)+1)});
  const duplicates=new Set([...targetCounts].filter(([,count])=>count>1).map(([id])=>id));
+ let nameMissing=0,contactWarnings=0,contactChanges=0;
  body.innerHTML=cpioImportStage.map((r,i)=>{
   const assignedElsewhere=new Set(cpioImportStage.filter((x,j)=>j!==i).map(x=>x.targetId).filter(Boolean));
   const opts=st.offices.filter(o=>o.status==='ACTIVE'&&(!r.parentId||o.parentOfficeId===r.parentId)&&(!assignedElsewhere.has(o.officeId)||o.officeId===r.targetId)).map(o=>'<option value="'+esc(o.officeId)+'" '+(o.officeId===r.targetId?'selected':'')+'>'+esc(o.officeName)+' · '+esc(o.officeId)+'</option>').join('');
-  const duplicate=!!r.targetId&&duplicates.has(r.targetId);
-  return '<tr><td><strong>'+esc(r.division)+'</strong><div class="muted">CSV row '+r.sourceRow+'</div></td><td>'+esc(r.parentName||r.controlling_office||'Unmatched')+'</td><td><strong>'+esc(r.officer_name)+'</strong><div class="muted">'+esc(r.designation)+' · '+esc(r.email)+' · '+esc(r.mobile)+'</div></td><td><select data-import-target="'+i+'" style="min-width:230px"><option value="">Choose existing division…</option>'+opts+'</select></td><td><span class="status '+(duplicate?'inactive':r.targetId?'active':'inactive')+'">'+(duplicate?'Duplicate target — fix mapping':r.targetId?'Suggested match':'Needs mapping')+'</span></td></tr>'
+  const duplicate=!!r.targetId&&duplicates.has(r.targetId),flags=cpioDataReview(r);
+  if(!r.officer_name)nameMissing++;
+  if(flags.some(x=>/also appears|already used/.test(x)))contactWarnings++;
+  if(flags.some(x=>/will be replaced/.test(x)))contactChanges++;
+  const checks=flags.length?'<div class="muted" style="color:#92570a;line-height:1.45">'+flags.map(x=>'• '+esc(x)).join('<br>')+'</div>':'<span class="comp-good">No contact conflict detected</span>';
+  const status=duplicate?'Duplicate target — fix mapping':!r.targetId?'Needs mapping':!r.officer_name?'Officer name required':'Ready for review';
+  return '<tr><td><strong>'+esc(r.division)+'</strong><div class="muted">CSV row '+r.sourceRow+'</div></td><td>'+esc(r.parentName||r.controlling_office||'Unmatched')+'</td><td><strong>'+esc(r.officer_name||'Name not supplied')+'</strong><div class="muted">'+esc(r.designation||'Designation not supplied')+' · '+esc(r.email||'Email not supplied')+' · '+esc(r.mobile||'Mobile not supplied')+'</div></td><td><select data-import-target="'+i+'" style="min-width:230px"><option value="">Choose existing division…</option>'+opts+'</select></td><td>'+checks+'</td><td><span class="status '+(duplicate||!r.officer_name?'inactive':r.targetId?'active':'inactive')+'">'+status+'</span></td></tr>';
  }).join('');
  body.querySelectorAll('[data-import-target]').forEach(el=>el.onchange=()=>{const r=cpioImportStage[Number(el.dataset.importTarget)];r.targetId=el.value;const o=st.offices.find(x=>x.officeId===el.value);r.parentId=o?.parentOfficeId||'';r.parentName=o?parentName(o.parentOfficeId):r.parentName;renderCpioImport()});
- $('cpioImportApply').disabled=!cpioImportStage.some(r=>r.targetId)||duplicates.size>0;
- if(duplicates.size)$('cpioImportStatus').textContent='Review required: '+duplicates.size+' existing division(s) have been selected more than once. Choose a unique target for every row before applying.';
+ const mapped=cpioImportStage.filter(r=>r.targetId).length,invalid=cpioImportStage.some(r=>r.targetId&&!String(r.officer_name||'').trim());
+ $('cpioImportApply').disabled=!mapped||invalid||duplicates.size>0;
+ $('cpioImportStatus').textContent=cpioImportStage.length+' source rows · '+mapped+' mapped · '+(cpioImportStage.length-mapped)+' unmapped · '+nameMissing+' missing officer name(s) · '+contactWarnings+' possible duplicate-contact row(s) · '+contactChanges+' row(s) will replace existing contact details. Duplicate contact alerts are warnings for manual verification; duplicate target mappings and blank names block application. Blank designation, email or mobile fields preserve existing values.';
 }
 function stageCpioImport(){
  try{
@@ -189,24 +222,28 @@ function stageCpioImport(){
    const exact=candidates.find(o=>importNorm(o.officeName)===norm||importNorm(o.officeId)===norm);
    return {...r,parentId:p?.id||'',parentName:p?.name||r.controlling_office,targetId:exact?.officeId||''};
   });
-  const mapped=cpioImportStage.filter(x=>x.targetId).length;
-  $('cpioImportStatus').textContent=cpioImportStage.length+' rows staged; '+mapped+' exact matches suggested; '+(cpioImportStage.length-mapped)+' require manual mapping. Review every row before applying.';
   renderCpioImport();
  }catch(e){$('cpioImportStatus').textContent=e.message;say(e.message,false)}
 }
 async function applyCpioImport(){
  const approved=cpioImportStage.filter(r=>r.targetId);
  if(!approved.length)return say('Map at least one row to an existing division.',false);
- if(!confirm('Update '+approved.length+' existing division contact records? Unmapped rows will be skipped. This cannot create or transfer divisions.'))return;
+ if(approved.some(r=>!String(r.officer_name||'').trim()))return say('Enter an officer name for every mapped row before applying.',false);
+ const targetCounts=new Map();approved.forEach(r=>targetCounts.set(r.targetId,(targetCounts.get(r.targetId)||0)+1));
+ if([...targetCounts.values()].some(n=>n>1))return say('A division is selected more than once. Correct the duplicate target mapping.',false);
+ const changed=approved.filter(r=>{const o=st.offices.find(x=>x.officeId===r.targetId);return o&&((r.officer_name&&cpioContactKey(r.officer_name)!==cpioContactKey(o.officerName))||(r.designation&&cpioContactKey(r.designation)!==cpioContactKey(o.officerDesignation))||(r.email&&cpioContactKey(r.email)!==cpioContactKey(o.email))||(r.mobile&&String(r.mobile).replace(/\D/g,'')!==String(o.mobile||'').replace(/\D/g,'')))}).length;
+ const warnings=approved.filter(r=>cpioDataReview(r).some(x=>/also appears|already used/.test(x))).length;
+ if(!confirm('Update '+approved.length+' existing division contact record(s)? '+changed+' row(s) contain contact details different from the current directory. '+warnings+' row(s) have possible duplicate email/mobile warnings. Verify those carefully. Unmapped rows will be skipped. Blank designation, email and mobile fields preserve existing values.'))return;
  const btn=$('cpioImportApply');btn.disabled=true;let ok=0,failed=[];
- for(const r of approved){
-  const o=st.offices.find(x=>x.officeId===r.targetId);if(!o){failed.push(r.division+': target no longer exists');continue}
-  try{await post('ipDirectorySave',{sessionToken:st.token,officeId:o.officeId,parentOfficeId:o.parentOfficeId,officeName:o.officeName,officerName:r.officer_name||o.officerName||'',officerDesignation:r.designation||o.officerDesignation||'',email:r.email||o.email||'',mobile:r.mobile||o.mobile||''});ok++}
-  catch(e){failed.push(r.division+': '+e.message)}
- }
- await load();await loadAuthorities();
- $('cpioImportStatus').textContent='Import finished: '+ok+' updated; '+failed.length+' failed; '+(cpioImportStage.length-approved.length)+' unmapped/skipped.'+(failed.length?' Details: '+failed.join(' | '):'');
- btn.disabled=false;
+ try{
+  for(const r of approved){
+   const o=st.offices.find(x=>x.officeId===r.targetId);if(!o){failed.push(r.division+': target no longer exists');continue}
+   try{await post('ipDirectorySave',{sessionToken:st.token,officeId:o.officeId,parentOfficeId:o.parentOfficeId,officeName:o.officeName,officerName:r.officer_name,officerDesignation:r.designation||o.officerDesignation||o.designation||'',email:r.email||o.email||'',mobile:r.mobile||o.mobile||''});ok++}
+   catch(e){failed.push(r.division+': '+e.message)}
+  }
+  await load();await loadAuthorities();
+  $('cpioImportStatus').textContent='Import finished: '+ok+' updated; '+failed.length+' failed; '+(cpioImportStage.length-approved.length)+' unmapped/skipped.'+(failed.length?' Details: '+failed.join(' | '):'');
+ }finally{btn.disabled=false}
 }
 let parentFaaStage=[];
 function renderParentFaaImport(){
