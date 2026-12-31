@@ -95,8 +95,18 @@ function authoritySlotRows(){
  const actual=authorityState.rows,used=new Set(),out=[];
  function addSlot(parent,type,category,targetId,targetName){
   const row=actual.find(a=>a.parentOfficeId===parent.id&&a.authorityType===type&&(type==='FAA'||(targetId?a.targetOfficeId===targetId:a.subjectCategory===category))&&a.status==='ACTIVE');
-  if(row){used.add(row.recordId);out.push(row);return}
-  out.push({recordId:'',parentOfficeId:parent.id,parentOfficeName:parent.name,authorityType:type,subjectCategory:category||'COMMON',targetOfficeId:targetId||'',targetOfficeName:targetName||'Controlling office level',officerName:'',designation:'',email:'',mobile:'',status:'MISSING',effectiveFrom:'',effectiveTo:'',slotCategory:category||'COMMON'});
+  const directoryContact=targetId?authorityState.offices.find(o=>String(o.officeId)===String(targetId)&&String(o.parentOfficeId)===String(parent.id)):null;
+  if(row){
+   used.add(row.recordId);
+   const displayRow=Object.assign({},row);
+   if(type==='CPIO'&&directoryContact){
+    if(!displayRow.officerName)displayRow.officerName=directoryContact.officerName||'';
+    if(!displayRow.email)displayRow.email=directoryContact.email||'';
+    if(!displayRow.mobile)displayRow.mobile=directoryContact.mobile||'';
+   }
+   out.push(displayRow);return;
+  }
+  out.push({recordId:'',parentOfficeId:parent.id,parentOfficeName:parent.name,authorityType:type,subjectCategory:category||'COMMON',targetOfficeId:targetId||'',targetOfficeName:targetName||'Controlling office level',officerName:directoryContact?.officerName||'',designation:'',email:directoryContact?.email||'',mobile:directoryContact?.mobile||'',status:'MISSING',effectiveFrom:'',effectiveTo:'',slotCategory:category||'COMMON'});
  }
  st.parents.filter(p=>p.status==='ACTIVE').forEach(p=>{
   addSlot(p,'FAA','COMMON','','Controlling office level');
@@ -117,7 +127,7 @@ function renderAuthorities(){
   const role=a.authorityType==='FAA'?'FAA':'CPIO';
   const status=a.status==='MISSING'?'<span class="status inactive">NOT ASSIGNED</span>':'<span class="status '+(a.status==='ACTIVE'?'active':'inactive')+'">'+(a.status==='LEGACY'?'REVIEW LEGACY':esc(a.status))+'</span>';
   const actions=a.status==='MISSING'?'<button class="btn" data-authority-add-parent="'+esc(a.parentOfficeId)+'" data-authority-add-type="'+role+'" data-authority-add-category="'+esc(a.slotCategory||a.subjectCategory||'')+'" data-authority-add-target="'+esc(a.targetOfficeId||'')+'">＋ Assign</button>':a.status==='LEGACY'?'<div class="actions"><span class="muted">Unmapped legacy CPIO</span><button class="btn danger" data-authority-status="'+esc(a.recordId)+'" data-next="INACTIVE">Deactivate legacy</button></div>':'<div class="actions"><button class="btn secondary" data-authority-edit="'+esc(a.recordId)+'">Edit officer</button><button class="btn '+(a.status==='ACTIVE'?'danger':'success')+'" data-authority-status="'+esc(a.recordId)+'" data-next="'+(a.status==='ACTIVE'?'INACTIVE':'ACTIVE')+'">'+(a.status==='ACTIVE'?'Deactivate':'Reactivate')+'</button></div>';
-  return '<tr><td><strong>'+esc(a.parentOfficeName)+'</strong><div class="muted">'+esc(a.parentOfficeId)+'</div></td><td><strong>'+esc(target)+'</strong>'+(a.targetOfficeId?'<div class="muted">'+esc(a.targetOfficeId)+'</div>':'')+'</td><td><strong>'+role+'</strong>'+(a.authorityType==='CPIO'&&a.subjectCategory!=='DIVISION'?'<div class="muted">'+esc(a.subjectCategory)+'</div>':'')+'</td><td><strong>'+esc(a.officerName||'—')+'</strong><div class="muted">'+esc(a.designation||'')+'</div></td><td class="contact-lines">'+esc(a.email||'—')+'<br>'+esc(a.mobile||'—')+'</td><td>'+esc(a.effectiveFrom||'—')+(a.effectiveTo?' to '+esc(a.effectiveTo):'')+'</td><td>'+status+'</td><td>'+actions+'</td></tr>';
+  return '<tr><td><strong>'+esc(a.parentOfficeName)+'</strong><div class="muted">'+esc(a.parentOfficeId)+'</div></td><td><strong>'+esc(target)+'</strong>'+(a.targetOfficeId?'<div class="muted">'+esc(a.targetOfficeId)+'</div>':'')+'</td><td><strong>'+role+'</strong>'+(a.authorityType==='CPIO'&&a.subjectCategory!=='DIVISION'?'<div class="muted">'+esc(a.subjectCategory)+'</div>':'')+'</td><td><strong>'+esc(a.officerName||'—')+'</strong><div class="muted">'+esc(a.designation||(a.status==='MISSING'&&a.officerName?'Division directory contact · not yet assigned':''))+'</div></td><td class="contact-lines">'+esc(a.email||'—')+'<br>'+esc(a.mobile||'—')+'</td><td>'+esc(a.effectiveFrom||'—')+(a.effectiveTo?' to '+esc(a.effectiveTo):'')+'</td><td>'+status+'</td><td>'+actions+'</td></tr>';
  }).join('')||'<tr><td colspan="8" class="muted">No responsibility slots match this filter.</td></tr>';
  const all=authoritySlotRows(),assigned=all.filter(a=>a.status==='ACTIVE').length,vacant=all.filter(a=>a.status==='MISSING').length;
  $('authorityCount').textContent=all.length+' required slots · '+assigned+' assigned · '+vacant+' vacant · '+authorityState.officers.length+' officer profiles in master.';
@@ -167,8 +177,13 @@ function openAuthority(a,spec){
  $('authorityCategory').value=spec?.subjectCategory||a?.subjectCategory||'';
  const officerId=a?.officerId||'';
  authorityPopulateOfficers(officerId);$('authorityOfficerId').value=officerId;
- $('authorityOfficer').value=a?.officerName||'';$('authorityDesignation').value=a?.designation||'';
- $('authorityEmail').value=a?.email||'';$('authorityMobile').value=a?.mobile||'';
+ const directoryContact=spec?.targetOfficeId?authorityState.offices.find(o=>String(o.officeId)===String(spec.targetOfficeId)&&String(o.parentOfficeId)===String(defaultParent)):null;
+ const suggestedOfficer=directoryContact?.officerName?authorityState.officers.find(o=>(directoryContact.email&&String(o.email||'').toLowerCase()===String(directoryContact.email).toLowerCase())||(!directoryContact.email&&String(o.name||'').trim().toLowerCase()===String(directoryContact.officerName).trim().toLowerCase())):null;
+ if(suggestedOfficer){authorityPopulateOfficers(suggestedOfficer.officerId);$('authorityOfficerId').value=suggestedOfficer.officerId;}
+ $('authorityOfficer').value=a?.officerName||suggestedOfficer?.name||directoryContact?.officerName||'';
+ $('authorityDesignation').value=a?.designation||suggestedOfficer?.designation||'';
+ $('authorityEmail').value=a?.email||suggestedOfficer?.email||directoryContact?.email||'';
+ $('authorityMobile').value=a?.mobile||suggestedOfficer?.mobile||directoryContact?.mobile||'';
  $('authorityFrom').value=a?.effectiveFrom||'';$('authorityTo').value=a?.effectiveTo||'';
  $('authorityExistingOfficer').disabled=!!a;$('authorityTargetOffice').disabled=!!a;$('authorityCategory').disabled=!!a;
  $('authorityEditHint').textContent=a?'This assignment keeps its existing responsibility slot. Saving updates the officer master profile, including any other assignments linked to the same officer. To move a CPIO to another division, deactivate this assignment and create a new one.':'Create a new officer profile or select an existing profile, then assign it to the chosen responsibility slot.';
