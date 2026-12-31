@@ -51,8 +51,8 @@ const workflowSteps = [
 ].map(label => html.indexOf(label));
 assert.ok(workflowSteps.every(index => index >= 0), 'draft generation, verification, final-copy and publication controls must all be visible');
 assert.ok(workflowSteps.every((index, i) => i === 0 || workflowSteps[i - 1] < index), 'draft generation must precede verification, final-copy generation and publication');
-assert.match(html, /Generate draft PDF preview/, 'first-stage PDF output must be generated as a preview');
-assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must be generated as a preview');
+assert.match(script, /function showGeneratedPDF\(p\)/, 'first-stage PDF output must be generated as a reviewable preview');
+assert.match(script, /function showGeneratedJPEGs\(files\)/, 'first-stage JPEG output must generate reviewable page previews');
 assert.ok(html.indexOf('id="mainDownload"')>html.indexOf('id="mainShare"')&&html.indexOf('id="mainDownload"')-html.indexOf('id="mainShare"')<500&&html.includes('onclick="jpg()"'), 'RTI & PG summary must expose Download JPEG beside Share JPEG and use the download routine');
 assert.match(html, /\$\('mainDownload'\)\.hidden=single/, 'summary download must be hidden when a single-office text reminder is selected');
 assert.match(html, /\$\('mainDownload'\)\.hidden=active\|\|!group/, 'summary download must be hidden in case-list-only mode');
