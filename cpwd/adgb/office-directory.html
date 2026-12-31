@@ -136,7 +136,7 @@ function nonce(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toStri
 function jsonp(action,params={}){return new Promise((resolve,reject)=>{const cb='dirJsonp_'+nonce(),sc=document.createElement('script'),to=setTimeout(()=>done(new Error('Backend read timed out.')),20000);function done(e,d){clearTimeout(to);try{delete window[cb]}catch(x){}sc.remove();e?reject(e):resolve(d)}window[cb]=d=>done(null,d);sc.onerror=()=>done(new Error('Could not reach the portal backend.'));sc.src=API+'?'+new URLSearchParams({...params,action,callback:cb,_:Date.now()});document.head.appendChild(sc)})}
 function post(action,data={}){return new Promise((resolve,reject)=>{const n=nonce(),frame=document.createElement('iframe'),form=document.createElement('form'),field=document.createElement('textarea');frame.name='dirFrame_'+n;frame.style.display='none';form.method='POST';form.action=API;form.target=frame.name;form.style.display='none';field.name='payload';field.value=JSON.stringify({action,nonce:n,...data});form.appendChild(field);let done=false,timer;const timeout=setTimeout(()=>finish(new Error('Action could not be confirmed. Refresh and check status before retrying.')),60000);function finish(e,r){if(done)return;done=true;clearTimeout(timeout);if(timer)clearTimeout(timer);window.removeEventListener('message',onMessage);setTimeout(()=>{form.remove();frame.remove()},0);e?reject(e):resolve(r)}function onMessage(e){const p=e.data;if(p?.source==='ADGB_PORTAL'&&p?.data?.nonce===n){p.data.ok?finish(null,p.data):finish(new Error(p.data.message||'Request failed.'))}}async function poll(){if(done)return;try{const r=await jsonp('receipt',{nonce:n});if(r&&!r.pending){r.ok?finish(null,r):finish(new Error(r.message||'Request failed.'));return}}catch(e){}if(!done)timer=setTimeout(poll,1000)}window.addEventListener('message',onMessage);document.body.append(frame,form);form.submit();timer=setTimeout(poll,700)})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function say(t,ok=true){$('msg').className='message '+(ok?'ok':'error');$('msg').textContent=t;$('msg').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}function parentName(id){return st.parents.find(p=>p.id===id)?.name||id}
-async function load(){const r=await post('ipDirectoryBootstrap',{sessionToken:st.token});if(!r||r.ok===false)throw new Error(r?.message||'The directory service did not return a valid response.');st.parents=Array.isArray(r.parents)?r.parents:[];st.offices=Array.isArray(r.offices)?r.offices:[];fillParents();render();await loadAudit()}
+async function load(){const r=await jsonp('ipDirectoryBootstrap',{sessionToken:st.token});if(!r||r.ok===false)throw new Error(r?.message||'The directory service did not return a valid response.');st.parents=Array.isArray(r.parents)?r.parents:[];st.offices=Array.isArray(r.offices)?r.offices:[];fillParents();render();}
 function fillParents(){const active=st.parents.filter(p=>p.status==='ACTIVE'),all=st.parents;['parentFilter','orderParent','formParent','printParent'].forEach(id=>{const el=$(id);if(!el)return;const v=el.value,items=id==='parentFilter'?all:active;el.innerHTML=(id==='parentFilter'?'<option value="ALL">All controlling offices</option>':'<option value="">Select controlling office</option>')+items.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.status==='ACTIVE'?'':' · Inactive')+'</option>').join('');if([...el.options].some(o=>o.value===v))el.value=v})}
 function contactHtml(o){const parts=[];if(o.officerName)parts.push('<strong>'+esc(o.officerName)+'</strong>');if(o.email)parts.push('<span>'+esc(o.email)+'</span>');if(o.mobile)parts.push('<span>'+esc(o.mobile)+'</span>');return parts.length?'<div class="contact-lines">'+parts.join('<br>')+'</div>':'<span class="muted">Contact not entered</span>'}
 function filtered(){const q=$('search').value.trim().toLowerCase(),p=$('parentFilter').value,s=$('statusFilter').value;return st.offices.filter(o=>(!q||[o.officeName,o.officeId,o.officerName,o.email,o.mobile].some(v=>String(v||'').toLowerCase().includes(q)))&&(p==='ALL'||o.parentOfficeId===p)&&(s==='ALL'||o.status===s))}
@@ -768,5 +768,26 @@ function setupSimpleManagement(){
  if(auditPanel&&!auditPanel.closest('details.manage-tools')){auditPanel.id='recentAuditPanel';makeManageDisclosure('recentAuditPanel','Recent directory audit','View past administrative changes when required.');}
 }
 setupSimpleManagement();
-async function init(){st.token=sessionStorage.getItem(TOKEN_KEY)||'';if(!st.token){$('guard').classList.remove('hidden');return}try{$('app').classList.remove('hidden');$('guard').classList.add('hidden');await load();await loadAuthorities()}catch(e){const message=String(e?.message||e||'Unknown error');if(/administrator.*required|admin.*only|unauthori[sz]ed|not authorized|invalid.*session|session.*expired|access denied/i.test(message)){$('app').classList.add('hidden');$('guard').classList.remove('hidden');$('guard').querySelector('p').textContent=message+' Sign in to the main ADG(B) portal and reopen this page.'}else{$('app').classList.remove('hidden');$('guard').classList.add('hidden');say('The page opened, but directory data could not be loaded. '+message+' Use Refresh to retry; your existing directory data has not been changed.',false)}}}init();})();
+function setupDirectoryLazyLoads(){
+ const authorityPanel=$('authorityPanel');
+ if(authorityPanel&&'IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){
+    observer.disconnect();
+    loadAuthorities().catch(error=>say('RTI authority details could not be loaded. '+error.message,false));
+   }
+  },{rootMargin:'320px 0px'});
+  observer.observe(authorityPanel);
+ }else if(authorityPanel){
+  setTimeout(()=>loadAuthorities().catch(error=>say('RTI authority details could not be loaded. '+error.message,false)),700);
+ }
+ const auditPanel=$('recentAuditPanel');
+ const auditDisclosure=auditPanel?.closest('details.manage-tools');
+ let auditLoaded=false;
+ if(auditDisclosure)auditDisclosure.addEventListener('toggle',()=>{
+  if(auditDisclosure.open&&!auditLoaded){auditLoaded=true;loadAudit();}
+ });
+}
+setupDirectoryLazyLoads();
+async function init(){st.token=sessionStorage.getItem(TOKEN_KEY)||'';if(!st.token){$('guard').classList.remove('hidden');return}try{$('app').classList.remove('hidden');$('guard').classList.add('hidden');await load()}catch(e){const message=String(e?.message||e||'Unknown error');if(/administrator.*required|admin.*only|unauthori[sz]ed|not authorized|invalid.*session|session.*expired|access denied/i.test(message)){$('app').classList.add('hidden');$('guard').classList.remove('hidden');$('guard').querySelector('p').textContent=message+' Sign in to the main ADG(B) portal and reopen this page.'}else{$('app').classList.remove('hidden');$('guard').classList.add('hidden');say('The page opened, but directory data could not be loaded. '+message+' Use Refresh to retry; your existing directory data has not been changed.',false)}}}init();})();
 </script></body></html>
