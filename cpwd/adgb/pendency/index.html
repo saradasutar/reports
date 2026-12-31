@@ -957,7 +957,7 @@ function editor(){
  <details><summary>Office, division and category names</summary><p>${labels.join(' · ')}</p>${draft.cfg.units.map(u=>'<p>'+esc(u.split('|').join(' · '))+'</p>').join('')}</details><div id="importMessage" role="status" style="font-weight:650"></div></div>
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
- <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label>How to display optional notes <select id="noteMode"><option value="inline">Bold note below each relevant case (recommended)</option><option value="column">Separate Notes column</option><option value="none">Do not include notes in report output</option></select></label><p class="muted">The note field is available for every RTI, PG and combined report. Empty notes are not displayed. Office-level notes appear below the office heading in inline mode.</p>
+ <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><div class="row" style="margin:8px 0"><button type="button" class="go" onclick="smartValidatePaste()">Check &amp; suggest corrections</button><button type="button" onclick="clearPasteValidation()">Clear validation</button></div><div id="pasteValidation" role="status" aria-live="polite"></div><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label>How to display optional notes <select id="noteMode"><option value="inline">Bold note below each relevant case (recommended)</option><option value="column">Separate Notes column</option><option value="none">Do not include notes in report output</option></select></label><p class="muted">The note field is available for every RTI, PG and combined report. Empty notes are not displayed. Office-level notes appear below the office heading in inline mode.</p>
  <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div>
   <section class="scopePanel" style="border:1px solid #b8cfe5;background:#f7faff;margin-top:16px">
    <h3>Step 2 · Prepare the report</h3><p class="muted">Choose once. The same selection is used for the draft preview and final copy.</p>
@@ -1015,6 +1015,44 @@ function divisions(){$('division').innerHTML='<option value="">Not assigned (opt
 function addRow(){
  if(!$('ref').value.trim()||!$('received').value)return alert('Enter reference and receipt date.')
  try{const row=['office','division','kind','ref','received'].map(id=>$(id).value.trim());row.push(checkedNote($('manualNote').value));$('raw').value=[$('raw').value.trimEnd(),row.join('\t')].filter(Boolean).join('\n');$('ref').value='';$('manualNote').value='';review();scheduleEditorDraft()}catch(e){alert(e.message)}
+}
+function clearPasteValidation(){const host=$('pasteValidation');if(host)host.innerHTML=''}
+function normField(v){return String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase()}
+function editDistance(a,b){
+ const x=normField(a),y=normField(b);if(Math.abs(x.length-y.length)>4)return 99
+ let prev=Array.from({length:y.length+1},(_,i)=>i)
+ for(let i=1;i<=x.length;i++){const cur=[i];for(let j=1;j<=y.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(x[i-1]===y[j-1]?0:1));prev=cur}
+ return prev[y.length]
+}
+function smartValidatePaste(){
+ const host=$('pasteValidation'),raw=$('raw').value,entries=raw.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),officeNames=names(draft.cfg),fixes=[],issues=[],seen=new Map()
+ const exact=(v,list)=>list.find(x=>normField(x)===normField(v))
+ const near=(v,list)=>list.map(x=>({x,d:editDistance(v,x)})).filter(z=>z.d>0&&z.d<=Math.max(1,Math.floor(normField(v).length*.22))).sort((a,b)=>a.d-b.d).slice(0,3).map(z=>z.x)
+ const corrected=entries.map((r,i)=>{
+  if(r.length<5||r.length>6){issues.push({row:i+1,msg:'Expected five required columns and one optional note.'});return r}
+  const row=r.slice(),office=exact(row[0],officeNames)
+  if(office&&office!==row[0]){fixes.push('Row '+(i+1)+': office spelling/spacing → '+office);row[0]=office}
+  const oi=officeNames.indexOf(row[0]),divisions=oi>=0?draft.cfg.units[oi].split('|').slice(1):[]
+  if(row[1]){const div=exact(row[1],divisions);if(div&&div!==row[1]){fixes.push('Row '+(i+1)+': division spelling/spacing → '+div);row[1]=div}
+   else if(!div){const opts=near(row[1],divisions);issues.push({row:i+1,msg:'Unknown division "'+row[1]+'"'+(opts.length?'. Possible match: '+opts.join(', '):'. Check Office & Division Directory.')})}}
+  else if(!office){const opts=near(row[0],officeNames);issues.push({row:i+1,msg:'Unknown office "'+row[0]+'"'+(opts.length?'. Possible match: '+opts.join(', '):'. Check Office & Division Directory.')})}
+  const category=exact(row[2],labels);if(category&&category!==row[2]){fixes.push('Row '+(i+1)+': category → '+category);row[2]=category}
+  if(row[4]&&!/^\d{4}-\d{2}-\d{2}$/.test(row[4])){
+   const m=row[4].match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/)
+   if(m){const d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0'),iso=m[3]+'-'+mo+'-'+d;if(Number(mo)<=12&&Number(d)<=31){fixes.push('Row '+(i+1)+': date '+row[4]+' → '+iso);row[4]=iso}else issues.push({row:i+1,msg:'Invalid receipt date "'+row[4]+'". Use YYYY-MM-DD.'})}
+   else issues.push({row:i+1,msg:'Unrecognised receipt date "'+row[4]+'". Use YYYY-MM-DD.'})
+  }
+  const key=normField(row[2])+'|'+normField(row[3]);if(row[2]&&row[3]){if(seen.has(key))issues.push({row:i+1,msg:'Duplicate registration number; also appears in row '+seen.get(key)+'.'});else seen.set(key,i+1)}
+  if(!office)issues.push({row:i+1,msg:'Unknown office "'+row[0]+'". Check Office & Division Directory.'})
+  if(!labels.includes(row[2]))issues.push({row:i+1,msg:'Unknown category "'+row[2]+'".'})
+  if(!row[3])issues.push({row:i+1,msg:'Registration number is blank.'})
+  return row
+ })
+ const changed=fixes.length>0
+ if(changed)$('raw').value=corrected.map(r=>r.join('\t')).join('\n')
+ const html='<section style="padding:10px;border:1px solid '+(issues.length?'#d9a7a7':'#9bcdb8')+';background:'+(issues.length?'#fff6f4':'#effaf5')+';border-radius:8px"><b>'+corrected.length+' row(s) checked · '+fixes.length+' correction(s) applied · '+issues.length+' issue(s)</b>'+(fixes.length?'<p><b>Applied safe corrections</b><ul>'+fixes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></p>':'')+(issues.length?'<p><b>Needs attention</b><ul>'+issues.map(x=>'<li>Row '+x.row+': '+esc(x.msg)+'</li>').join('')+'</ul></p>':'<p>All pasted values match the current office setup. You can continue to generate the draft preview.</p>')+'</section>'
+ host.innerHTML=html
+ if(changed){review();scheduleEditorDraft()}
 }
 function parse(text=$('raw').value){
  // Reconcile a saved draft with the active shared directory before validating its rows.
