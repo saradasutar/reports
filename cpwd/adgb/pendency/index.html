@@ -1017,13 +1017,23 @@ function addRow(){
  try{const row=['office','division','kind','ref','received'].map(id=>$(id).value.trim());row.push(checkedNote($('manualNote').value));$('raw').value=[$('raw').value.trimEnd(),row.join('\t')].filter(Boolean).join('\n');$('ref').value='';$('manualNote').value='';review();scheduleEditorDraft()}catch(e){alert(e.message)}
 }
 function parse(text=$('raw').value){
+ // Reconcile a saved draft with the active shared directory before validating its rows.
+ if(sharedDirectory&&draft?.cfg)draft=rebaseReportToDirectory(draft)
  const date=$('day').value,entries=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set(),rows=entries.map(r=>r.slice(0,5)),notes=new Map()
- if(!date||date>today())throw Error('Check report date.')
+ if(!date||date>today())throw Error('Report date is missing or later than today. Check the report date field.')
  rows.forEach((r,i)=>{
- const [o,s,k,id,t]=r,unit=draft.cfg.units[names(draft.cfg).indexOf(o)]
- if((entries[i].length!==5&&entries[i].length!==6)||r.length!==5||!unit||(s!==''&&!unit.split('|').slice(1).includes(s))||!labels.includes(k)||!id||!/^\d{4}-\d{2}-\d{2}$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t).toISOString().slice(0,10)!==t||t>date)throw Error('Check office, division, category, registration or date in row '+(i+1))
- if(ids.has(k+'|'+id.toUpperCase()))throw Error('Duplicate '+k+' reference '+id+' in row '+(i+1))
- ids.add(k+'|'+id.toUpperCase());const note=checkedNote(entries[i][5]);if(note)notes.set(caseKey(r),note)
+  const row=i+1,[o,division,category,registration,receiptDate]=r
+  const fail=field=>{throw Error('Row '+row+': check '+field+'.'+(field.startsWith('division')?' Confirm that the division is active under this office in Office & Division Directory.':''))}
+  if(entries[i].length!==5&&entries[i].length!==6)fail('the number of columns (five required, with an optional sixth note)')
+  const officeIndex=names(draft.cfg).indexOf(o),unit=officeIndex>=0?draft.cfg.units[officeIndex]:''
+  if(!o||!unit)fail('office name "'+(o||'blank')+'"')
+  if(division&&!unit.split('|').slice(1).includes(division))fail('division "'+division+'"')
+  if(!labels.includes(category))fail('category "'+(category||'blank')+'"')
+  if(!registration)fail('registration number')
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(receiptDate)||!Number.isFinite(Date.parse(receiptDate))||new Date(receiptDate).toISOString().slice(0,10)!==receiptDate)fail('receipt date "'+(receiptDate||'blank')+'" (use YYYY-MM-DD)')
+  if(receiptDate>date)fail('receipt date later than the report date')
+  if(ids.has(category+'|'+registration.toUpperCase()))throw Error('Row '+row+': duplicate '+category+' registration number "'+registration+'".')
+  ids.add(category+'|'+registration.toUpperCase());const note=checkedNote(entries[i][5]);if(note)notes.set(caseKey(r),note)
  })
  const officeNotes=Array.from(document.querySelectorAll('.officeNoteInput')).flatMap(el=>{const n=checkedNote(el.value),o=names(draft.cfg)[Number(el.dataset.officeIndex)];return o&&n?[[o,n]]:[]})
  return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,disposedCases:deriveDisposedCases({cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes}),noteMode:$('noteMode')?.value||'inline',printNotes:($('noteMode')?.value||'inline')!=='none'}
