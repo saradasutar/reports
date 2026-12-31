@@ -134,7 +134,7 @@ async function load(){
  $('#pgrtiOffice').disabled=!isAdmin();
  if(!isAdmin()){$('#pgrtiScope').value='OFFICE';$('#pgrtiOfficeBox').hidden=false;}
  if(admin||response.initialized||response.canUpload)setMsg(response.initialized?'Approved figures loaded.':'Administrator setup is required. Open the expanded administrator setup below.');
- if(admin&&response.initialized)await loadDrafts(true);
+ if(admin&&response.initialized)void loadDrafts(true);
  }catch(e){setMsg('PG/RTI module requires the matching V17.9.1 backend. '+String(e.message||e),true);
  $('#pgrtiSummary').innerHTML='<p class="pgrti-muted">Existing report submissions are unaffected. PG/RTI monitoring will activate after the new backend is deployed.</p>';}
  finally{busy=false;buttonBusy('#pgrtiRefresh',false);
