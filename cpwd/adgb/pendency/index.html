@@ -146,9 +146,11 @@ function sharedDirectoryUnits(){
 async function loadSharedDirectory(){
  const token=session()
  if(!token)throw Error('Administrator login is required to load the shared Office & Division Directory.')
- const result=await directoryJsonp('ipDirectoryBootstrap',{sessionToken:token})
+ const [result,authorityResult]=await Promise.all([
+  directoryJsonp('ipDirectoryBootstrap',{sessionToken:token}),
+  directoryJsonp('ipOfficerRegisterList',{sessionToken:token})
+ ])
  if(!result?.ok||!Array.isArray(result.parents)||!Array.isArray(result.offices))throw Error(result?.message||'The shared Office & Division Directory could not be loaded.')
- const authorityResult=await directoryJsonp('ipOfficerRegisterList',{sessionToken:token})
  if(!authorityResult?.ok||!Array.isArray(authorityResult.assignments))throw Error(authorityResult?.message||'The O/o ADG(B) RTI authority assignments could not be loaded.')
  const officerById=Object.fromEntries((authorityResult.officers||[]).map(o=>[o.officerId,o]))
  const authorities=authorityResult.assignments.filter(a=>['FAA','CPIO'].includes(a.responsibilityType)).map(a=>{
@@ -227,13 +229,10 @@ function startPortal(){
  if(!session()){
   startPage();return
  }
- busy=true;$('notice').textContent='Loading shared Office & Division Directory…'
- loadSharedDirectory().then(()=>{
-  $('notice').textContent='Loading private ADG(B) reports…'
-  return requestReport('read')
- }).then(result=>{
+ busy=true;$('notice').textContent='Loading RTI & PG reports and the shared Office Directory…'
+ Promise.all([loadSharedDirectory(),requestReport('read')]).then(([,result])=>{
  if(!Array.isArray(result.reports)||result.reports.length!==Math.min(30,result.version))throw Error('Incomplete report history.')
- historyList=result.reports;version=result.version;connected=true;busy=false;initDraftStorage()
+ historyList=result.reports;version=result.version;connected=true;busy=false
  if(version){shown=historyList.at(-1);draft=rebaseReportToDirectory(shown);startPage()}
  else{shown=draft={cfg:structuredClone(base),rows:[],date:today()};render(2)}
  }).catch(e=>{
@@ -338,6 +337,7 @@ function render(n=0){
  if(busy)return
  if(portalMode&&!connected&&[1,2,3].includes(n))return
  tab=n
+ if(portalMode&&connected&&(n===2||n===3)&&draftState==='idle')void initDraftStorage()
  $('tabs').innerHTML=['Dashboard','Setup & clone','Upload / Enter Pending Details','History','Office alerts','Report comparison'].map((t,i)=>portalMode&&!connected&&[1,2,3].includes(i)?'':btn(t,'render('+i+')',(i===2?'entryTab ':'')+(i===n?'on':''))).join('')+'<a href="../office-directory.html" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid #bed5e8;border-radius:9px;background:#eaf3fb;color:#164b78;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap">Office &amp; Division Directory ↗</a>'
  $('notice').textContent=bound?'Private spreadsheet • Drafts and published reports are stored separately when the draft backend is active.':'Browser preview • Data stays in this tab until refreshed. Use sample data here. Open Setup for private spreadsheet installation.'
  if(portalMode){
