@@ -18,7 +18,9 @@ for (const [index, source] of scripts.entries()) {
 
 assert.match(html, /async function load\(\)\{const r=await jsonp\('ipDirectoryBootstrap'/,
   'initial directory data must use the read-only JSONP bootstrap');
-assert.doesNotMatch(html, /async function load\(\)[\s\S]*?await loadAudit\(\)/,
+const directoryLoad = html.match(/async function load\(\)[\s\S]*?function fillParents/);
+assert.ok(directoryLoad, 'the primary directory loader must remain present');
+assert.doesNotMatch(directoryLoad[0], /loadAudit\(\)/,
   'audit history must not block the directory first render');
 assert.match(html, /function setupDirectoryLazyLoads\(\)/,
   'secondary directory panels must have a lazy-loading setup');
