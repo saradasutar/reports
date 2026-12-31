@@ -97,7 +97,7 @@ function sharedDirectoryUnits(){
   return children.length?[parent.name,...children.map(o=>o.officeName)].join('|'):''
  }).filter(Boolean)
 }
-async function loadSharedDirectory(){
+async async function loadSharedDirectory(){
  const token=session()
  if(!token)throw Error('Administrator login is required to load the shared Office & Division Directory.')
  const result=await directoryJsonp('ipDirectoryBootstrap',{sessionToken:token})
