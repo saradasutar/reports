@@ -44,12 +44,13 @@ assert.match(html, /Current draft · /, 'entry screen must display updated draft
 
 const script = scripts[0][1];
 const workflowSteps = [
-  'Step 2 — Generate the draft report for inspection',
-  'Step 3 — Review the generated report and confirm completeness',
-  'Step 4 — Publish final snapshot'
+  '1 · Generate draft &amp; preview',
+  'Step 3 · Verify the report',
+  '2 · Generate final copy',
+  '3 · Publish verified snapshot'
 ].map(label => html.indexOf(label));
-assert.ok(workflowSteps.every(index => index >= 0), 'generation, review and final publication steps must all be visible');
-assert.ok(workflowSteps[0] < workflowSteps[1] && workflowSteps[1] < workflowSteps[2], 'draft generation must precede report review and final publication');
+assert.ok(workflowSteps.every(index => index >= 0), 'draft generation, verification, final-copy and publication controls must all be visible');
+assert.ok(workflowSteps.every((index, i) => i === 0 || workflowSteps[i - 1] < index), 'draft generation must precede verification, final-copy generation and publication');
 assert.match(html, /Generate draft PDF preview/, 'first-stage PDF output must be generated as a preview');
 assert.match(html, /Generate draft JPEG preview/, 'first-stage JPEG output must be generated as a preview');
 assert.ok(html.indexOf('id="mainDownload"')>html.indexOf('id="mainShare"')&&html.indexOf('id="mainDownload"')-html.indexOf('id="mainShare"')<500&&html.includes('onclick="jpg()"'), 'RTI & PG summary must expose Download JPEG beside Share JPEG and use the download routine');
