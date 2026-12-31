@@ -104,9 +104,21 @@ function directoryChildForName(parentId,name,includeInactive=false){
 }
 function reportDivisionLabel(parentName,divisionName){
  const division=String(divisionName||'Unassigned')
- if(reportOfficerDisplay!=='officer'||!sharedDirectory)return division
- const parent=directoryParentForName(parentName,true),office=parent&&directoryChildForName(parent.id,division,true)
- return office?.officerName?division+' / '+office.officerName:division
+ if(reportOfficerDisplay!=='officer'||!sharedDirectory||!division||division==='Unassigned')return division
+ const key=v=>pdfNorm(v).replace(/[^a-z0-9]/g,'')
+ const parent=directoryParentForName(parentName,true)||sharedDirectory.parents.find(p=>directoryParentAliases(p).some(a=>key(a)===key(parentName)))
+ const office=parent&&(directoryChildForName(parent.id,division,true)||sharedDirectory.offices.find(o=>o.parentOfficeId===parent.id&&directoryChildAliases(o).some(a=>key(a)===key(division))))
+ const officer=String(office?.officerName||office?.concernedOfficerName||office?.officer||'').trim()
+ return officer?division+' / '+officer:division
+}
+function renderOfficerLabelPreview(){
+ const host=$('officerLabelPreview');if(!host)return
+ if($('regenOfficerDisplay')?.value!=='officer'){host.textContent='Division names only.';return}
+ if(!sharedDirectory){host.textContent='Officer directory is not loaded in this session. Sign in and reload the portal.';return}
+ const examples=(draft?.rows||[]).map(r=>[r[0],r[1]]).filter(x=>x[1]).slice(0,5)
+ const lines=examples.map(([p,d])=>({p,d,label:reportDivisionLabel(p,d)}))
+ const matched=lines.filter(x=>x.label!==x.d).length
+ host.innerHTML='<b>Officer-name check:</b> '+matched+' of '+lines.length+' sample divisions matched an officer name.'+(lines.length?'<ul>'+lines.map(x=>'<li>'+esc(x.p)+' · '+esc(x.label)+(x.label===x.d?' <span style="color:#a33">(officer name not found)</span>':'')+'</li>').join('')+'</ul>':' No division rows available yet.')+'<small>Names are read from the existing Office &amp; Division Directory.</small>'
 }
 function sharedDirectoryUnits(){
  if(!sharedDirectory)return []
@@ -965,7 +977,7 @@ function editor(){
    <div class="row">
     <label style="flex:1;min-width:190px">Report type<select id="regenScope" style="width:100%;min-height:42px"><option value="all">Combined · RTI &amp; PG</option><option value="rti">RTI only · RTI + Appeals</option><option value="pg">PG only · PG + Appeals</option></select></label>
     <label style="flex:1;min-width:170px">Summary format<select id="regenSummaryOutput" style="width:100%;min-height:42px"><option value="jpg">JPEG</option><option value="pdf">PDF</option></select></label><label style="flex:1;min-width:170px">Office-wise details format<select id="regenDetailsOutput" style="width:100%;min-height:42px"><option value="pdf">PDF</option><option value="jpg">JPEG</option></select></label>
-    <label style="flex:1;min-width:170px">Division label<select id="regenOfficerDisplay" style="width:100%;min-height:42px"><option value="name">Division name only</option><option value="officer">Division / concerned officer</option></select></label><label style="flex:1;min-width:170px">Office-wise table spacing<select id="regenTableDensity" style="width:100%;min-height:42px"><option value="standard">Standard</option><option value="compact">Compact</option><option value="extra">Extra compact</option></select></label><label style="flex:1;min-width:190px">Report contents<select id="regenLayout" style="width:100%;min-height:42px"><option value="both">Complete · Summary + Office-wise details</option><option value="summary">Executive summary only</option><option value="office">Office-wise details only</option></select></label>
+    <label style="flex:1;min-width:170px">Division label<select id="regenOfficerDisplay" style="width:100%;min-height:42px"><option value="name">Division name only</option><option value="officer">Division name + officer name</option></select><small id="officerLabelPreview" style="display:block;margin-top:5px;color:#40566d">Officer names are taken from the existing Office &amp; Division Directory.</small></label><label style="flex:1;min-width:170px">Office-wise table spacing<select id="regenTableDensity" style="width:100%;min-height:42px"><option value="standard">Standard</option><option value="compact">Compact</option><option value="extra">Extra compact</option></select></label><label style="flex:1;min-width:190px">Report contents<select id="regenLayout" style="width:100%;min-height:42px"><option value="both">Complete · Summary + Office-wise details</option><option value="summary">Executive summary only</option><option value="office">Office-wise details only</option></select></label>
    </div>
    <button class="go" id="generateDraftBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="regenerateDraft()">1 · Generate draft &amp; preview</button>
   </section>
@@ -975,7 +987,7 @@ function editor(){
    <p class="muted">The final PDF or JPEG will appear above with download links. You can inspect and save it before publishing the snapshot.</p>
   </section>
   <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>3 · Publish verified snapshot</button></div><p class="muted">Physical appeals remain in subsequent drafts until removed. Publishing saves the verified report in portal history. Generating the final file does not itself publish or overwrite an earlier snapshot.</p></section>`
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenSummaryOutput').value='jpg';$('regenDetailsOutput').value='pdf';$('regenOfficerDisplay').value=reportOfficerDisplay;$('regenTableDensity').value=reportTableDensity;$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenSummaryOutput').onchange=review;$('regenDetailsOutput').onchange=review;$('regenOfficerDisplay').onchange=()=>{reportOfficerDisplay=$('regenOfficerDisplay').value;review()};$('regenTableDensity').onchange=()=>{reportTableDensity=$('regenTableDensity').value;review()};renderDraftControls();review()
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenSummaryOutput').value='jpg';$('regenDetailsOutput').value='pdf';$('regenOfficerDisplay').value=reportOfficerDisplay;$('regenTableDensity').value=reportTableDensity;$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenSummaryOutput').onchange=review;$('regenDetailsOutput').onchange=review;$('regenOfficerDisplay').onchange=()=>{reportOfficerDisplay=$('regenOfficerDisplay').value;renderOfficerLabelPreview();review()};renderOfficerLabelPreview();$('regenTableDensity').onchange=()=>{reportTableDensity=$('regenTableDensity').value;review()};renderDraftControls();review()
 }
 async function exportMixedReport(d,prefix='DRAFT'){
  const host=$('generatedPreview'),items=[],so=$('regenSummaryOutput').value,dd=$('regenDetailsOutput').value;
