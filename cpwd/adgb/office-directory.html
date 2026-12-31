@@ -94,7 +94,7 @@ function authorityFindParent(id){return st.parents.find(p=>p.id===id)||null}
 function authoritySlotRows(){
  const actual=authorityState.rows,used=new Set(),out=[];
  function addSlot(parent,type,category,targetId,targetName){
-  const row=actual.find(a=>a.parentOfficeId===parent.id&&a.authorityType===type&&(type==='FAA'||(targetId?a.targetOfficeId===targetId:a.subjectCategory===category))&&a.status!=='LEGACY');
+  const row=actual.find(a=>a.parentOfficeId===parent.id&&a.authorityType===type&&(type==='FAA'||(targetId?a.targetOfficeId===targetId:a.subjectCategory===category))&&a.status==='ACTIVE');
   if(row){used.add(row.recordId);out.push(row);return}
   out.push({recordId:'',parentOfficeId:parent.id,parentOfficeName:parent.name,authorityType:type,subjectCategory:category||'COMMON',targetOfficeId:targetId||'',targetOfficeName:targetName||'Controlling office level',officerName:'',designation:'',email:'',mobile:'',status:'MISSING',effectiveFrom:'',effectiveTo:'',slotCategory:category||'COMMON'});
  }
