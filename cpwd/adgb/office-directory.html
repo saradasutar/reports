@@ -36,6 +36,14 @@
 <div id="cpioImportStatus" class="hint" style="margin-top:10px">No import staged.</div>
 <div class="table-wrap" style="margin-top:12px"><table style="min-width:1050px"><thead><tr><th>Source division</th><th>Controlling office</th><th>CPIO details</th><th>Existing directory match</th><th>Review</th></tr></thead><tbody id="cpioImportRows"><tr><td colspan="5" class="muted">Paste CSV and select Review matches.</td></tr></tbody></table></div>
 </section>
+<section class="panel" id="faaImportPanel">
+<div class="section-head"><h3>Main-office FAA contact import · review before updating</h3><span class="badge">Existing controlling offices only</span></div>
+<p class="hint">Use the same CSV columns as the CPIO import. Enter <strong>FAA</strong> in the division column. This updates the main-office contact used as FAA for CE(B), CE(HAL), SE&PD Bangalore, SE Mysore and SE Hubli. O/o ADG(B)'s special FAA remains in the separate ADG authority register. Empty designation, email or mobile cells preserve the current directory value.</p>
+<div class="field"><label>Paste main-office FAA CSV</label><textarea id="faaImportText" rows="5" style="width:100%;border:1px solid #cbd9e7;border-radius:8px;padding:10px;font:12px ui-monospace,monospace" placeholder="controlling_office,division,officer_name,designation,email,mobile"></textarea></div>
+<div class="actions" style="margin-top:10px"><button class="btn" id="faaImportPreview">Review FAA matches</button><button class="btn secondary" id="faaImportClear">Clear</button><button class="btn success" id="faaImportApply" disabled>Apply approved FAA updates</button></div>
+<div id="faaImportStatus" class="hint" style="margin-top:10px">No FAA import staged.</div>
+<div class="table-wrap" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Source office</th><th>FAA contact details</th><th>Existing controlling office</th><th>Review</th></tr></thead><tbody id="faaImportRows"><tr><td colspan="4" class="muted">Paste FAA CSV and select Review FAA matches.</td></tr></tbody></table></div>
+</section>
 <section class="panel"><div class="section-head"><h3>Office and division directory</h3><button class="btn" id="addBtn">＋ Add office / division</button></div><div class="toolbar"><div class="field"><label>Search office</label><input id="search" placeholder="Search by name or Office ID"></div><div class="field"><label>Controlling office</label><select id="parentFilter"><option value="ALL">All controlling offices</option></select></div><div class="field"><label>Status</label><select id="statusFilter"><option value="ALL">All</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div><button class="btn secondary" id="refresh">↻ Refresh</button></div><div class="table-wrap" style="margin-top:13px"><table><thead><tr><th>Office / division</th><th>Permanent Office ID</th><th>Controlling office</th><th>Division Head / CPIO contact</th><th>Status</th><th>Order</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <section class="panel"><div class="section-head"><h3>Change display order</h3><button class="btn secondary" id="saveOrder">Save order</button></div><div class="toolbar"><div class="field"><label>Controlling office</label><select id="orderParent"></select></div></div><div id="orderList" style="display:grid;gap:7px;margin-top:12px"></div><p class="hint">Use ↑ and ↓ to arrange active offices. Saving changes only the display sequence; Office IDs and historical records are not changed.</p></section>
 
@@ -196,6 +204,52 @@ async function applyCpioImport(){
  }
  await load();
  $('cpioImportStatus').textContent='Import finished: '+ok+' updated; '+failed.length+' failed; '+(cpioImportStage.length-approved.length)+' unmapped/skipped.'+(failed.length?' Details: '+failed.join(' | '):'');
+ btn.disabled=false;
+}
+let parentFaaStage=[];
+function renderParentFaaImport(){
+ const body=$('faaImportRows');
+ if(!parentFaaStage.length){body.innerHTML='<tr><td colspan="4" class="muted">No staged FAA rows.</td></tr>';$('faaImportApply').disabled=true;return}
+ const counts=new Map();parentFaaStage.forEach(r=>{if(r.parentId)counts.set(r.parentId,(counts.get(r.parentId)||0)+1)});
+ const duplicates=new Set([...counts].filter(([,n])=>n>1).map(([id])=>id));
+ body.innerHTML=parentFaaStage.map((r,i)=>{
+  const p=st.parents.find(x=>x.id===r.parentId);
+  const opts=st.parents.filter(x=>x.status==='ACTIVE'&&!authorityIsAdg(x)).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===r.parentId?'selected':'')+'>'+esc(x.name)+' · '+esc(x.id)+'</option>').join('');
+  const issue=!r.parentId?'Map to a controlling office':duplicates.has(r.parentId)?'Duplicate office mapping':!r.officer_name?'FAA name missing':'Ready for review';
+  return '<tr><td><strong>'+esc(r.controlling_office||'—')+'</strong><div class="muted">Source row '+r.sourceRow+'</div></td><td><strong>'+esc(r.officer_name||'Name not supplied')+'</strong><div class="muted">'+esc(r.designation||'Designation not stated')+' · '+esc(r.email||'Email not stated')+' · '+esc(r.mobile||'Mobile not stated')+'</div></td><td><select data-faa-target="'+i+'" style="min-width:230px"><option value="">Choose controlling office…</option>'+opts+'</select><div class="muted">'+esc(p?.officerName?'Current contact: '+p.officerName:'No current contact name')+'</div></td><td><span class="status '+(issue==='Ready for review'?'active':'inactive')+'">'+esc(issue)+'</span></td></tr>';
+ }).join('');
+ body.querySelectorAll('[data-faa-target]').forEach(el=>el.onchange=()=>{const r=parentFaaStage[Number(el.dataset.faaTarget)];r.parentId=el.value;r.parentName=st.parents.find(x=>x.id===r.parentId)?.name||'';renderParentFaaImport()});
+ $('faaImportApply').disabled=parentFaaStage.some(r=>!r.parentId||!r.officer_name||duplicates.has(r.parentId));
+}
+function stageParentFaaImport(){
+ try{
+  const rows=parseImportCsv($('faaImportText').value);
+  parentFaaStage=rows.map(r=>{
+   const p=importParent(r),valid=p&&!authorityIsAdg(p);
+   return {...r,parentId:valid?p.id:'',parentName:valid?p.name:r.controlling_office};
+  });
+  const mapped=parentFaaStage.filter(r=>r.parentId).length;
+  $('faaImportStatus').textContent=parentFaaStage.length+' FAA rows staged; '+mapped+' controlling offices matched. Review every mapping; blank source fields will not erase existing contacts.';
+  renderParentFaaImport();
+ }catch(e){$('faaImportStatus').textContent=e.message;say(e.message,false)}
+}
+async function applyParentFaaImport(){
+ if(!parentFaaStage.length)return;
+ const counts=new Map();parentFaaStage.forEach(r=>{if(r.parentId)counts.set(r.parentId,(counts.get(r.parentId)||0)+1)});
+ const hasDuplicates=[...counts.values()].some(n=>n>1);
+ if(parentFaaStage.some(r=>!r.parentId||!r.officer_name)||hasDuplicates)return say('Map every row to a unique active non-ADG controlling office and enter each FAA name.',false);
+ if(!confirm('Update '+parentFaaStage.length+' main-office FAA contact record(s)? Empty designation, email and mobile fields will preserve existing values. Permanent Office IDs and office names will not change.'))return;
+ const btn=$('faaImportApply');btn.disabled=true;let ok=0,failed=[];
+ for(const r of parentFaaStage){
+  const p=st.parents.find(x=>x.id===r.parentId);
+  if(!p){failed.push(r.controlling_office+': controlling office no longer exists');continue}
+  try{
+   await post('ipDirectoryParentSave',{sessionToken:st.token,officeId:p.id,officeName:p.name,securityCode:'',officerName:r.officer_name,officerDesignation:r.designation||p.officerDesignation||p.designation||'',email:r.email||p.email||'',mobile:r.mobile||p.mobile||''});
+   ok++;
+  }catch(e){failed.push(r.controlling_office+': '+e.message)}
+ }
+ await load();await loadAuthorities();
+ $('faaImportStatus').textContent='FAA import finished: '+ok+' updated; '+failed.length+' failed.'+(failed.length?' Details: '+failed.join(' | '):'');
  btn.disabled=false;
 }
 async function saveOffice(){if(!$('formParent').value)return say('Select an active controlling office.',false);if(!$('formName').value.trim())return say('Enter an office or division name.',false);try{$('saveOffice').disabled=true;$('saveOffice').textContent='Saving…';const r=await post('ipDirectorySave',{sessionToken:st.token,officeId:st.editId,parentOfficeId:$('formParent').value,officeName:$('formName').value,officerName:$('formOfficer').value,officerDesignation:$('formDesignation').value,email:$('formEmail').value,mobile:$('formMobile').value});$('modal').classList.add('hidden');say(r.message+(r.officeId?' Permanent ID: '+r.officeId+'.':''));await load()}catch(e){say(e.message,false)}finally{$('saveOffice').disabled=false;$('saveOffice').textContent='Save office'}}
@@ -530,5 +584,6 @@ $('addBtn').onclick=()=>openModal(null);$('closeModal').onclick=$('cancel').oncl
 $('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.edit||b.dataset.status||b.dataset.transfer;if(b.dataset.edit)openModal(st.offices.find(o=>o.officeId===id));else if(b.dataset.status)status(id,b.dataset.next);else if(b.dataset.transfer)transfer(id)});$('parentRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.parentEdit||b.dataset.parentStatus;if(b.dataset.parentEdit)openParentModal(st.parents.find(p=>p.id===id));else if(b.dataset.parentStatus)parentStatus(id,b.dataset.next)});$('parentOrderList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=Number(b.dataset.parentUp??b.dataset.parentDown);if(!Number.isInteger(i))return;const j=b.dataset.parentUp!==undefined?i-1:i+1;[st.parentOrder[i],st.parentOrder[j]]=[st.parentOrder[j],st.parentOrder[i]];const map=Object.fromEntries(st.parents.map(p=>[p.id,p]));$('parentOrderList').innerHTML=st.parentOrder.map((id,k)=>'<div style="display:flex;align-items:center;gap:9px;border:1px solid #dce6ef;padding:9px;border-radius:9px;background:#fff"><strong style="flex:1">'+esc(map[id].name)+'</strong><span class="muted">'+esc(id)+'</span><button class="btn secondary" data-parent-up="'+k+'" '+(k===0?'disabled':'')+'>↑</button><button class="btn secondary" data-parent-down="'+k+'" '+(k===st.parentOrder.length-1?'disabled':'')+'>↓</button></div>')});
 $('orderList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=Number(b.dataset.up??b.dataset.down);if(!Number.isInteger(i))return;const j=b.dataset.up!==undefined?i-1:i+1;[st.order[i],st.order[j]]=[st.order[j],st.order[i]];const p=$('orderParent').value;const arr=st.offices.filter(o=>o.parentOfficeId===p&&o.status==='ACTIVE').sort((a,b)=>a.sortOrder-b.sortOrder);const map=Object.fromEntries(arr.map(o=>[o.officeId,o]));$('orderList').innerHTML=st.order.map((id,k)=>'<div style="display:flex;align-items:center;gap:9px;border:1px solid #dce6ef;padding:9px;border-radius:9px;background:#fff"><strong style="flex:1">'+esc(map[id].officeName)+'</strong><span class="muted">'+esc(id)+'</span><button class="btn secondary" data-up="'+k+'" '+(k===0?'disabled':'')+'>↑</button><button class="btn secondary" data-down="'+k+'" '+(k===st.order.length-1?'disabled':'')+'>↓</button></div>')});
 $('cpioImportPreview').onclick=stageCpioImport;$('cpioImportClear').onclick=()=>{$('cpioImportText').value='';cpioImportStage=[];$('cpioImportStatus').textContent='No import staged.';renderCpioImport()};$('cpioImportApply').onclick=applyCpioImport;
+$('faaImportPreview').onclick=stageParentFaaImport;$('faaImportClear').onclick=()=>{$('faaImportText').value='';parentFaaStage=[];$('faaImportStatus').textContent='No FAA import staged.';renderParentFaaImport()};$('faaImportApply').onclick=applyParentFaaImport;
 async function init(){st.token=sessionStorage.getItem(TOKEN_KEY)||'';if(!st.token){$('guard').classList.remove('hidden');return}try{$('app').classList.remove('hidden');$('guard').classList.add('hidden');await load();await loadAuthorities()}catch(e){const message=String(e?.message||e||'Unknown error');if(/administrator.*required|admin.*only|unauthori[sz]ed|not authorized|invalid.*session|session.*expired|access denied/i.test(message)){$('app').classList.add('hidden');$('guard').classList.remove('hidden');$('guard').querySelector('p').textContent=message+' Sign in to the main ADG(B) portal and reopen this page.'}else{$('app').classList.remove('hidden');$('guard').classList.add('hidden');say('The page opened, but directory data could not be loaded. '+message+' Use Refresh to retry; your existing directory data has not been changed.',false)}}}init();})();
 </script></body></html>
