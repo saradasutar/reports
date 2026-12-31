@@ -579,6 +579,30 @@ function exportAuthorityCompletenessCsv(){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  say('Office-wise completeness CSV exported. Summary rows cover all active positions; detail rows follow the selected position filter.');
 }
+function printDirectory(parentId){
+ const includeInactive=$('printInactive')?.checked===true;
+ let parents=st.parents.filter(p=>p.status==='ACTIVE'||includeInactive);
+ if(parentId&&parentId!=='ALL')parents=parents.filter(p=>p.id===parentId);
+ parents=parents.slice().sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.name).localeCompare(String(b.name)));
+ if(!parents.length)return say('No controlling office is available for this print selection.',false);
+ const sections=parents.map((parent,index)=>{
+  const units=st.offices.filter(o=>o.parentOfficeId===parent.id&&(o.status==='ACTIVE'||includeInactive))
+   .slice().sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.officeName).localeCompare(String(b.officeName)));
+  const parentContact=[parent.officerName,parent.email,parent.mobile].filter(Boolean).join(' · ');
+  const rows=units.length?units.map((office,i)=>{
+   const contact=[office.email,office.mobile].filter(Boolean).join(' · ');
+   return '<tr><td class="num">'+(i+1)+'</td><td><strong>'+esc(office.officeName)+'</strong><small>Office ID: '+esc(office.officeId)+'</small></td><td>'+esc(office.officerName||'Not entered')+'</td><td>'+esc(contact||'—')+'</td><td><span class="'+(office.status==='ACTIVE'?'active':'inactive')+'">'+esc(office.status)+'</span></td></tr>';
+  }).join(''):'<tr><td colspan="5" class="empty">No subordinate units registered.</td></tr>';
+  return '<section class="office"><div class="office-head"><div><small>CONTROLLING OFFICE '+String(index+1).padStart(2,'0')+'</small><h2>'+esc(parent.name)+'</h2><p>Permanent Office ID: <strong>'+esc(parent.id)+'</strong></p></div><span class="status '+(parent.status==='ACTIVE'?'active':'inactive')+'">'+esc(parent.status)+'</span></div><div class="contact"><strong>Main-office head / FAA contact:</strong> '+esc(parentContact||'Not entered')+'</div><table><thead><tr><th class="num">No.</th><th>Subordinate office / division</th><th>Concerned officer</th><th>Email / mobile</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table><p class="unit-count">'+units.length+' registered subordinate unit(s)</p></section>';
+ }).join('');
+ const title=parentId&&parentId!=='ALL'?(parents[0]?.name||'Office directory'):'Portal-wide Office & Division Directory';
+ const win=window.open('','_blank');
+ if(!win)return say('Allow pop-ups to open the A4 office directory.',false);
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+
+ ' *{box-sizing:border-box}body{margin:0;color:#1d344b;font:10pt/1.45 Arial,sans-serif}header{border-bottom:2px solid #1c5e8b;padding:0 0 9px;margin-bottom:13px}h1{font-size:19pt;color:#123f69;margin:0 0 4px}header p{margin:0;color:#536a80;font-size:9pt}.generated{margin-top:5px;font-size:8pt;color:#65798b}.office{margin:0 0 14px;break-inside:avoid}.office-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:#edf4fa;border:1px solid #c9d8e5;border-left:4px solid #1c6894;padding:9px 11px}.office-head h2{font-size:13pt;color:#164c75;margin:2px 0}.office-head p{font-size:8pt;margin:0;color:#51677a}.office-head small{font-size:7pt;letter-spacing:.08em;font-weight:bold;color:#23715f}.contact{padding:7px 10px;background:#fafcfe;border:1px solid #dce5ec;border-top:0;font-size:8pt}table{width:100%;border-collapse:collapse;margin-top:5px}th{background:#174e78;color:white;text-align:left;font-size:7.5pt}th,td{border:1px solid #d8e1e9;padding:5px 6px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9fb}td strong{display:block}td small{display:block;color:#718194;font-size:7pt}.num{text-align:center;width:28px}.status{white-space:nowrap;border-radius:20px;padding:2px 6px;font-size:7pt;font-weight:bold}.active{background:#e5f4ec;color:#176145}.inactive{background:#fff0ef;color:#9c3431}.empty{text-align:center;color:#65798b;padding:10px}.unit-count{text-align:right;color:#63798b;font-size:7.5pt;margin:4px 0}.signature{margin:24px 0 0 auto;width:38%;border-top:1px solid #789;padding-top:5px;text-align:center;font-size:8pt;color:#52677a}@page{size:A4 portrait;margin:10mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.office{break-inside:avoid}}'+
+ '</style></head><body><header><h1>ADG(B), CPWD</h1><p>'+esc(title)+'</p><div class="generated">Generated on '+esc(new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' · '+(includeInactive?'Active and inactive records':'Active records only')+'</div></header>'+sections+'<div class="signature">Authorised Signatory<br>O/o ADG(B), CPWD</div><script>window.onload=()=>window.print()<\\/script></body></html>';
+ win.document.open();win.document.write(html);win.document.close();
+}
 function printAuthorityCompletenessA4(){
  const all=authorityCompletenessRows(),selected=$('completenessOfficeFilter').value||'ALL',filter=$('completenessFilter').value||'NEEDS';
  const parents=st.parents.filter(p=>p.status==='ACTIVE'&&(selected==='ALL'||p.id===selected)).slice().sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.name).localeCompare(String(b.name)));
