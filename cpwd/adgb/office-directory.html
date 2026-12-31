@@ -89,7 +89,7 @@ async function loadAudit(){try{const r=await post('ipDirectoryAudit',{sessionTok
 
 const authorityState={rows:[],officers:[],offices:[],editId:''};
 function authorityParentName(id){return st.parents.find(p=>p.id===id)?.name||id}
-function authorityIsAdg(p){return /ADG\s*\(?B\)?/i.test(String(p?.name||''))}
+function authorityIsAdg(p){return String(p?.id||'').toUpperCase()==='HEAD_OFFICE'||/ADG\s*\(?B\)?/i.test(String(p?.name||''))}
 function authorityFindParent(id){return st.parents.find(p=>p.id===id)||null}
 function authoritySlotRows(){
  const actual=authorityState.rows,used=new Set(),out=[];
