@@ -15,7 +15,7 @@
 .comp-empty{display:inline-block;padding:5px 8px;border-radius:99px;background:#fff0f1;color:#a52d3c;font-size:10px;font-weight:900}
 @media(max-width:900px){.comp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.comp-stats{gap:7px}.comp-stat{padding:9px}.comp-stat strong{font-size:19px}.comp-toolbar .field{max-width:none;min-width:100%}}
-</style></head><body>
+.comp-office-table{margin:12px 0}.comp-office-table table{min-width:900px}.comp-progress{height:7px;min-width:72px;background:#e7eef5;border-radius:99px;overflow:hidden}.comp-progress span{display:block;height:100%;background:#16846a;border-radius:99px}.comp-export{background:#087f70}.comp-export:hover{filter:brightness(.96)}</style></head><body>
 <header><div class="head"><div class="brand"><div class="seal">ADG(B)</div><div><h1>Portal-wide Office &amp; Division Directory</h1><p>Central reporting-unit master · shared ADG(B) workspaces</p></div></div><a class="back" href="./index.html">← ADG(B) Main Portal</a></div></header>
 <main><div class="intro"><div><div class="eyebrow">Administrator workspace</div><h2>One master directory for ADG(B)</h2><p>Manage controlling offices and their subordinate offices/divisions once for the entire ADG(B) portal. The same active master feeds regular submissions, Raw Data, 8th CPC and connected workspaces. IDs remain permanent; historical submissions are retained.</p></div><span class="badge">Permanent ID · Audit enabled</span></div>
 <div id="guard" class="panel hidden"><h3>Administrator login required</h3><p class="muted">Sign in to the ADG(B) portal using an Administrator account, then reopen this page.</p><a class="btn" href="./index.html">Open main portal</a></div>
@@ -46,9 +46,14 @@
 </div>
 <div class="hint">A position is marked <strong>Complete</strong> when officer name, designation, official email and mobile are all present. Missing fields are listed individually. Use <strong>Edit</strong> or <strong>Assign</strong> to update the existing source record; no duplicate officer register is created. This review does not change the consolidated-print filter.</div>
 <div class="comp-toolbar">
- <div class="field"><label>Show records</label><select id="completenessFilter"><option value="NEEDS">Needs attention only</option><option value="ALL">All active positions</option></select></div>
+ <div class="field"><label>Controlling office</label><select id="completenessOfficeFilter"><option value="ALL">All active controlling offices</option></select></div>
+ <div class="field"><label>Show positions</label><select id="completenessFilter"><option value="NEEDS">Needs attention only</option><option value="ALL">All active positions</option></select></div>
+ <button class="btn comp-export" id="exportCompletenessCsv">↓ Export office-wise CSV</button>
  <span id="completenessCount" class="muted"></span>
 </div>
+<h4 style="margin:16px 0 8px;color:#194a79">Office-wise completeness summary</h4>
+<div class="table-wrap comp-office-table"><table><thead><tr><th>Controlling office</th><th>Positions</th><th>Complete</th><th>Needs attention</th><th>Completion</th><th>Missing name</th><th>Designation</th><th>Email</th><th>Mobile</th><th>Review</th></tr></thead><tbody id="completenessOfficeRows"></tbody></table></div>
+<h4 style="margin:16px 0 8px;color:#194a79">Position-wise details</h4>
 <div class="table-wrap"><table style="min-width:920px"><thead><tr><th>Controlling office</th><th>Division / responsibility</th><th>Officer / designation</th><th>Missing particulars</th><th>Review status</th><th>Action</th></tr></thead><tbody id="completenessRows"></tbody></table></div>
 </section>
 <section class="panel"><div class="section-head"><h3>Recent directory audit</h3><button class="btn secondary" id="auditRefresh">Refresh audit</button></div><div class="table-wrap"><table style="min-width:720px"><thead><tr><th>Date / time</th><th>Administrator</th><th>Action</th><th>Office ID</th><th>Change</th><th>Details</th></tr></thead><tbody id="auditRows"></tbody></table></div></section>
@@ -218,28 +223,79 @@ function authorityCompletenessRows(){
  });
  return result;
 }
+function authorityCompletenessSummary(rows){
+ const map=new Map();
+ rows.forEach(r=>{
+  if(!map.has(r.parentId))map.set(r.parentId,{parentId:r.parentId,parentName:r.parentName,positions:0,complete:0,needs:0,missingName:0,missingDesignation:0,missingEmail:0,missingMobile:0});
+  const x=map.get(r.parentId);x.positions++;
+  if(!r.missing.length)x.complete++;else x.needs++;
+  if(r.missing.includes('Officer name'))x.missingName++;
+  if(r.missing.includes('Designation'))x.missingDesignation++;
+  if(r.missing.includes('Email'))x.missingEmail++;
+  if(r.missing.includes('Mobile'))x.missingMobile++;
+ });
+ return [...map.values()].sort((a,b)=>String(a.parentName).localeCompare(String(b.parentName)));
+}
 function renderAuthorityCompleteness(){
  const all=authorityCompletenessRows();
  const named=all.filter(r=>!!r.officerName).length;
  const complete=all.filter(r=>r.missing.length===0).length;
- const needs=all.length-complete;
  $('compTotal').textContent=all.length;
  $('compComplete').textContent=complete;
  $('compNamed').textContent=named;
- $('compNeeds').textContent=needs;
+ $('compNeeds').textContent=all.length-complete;
+ const officeSelect=$('completenessOfficeFilter'),selectedOffice=officeSelect.value||'ALL';
+ const offices=st.parents.filter(p=>p.status==='ACTIVE').slice().sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.name).localeCompare(String(b.name)));
+ officeSelect.innerHTML='<option value="ALL">All active controlling offices</option>'+offices.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ officeSelect.value=[...officeSelect.options].some(o=>o.value===selectedOffice)?selectedOffice:'ALL';
+ const summaries=authorityCompletenessSummary(all);
+ $('completenessOfficeRows').innerHTML=summaries.map(x=>{
+  const pct=x.positions?Math.round(x.complete/x.positions*100):0;
+  return '<tr><td><strong>'+esc(x.parentName)+'</strong><div class="muted">'+esc(x.parentId)+'</div></td><td>'+x.positions+'</td><td><strong>'+x.complete+'</strong></td><td>'+x.needs+'</td><td><div style="display:flex;align-items:center;gap:7px"><div class="comp-progress"><span style="width:'+pct+'%"></span></div><strong>'+pct+'%</strong></div></td><td>'+x.missingName+'</td><td>'+x.missingDesignation+'</td><td>'+x.missingEmail+'</td><td>'+x.missingMobile+'</td><td><button class="btn secondary" data-comp-review="'+esc(x.parentId)+'">Review</button></td></tr>';
+ }).join('')||'<tr><td colspan="10" class="muted">No active controlling offices were found.</td></tr>';
  const filter=$('completenessFilter')?.value||'NEEDS';
- const shown=filter==='ALL'?all:all.filter(r=>r.missing.length>0);
- $('completenessCount').textContent=shown.length+' of '+all.length+' active responsibility positions shown';
+ const withinOffice=all.filter(r=>officeSelect.value==='ALL'||r.parentId===officeSelect.value);
+ const shown=withinOffice.filter(r=>filter==='ALL'||r.missing.length>0);
+ $('completenessCount').textContent=shown.length+' of '+withinOffice.length+' positions shown';
  $('completenessRows').innerHTML=shown.map(r=>{
   const missing=r.missing.length?'<div class="comp-missing">'+r.missing.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>':'<span class="comp-good">All particulars entered</span>';
   const status=!r.officerName?'<span class="comp-empty">Officer not entered</span>':r.missing.length?'<span class="comp-needs">Needs update</span>':'<span class="comp-good">Complete</span>';
   let action='';
-  if(authorityIsAdg(r.parent)){
-   action=r.recordId?'<button class="btn secondary" data-comp-adg-edit="'+esc(r.recordId)+'">Edit officer</button>':'<button class="btn" data-comp-adg-add="'+esc(r.parentId)+'" data-comp-type="'+esc(r.role)+'" data-comp-category="'+esc(r.category)+'">＋ Assign</button>';
-  }else if(r.source==='PARENT')action='<button class="btn secondary" data-comp-parent="'+esc(r.parentId)+'">Edit main office</button>';
+  if(authorityIsAdg(r.parent))action=r.recordId?'<button class="btn secondary" data-comp-adg-edit="'+esc(r.recordId)+'">Edit officer</button>':'<button class="btn" data-comp-adg-add="'+esc(r.parentId)+'" data-comp-type="'+esc(r.role)+'" data-comp-category="'+esc(r.category)+'">＋ Assign</button>';
+  else if(r.source==='PARENT')action='<button class="btn secondary" data-comp-parent="'+esc(r.parentId)+'">Edit main office</button>';
   else action='<button class="btn secondary" data-comp-office="'+esc(r.targetId)+'">Edit division</button>';
   return '<tr><td><strong>'+esc(r.parentName)+'</strong><div class="muted">'+esc(r.parentId)+'</div></td><td><strong>'+esc(r.targetName)+'</strong><div class="muted">'+esc(r.role==='FAA'?'First Appellate Authority (FAA)':'Central Public Information Officer (CPIO)')+'</div></td><td><strong>'+esc(r.officerName||'—')+'</strong><div class="muted">'+esc(r.designation||'Designation not entered')+'</div></td><td>'+missing+'</td><td>'+status+'</td><td>'+action+'</td></tr>';
- }).join('')||'<tr><td colspan="6" class="muted">No records need attention for this selection. All active RTI responsibility positions have the required particulars.</td></tr>';
+ }).join('')||'<tr><td colspan="6" class="muted">No records need attention for this selection. All positions in this view have the required particulars.</td></tr>';
+}
+function csvSafe(value){
+ const valueText=String(value??'');
+ const first=valueText.charAt(0);
+ return ['=','+','-','@','\\t','\\r'].includes(first)?"'"+valueText:valueText;
+}
+function csvCell(value){
+ const valueText=csvSafe(value);
+ return '"'+valueText.replace(/"/g,'""')+'"';
+}
+function exportAuthorityCompletenessCsv(){
+ const all=authorityCompletenessRows();
+ const selected=$('completenessOfficeFilter').value||'ALL';
+ const filter=$('completenessFilter').value||'NEEDS';
+ const officeRows=authorityCompletenessSummary(all).filter(x=>selected==='ALL'||x.parentId===selected);
+ const detailRows=all.filter(r=>(selected==='ALL'||r.parentId===selected)&&(filter==='ALL'||r.missing.length>0));
+ const headers=['Row Type','Controlling Office','Office ID','Division / Special Role','Responsibility','Officer Name','Designation','Official Email','Mobile / Telephone','Review Status','Missing Particulars','Positions in Office','Complete Positions','Positions Needing Attention','Completion %','Missing Officer Name','Missing Designation','Missing Email','Missing Mobile'];
+ const rows=[];
+ officeRows.forEach(x=>{
+  const pct=x.positions?Math.round(x.complete/x.positions*100):0;
+  rows.push(['OFFICE SUMMARY',x.parentName,x.parentId,'','','','','','','','',x.positions,x.complete,x.needs,pct+'%',x.missingName,x.missingDesignation,x.missingEmail,x.missingMobile]);
+ });
+ detailRows.forEach(r=>rows.push(['POSITION DETAIL',r.parentName,r.parentId,r.targetName,r.role,r.officerName,r.designation,r.email,r.mobile,r.status,r.missing.join('; '),'','','','','','','','']));
+ const csv='\\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ const officeTag=selected==='ALL'?'All_Offices':(st.parents.find(p=>p.id===selected)?.id||'Office');
+ a.href=url;a.download='ADGB_RTI_Completeness_'+officeTag+'_'+new Date().toISOString().slice(0,10)+'.csv';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ say('Office-wise completeness CSV exported. Summary rows cover all active positions; detail rows follow the selected position filter.');
 }
 function authorityPopulateOfficers(selected){
  const select=$('authorityExistingOfficer'),previous=selected??select.value;
@@ -376,7 +432,8 @@ function printAuthorities(){
   '</style></head><body><header><h1>RTI Authority Register</h1><h2>'+esc(parent.name)+'</h2><div class="meta"><span>Office ID: '+esc(parent.id)+'</span><span>Generated: '+esc(new Date().toLocaleString())+'</span></div></header><p>'+esc(description)+'</p><table><thead><tr><th class="num">Sl.</th><th>Division / role</th><th>Responsibility</th><th>Officer / designation</th><th>Official email</th><th>Mobile</th><th>Status</th></tr></thead><tbody>'+(body||'<tr><td colspan="7">No responsibility entries found.</td></tr>')+'</tbody></table><div class="note">This printout reflects the selected office and the current directory records. Please update missing officer particulars in the Office &amp; Division Directory before issuing or circulating the register.</div><div class="sign"><div>Authorised Signatory<br>O/o ADG(B), CPWD</div></div><script>window.onload=()=>window.print()<\\/script></body></html>';
  win.document.open();win.document.write(html);win.document.close();
 }
-$('authorityClose').onclick=$('authorityCancel').onclick=()=>$('authorityModal').classList.add('hidden');$('authoritySave').onclick=saveAuthority;$('authorityFormType').onchange=authorityTypeChanged;$('authorityFormParent').onchange=authorityTypeChanged;$('authorityExistingOfficer').onchange=authorityExistingChanged;$('authorityRefresh').onclick=()=>loadAuthorities().catch(e=>say(e.message,false));$('authorityPrint').onclick=printAuthorities;$('authorityPrintAll').onclick=printAllAuthorities;['authorityParent','authorityTypeFilter','authorityStatusFilter'].forEach(id=>$(id).onchange=renderAuthorities);$('authoritySearch').oninput=renderAuthorities;$('completenessFilter').onchange=renderAuthorityCompleteness;
+$('authorityClose').onclick=$('authorityCancel').onclick=()=>$('authorityModal').classList.add('hidden');$('authoritySave').onclick=saveAuthority;$('authorityFormType').onchange=authorityTypeChanged;$('authorityFormParent').onchange=authorityTypeChanged;$('authorityExistingOfficer').onchange=authorityExistingChanged;$('authorityRefresh').onclick=()=>loadAuthorities().catch(e=>say(e.message,false));$('authorityPrint').onclick=printAuthorities;$('authorityPrintAll').onclick=printAllAuthorities;['authorityParent','authorityTypeFilter','authorityStatusFilter'].forEach(id=>$(id).onchange=renderAuthorities);$('authoritySearch').oninput=renderAuthorities;$('completenessFilter').onchange=renderAuthorityCompleteness;$('completenessOfficeFilter').onchange=renderAuthorityCompleteness;$('exportCompletenessCsv').onclick=exportAuthorityCompletenessCsv;
+$('completenessOfficeRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.compReview)return;$('completenessOfficeFilter').value=b.dataset.compReview;renderAuthorityCompleteness();$('authorityCompletenessPanel').scrollIntoView({behavior:'smooth',block:'start'})});
 $('completenessRows').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.compParent)openParentModal(st.parents.find(p=>p.id===b.dataset.compParent));
