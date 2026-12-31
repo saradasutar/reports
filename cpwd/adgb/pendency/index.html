@@ -1415,7 +1415,7 @@ function buildReportPDF(plan){
   })
   if(cases){
    const heading=(r,top,sh=19,gn=[''])=>{
-    const title=region?r[0]:r[1]||'Unassigned division'
+    const title=region?r[0]:reportDivisionLabel(r[0],r[1]||'Unassigned division')
     box(26,top,543,sh,pdfColor(theme.soft))
     box(26,top,4,sh,blue)
     txt(36,top+13,title,11,true,navy,plan.withNotes?385:519)
