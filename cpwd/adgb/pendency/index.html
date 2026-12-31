@@ -148,9 +148,14 @@ async function loadSharedDirectory(){
  if(!token)throw Error('Administrator login is required to load the shared Office & Division Directory.')
  const result=await directoryJsonp('ipDirectoryBootstrap',{sessionToken:token})
  if(!result?.ok||!Array.isArray(result.parents)||!Array.isArray(result.offices))throw Error(result?.message||'The shared Office & Division Directory could not be loaded.')
- const authorityResult=await directoryJsonp('ipAuthorityList',{sessionToken:token})
- if(!authorityResult?.ok||!Array.isArray(authorityResult.authorities))throw Error(authorityResult?.message||'The RTI authority register could not be loaded.')
- sharedDirectory={parents:result.parents,offices:result.offices,authorities:authorityResult.authorities,loadedAt:new Date().toISOString()}
+ const authorityResult=await directoryJsonp('ipOfficerRegisterList',{sessionToken:token})
+ if(!authorityResult?.ok||!Array.isArray(authorityResult.assignments))throw Error(authorityResult?.message||'The O/o ADG(B) RTI authority assignments could not be loaded.')
+ const officerById=Object.fromEntries((authorityResult.officers||[]).map(o=>[o.officerId,o]))
+ const authorities=authorityResult.assignments.filter(a=>['FAA','CPIO'].includes(a.responsibilityType)).map(a=>{
+  const officer=officerById[a.officerId]||{}
+  return {assignmentId:a.assignmentId,parentOfficeId:a.parentOfficeId,parentOfficeName:a.parentOfficeName||'',authorityType:a.responsibilityType==='FAA'?'FAA':a.responsibilityType,subjectCategory:a.subjectCategory||'COMMON',officerId:a.officerId,officerName:officer.name||'',designation:officer.designation||'',email:officer.email||'',mobile:officer.mobile||'',effectiveFrom:a.effectiveFrom||'',effectiveTo:a.effectiveTo||'',status:a.status||'ACTIVE'}
+ })
+ sharedDirectory={parents:result.parents,offices:result.offices,authorities,loadedAt:new Date().toISOString()}
  const units=sharedDirectoryUnits()
  if(!units.length)throw Error('No active offices/divisions are registered. Open Office & Division Directory and add or reactivate the required units.')
  base.units=units
