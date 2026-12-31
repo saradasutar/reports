@@ -139,7 +139,7 @@ function authorityTypeChanged(){
  if(cpio&&!adg)authorityPopulateTargets(p?.id||'',$('authorityTargetOffice').value);
 }
 async function loadAuthorities(){
- const r=await post('ipOfficerRegisterList',{sessionToken:st.token});
+ const r=await jsonp('ipOfficerRegisterList',{sessionToken:st.token});
  authorityState.officers=Array.isArray(r.officers)?r.officers:[];
  authorityState.offices=Array.isArray(r.offices)?r.offices:st.offices;
  const officerMap=Object.fromEntries(authorityState.officers.map(o=>[o.officerId,o]));
