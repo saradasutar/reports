@@ -164,7 +164,7 @@ function portalHome(){
  $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
 }
 function sameReport(a,b){
- const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],noteModeFor(d)]
+ const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],noteModeFor(d),d.disposedCases||[]]
  return !!a && !a.demo && JSON.stringify(fields(a))===JSON.stringify(fields(b))
 }
 async function saveChecked(d){
@@ -317,7 +317,20 @@ const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0
 let reportScope='all',reportExportLayout='both'
 let generatedDraftSignature='',generatedPreviewUrls=[]
 function draftGenerationFingerprint(d){
- return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],noteModeFor(d),reportScope,reportExportLayout,$('regenSummaryOutput')?.value||'jpg',$('regenDetailsOutput')?.value||'pdf'])
+ return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],d.disposedCases||[],noteModeFor(d),reportScope,reportExportLayout,$('regenSummaryOutput')?.value||'jpg',$('regenDetailsOutput')?.value||'pdf'])
+}
+function deriveDisposedCases(d){
+ const prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1);
+ if(!prev)return Array.isArray(d.disposedCases)?d.disposedCases:[];
+ const archived=Array.isArray(prev.disposedCases)?prev.disposedCases.slice():[];
+ const active=new Set(archived.map(x=>String(x.category)+'|'+String(x.registrationNo).toUpperCase()));
+ for(const r of prev.rows||[]){
+  const key=String(r[2])+'|'+String(r[3]).toUpperCase();
+  if(d.rows.some(x=>String(x[2])+'|'+String(x[3]).toUpperCase()===key)||active.has(key))continue;
+  archived.push({office:r[0],division:r[1],category:r[2],registrationNo:r[3],receiptDate:r[4],disposedOn:d.date,disposalBasis:'Not present in newly uploaded report'});
+  active.add(key);
+ }
+ return archived
 }
 function clearGeneratedPreview(message=''){
  generatedPreviewUrls.forEach(url=>URL.revokeObjectURL(url));generatedPreviewUrls=[]
@@ -1007,7 +1020,7 @@ function parse(text=$('raw').value){
  ids.add(k+'|'+id.toUpperCase());const note=checkedNote(entries[i][5]);if(note)notes.set(caseKey(r),note)
  })
  const officeNotes=Array.from(document.querySelectorAll('.officeNoteInput')).flatMap(el=>{const n=checkedNote(el.value),o=names(draft.cfg)[Number(el.dataset.officeIndex)];return o&&n?[[o,n]]:[]})
- return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,noteMode:$('noteMode')?.value||'inline',printNotes:($('noteMode')?.value||'inline')!=='none'}
+ return {cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes,disposedCases:deriveDisposedCases({cfg:draft.cfg,date,rows,caseNotes:noteTuples(rows,notes),officeNotes}),noteMode:$('noteMode')?.value||'inline',printNotes:($('noteMode')?.value||'inline')!=='none'}
 }
 function review(){
  try{
@@ -1024,8 +1037,8 @@ function review(){
    return
   }
   if(step){step.hidden=false;step.open=true}
-  const prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1),missing=(prev?.rows||[]).filter(r=>!d.rows.some(x=>x[2]===r[2]&&x[3].toUpperCase()===r[3].toUpperCase()))
-  host.innerHTML='<p class=red>'+esc(missing.length?'Missing since last publication. Check the generated report carefully before confirming removal — '+missing.map(r=>r[3]).join(', '):'')+'</p><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
+  const autoDisposed=d.disposedCases||[]
+  host.innerHTML='<section style="padding:10px 12px;border:1px solid #9bcdb8;background:#effaf5;border-radius:9px;margin:8px 0"><b style="color:#087b58">Automatic disposal reconciliation</b><p style="margin:5px 0">'+(autoDisposed.length?autoDisposed.length+' case(s) from earlier published reports are automatically treated as disposed because they are absent from this newly uploaded report. They will be excluded from pending totals and retained in the disposed-case history.':'No earlier cases are missing from this report.')+'</p>'+(autoDisposed.length?'<details><summary>View disposed case references</summary><ul>'+autoDisposed.map(x=>'<li>'+esc(x.registrationNo)+' · '+esc(x.category)+' · '+esc(x.office)+'</li>').join('')+'</ul></details>':'')+'</section><b>Confirm each source, including nil returns, across all offices</b><div class=row>'+labels.map(l=>'<label><input type=checkbox class=verify>'+l+' ('+d.rows.filter(r=>r[2]===l).length+')</label>').join('')+'</div><b>Confirm each office return is complete, including all five categories and physical appeals</b><div class=row>'+groups(d).map(([n,a],i)=>'<label><input type=checkbox class=officeVerify value="'+i+'">'+esc(n)+' ('+a.length+')</label>').join('')+'</div>'
   const update=()=>{const complete=document.querySelectorAll('.verify:checked').length===labels.length&&document.querySelectorAll('.officeVerify:checked').length===d.cfg.units.length;if(publishButton)publishButton.disabled=!complete;const finalButton=$('finalCopyBtn');if(finalButton)finalButton.disabled=!complete}
   host.querySelectorAll('.verify,.officeVerify').forEach(el=>el.addEventListener('change',update));update()
  }catch(e){const host=$('review');if(host)host.textContent=e.message}
@@ -1059,11 +1072,12 @@ function publish(){
   if(pdfImportNeedsConfirmation&&!confirm('At least one selected PDF did not produce individual case rows. Have you checked every PDF and manually entered all pending cases that were not extracted? If the source is genuinely NIL, confirm that zero pending is correct. Cancel to return to the draft.'))return
   if(document.querySelectorAll('.verify:checked').length!==5)return alert('Verify all five categories after inspecting the generated report.')
   if(document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)return alert('Confirm every office return after inspecting the generated report.')
+  d.disposedCases=deriveDisposedCases(d)
   d.verifiedOffices=names(d.cfg)
   d.verifiedCategories=labels.slice()
   if((d.caseNotes.length||d.officeNotes.length)&&(portalMode||bound)&&!draftCanPublishNotes)return alert('Private notes can be exported now, but publishing notes requires the matching backend upgrade. Save or regenerate the draft first.')
   if(!d.caseNotes.length&&!d.officeNotes.length){delete d.caseNotes;delete d.officeNotes;delete d.printNotes;delete d.noteMode}
-  if(!confirm('Save '+d.rows.length+' cases for '+d.date+'? Confirm all office returns, omissions and review limits.'))return
+  if(!confirm('Save '+d.rows.length+' pending cases for '+d.date+'? '+(d.disposedCases?.length||0)+' earlier case(s) absent from this report will be recorded as disposed. Confirm the uploaded report is complete and all office returns are correct.'))return
   const done=()=>{pdfImportNeedsConfirmation=false;busy=false;historyList.push(d);draft=structuredClone(d);shown=d;render()}
   if(portalMode){
    if(!connected)return alert('Administrator access required.')
