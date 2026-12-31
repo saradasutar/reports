@@ -943,7 +943,7 @@ function editor(){
    <button class="go" id="finalCopyBtn" onclick="generateFinalCopy()" disabled style="width:100%;min-height:46px;margin-top:12px">2 · Generate final copy</button>
    <p class="muted">The final PDF or JPEG will appear above with download links. You can inspect and save it before publishing the snapshot.</p>
   </section>
-  <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>3 · Publish verified snapshot</button></div><p class="muted">Physical appeals remain in subsequent drafts until removed. Publishing saves the verified report in portal history. Generating the final file does not itself publish or overwrite an earlier snapshot.</p></section>
+  <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>3 · Publish verified snapshot</button></div><p class="muted">Physical appeals remain in subsequent drafts until removed. Publishing saves the verified report in portal history. Generating the final file does not itself publish or overwrite an earlier snapshot.</p></section>`
  divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenOutput').value='pdf';$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenOutput').onchange=review;renderDraftControls();review()
 }
 function regenerateDraft(output){
