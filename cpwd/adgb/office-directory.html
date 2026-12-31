@@ -201,10 +201,10 @@ async function applyCpioImport(){
  const btn=$('cpioImportApply');btn.disabled=true;let ok=0,failed=[];
  for(const r of approved){
   const o=st.offices.find(x=>x.officeId===r.targetId);if(!o){failed.push(r.division+': target no longer exists');continue}
-  try{await post('ipDirectorySave',{sessionToken:st.token,officeId:o.officeId,parentOfficeId:o.parentOfficeId,officeName:o.officeName,officerName:r.officer_name,officerDesignation:r.designation,email:r.email,mobile:r.mobile});ok++}
+  try{await post('ipDirectorySave',{sessionToken:st.token,officeId:o.officeId,parentOfficeId:o.parentOfficeId,officeName:o.officeName,officerName:r.officer_name||o.officerName||'',officerDesignation:r.designation||o.officerDesignation||'',email:r.email||o.email||'',mobile:r.mobile||o.mobile||''});ok++}
   catch(e){failed.push(r.division+': '+e.message)}
  }
- await load();
+ await load();await loadAuthorities();
  $('cpioImportStatus').textContent='Import finished: '+ok+' updated; '+failed.length+' failed; '+(cpioImportStage.length-approved.length)+' unmapped/skipped.'+(failed.length?' Details: '+failed.join(' | '):'');
  btn.disabled=false;
 }
