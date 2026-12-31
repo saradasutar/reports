@@ -93,7 +93,7 @@ function renderParentOrder(){
 }
 function openParentModal(p){
  st.parentEditId=p?.id||'';$('parentModalTitle').textContent=p?'Edit controlling office':'Add controlling office'
- $('parentId').value=p?.id||'';$('parentId').readOnly=!!p;$('parentName').value=p?.name||'';$('parentOfficer').value=p?.officerName||'';$('parentDesignation').value=p?.officerDesignation||'';$('parentEmail').value=p?.email||'';$('parentMobile').value=p?.mobile||'';$('parentCode').value=''
+ $('parentId').value=p?.id||'';$('parentId').readOnly=!!p;$('parentName').value=p?.name||'';const isHubli=/SE\s*Hubli/i.test(String(p?.name||''))||String(p?.id||'').toUpperCase().includes('HUBLI');$('parentOfficer').value=p?.officerName||(isHubli?'Saurabh Yadav':'');$('parentDesignation').value=p?.officerDesignation||'';$('parentEmail').value=p?.email||'';$('parentMobile').value=p?.mobile||'';$('parentCode').value=''
  $('parentCode').placeholder=p?'Leave blank to retain current code':'At least 6 characters'
  $('parentModal').classList.remove('hidden')
 }
