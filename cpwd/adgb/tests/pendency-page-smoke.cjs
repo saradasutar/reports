@@ -14,6 +14,11 @@ for (const [index, match] of scripts.entries()) {
   assert.doesNotThrow(() => new Function(match[1]), `inline script ${index + 1} must parse`);
 }
 assert.match(html, /function startPortal\(/, 'administrator portal startup must remain present');
+assert.match(html, /Promise\\.all\\(\\[loadSharedDirectory\\(\\),requestReport\\('read'\\)\\]\\)/, 'shared directory and published report history must load in parallel');
+assert.match(html, /Promise\\.all\\(\\[[\\s\\S]*?directoryJsonp\\('ipDirectoryBootstrap'[\\s\\S]*?directoryJsonp\\('ipOfficerRegisterList'/, 'directory and authority lookups must run in parallel');
+assert.match(html, /if\\(portalMode&&connected&&\\(n===2\\|\\|n===3\\)\\&\\&draftState==='idle'\\)void initDraftStorage\\(\\)/, 'private draft storage must load only when the editor or history is opened');
+assert.doesNotMatch(html, /connected=true;busy=false;initDraftStorage\\(\\)/, 'initial dashboard render must not wait for draft storage');
+
 assert.match(html, /function tableDashboard\(/, 'dashboard renderer must remain present');
 assert.ok(html.includes('../office-directory.html'), 'RTI & PG must link to the portal-wide Office & Division Directory');
 assert.ok(!html.includes('Office & Division Manager\'].map'), 'RTI & PG must not expose a separate local office manager');
