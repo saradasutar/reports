@@ -306,7 +306,7 @@ const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0
 let reportScope='all',reportExportLayout='both'
 let generatedDraftSignature='',generatedPreviewUrls=[]
 function draftGenerationFingerprint(d){
- return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],noteModeFor(d),reportScope,reportExportLayout])
+ return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],noteModeFor(d),reportScope,reportExportLayout,$('regenOutput')?.value||'pdf'])
 }
 function clearGeneratedPreview(message=''){
  generatedPreviewUrls.forEach(url=>URL.revokeObjectURL(url));generatedPreviewUrls=[]
@@ -944,7 +944,7 @@ function editor(){
    <p class="muted">The final PDF or JPEG will appear above with download links. You can inspect and save it before publishing the snapshot.</p>
   </section>
   <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>3 · Publish verified snapshot</button></div><p class="muted">Physical appeals remain in subsequent drafts until removed. Publishing saves the verified report in portal history. Generating the final file does not itself publish or overwrite an earlier snapshot.</p></section>
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenOutput').value='pdf';$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};renderDraftControls();review()
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenOutput').value='pdf';$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenOutput').onchange=review;renderDraftControls();review()
 }
 function regenerateDraft(output){
  try{const d=parse(),scope=$('regenScope').value,mode=$('regenLayout').value;reportScope=scope;reportExportLayout=mode;draft=shown=d;generatedDraftSignature='';review();queueDraftSave(d,true);clearGeneratedPreview('Generating your draft preview…');exportImportedReport(scopedReport(d,scope),mode,output).then(ok=>{if(!ok)return;generatedDraftSignature=draftGenerationFingerprint(d);const note=document.createElement('p');note.style.cssText='padding:9px;background:#eaf5ed;border:1px solid #b9d8bf;border-radius:8px;font-weight:700';note.textContent='Draft ready. Inspect the report above, then complete the verification checklist below.';$('generatedPreview').prepend(note);review()})}catch(e){alert(e.message)}
