@@ -958,7 +958,7 @@ function editor(){
  <h3 class="entryManual">Enter a case manually</h3><div class=row><select id=office onchange="divisions()">${names(draft.cfg).map(n=>'<option>'+esc(n)+'</option>').join('')}</select><select id=division></select><select id=kind>${labels.map(l=>'<option>'+l+'</option>').join('')}</select><input id=ref placeholder="Registration number"><label>Received <input type=date id=received></label><input id="manualNote" maxlength="160" placeholder="Note (optional)"><button onclick="addRow()">Add row</button></div>
  <p>Paste five columns from Excel, or add a sixth optional note column (tab separated; no headers). Dates use YYYY-MM-DD.</p><b>Office · Division · Category · Registration number · Receipt date · Note</b>
  <textarea id=raw rows=10 wrap=off>${esc(rawReport(draft))}</textarea><div class="row" style="margin:8px 0"><button type="button" class="go" onclick="smartValidatePaste()">Check &amp; suggest corrections</button><button type="button" onclick="clearPasteValidation()">Clear validation</button></div><div id="pasteValidation" role="status" aria-live="polite"></div><details style="margin:8px 0"><summary>Office-wise notes (optional)</summary>${names(draft.cfg).map((name,i)=>'<label style="display:block;margin:6px 0">'+esc(name)+'<textarea class="officeNoteInput" data-office-index="'+i+'" maxlength="160" rows="2" style="width:100%">'+esc(officeNote(draft,name))+'</textarea></label>').join('')}</details><label>How to display optional notes <select id="noteMode"><option value="inline">Bold note below each relevant case (recommended)</option><option value="column">Separate Notes column</option><option value="none">Do not include notes in report output</option></select></label><p class="muted">The note field is available for every RTI, PG and combined report. Empty notes are not displayed. Office-level notes appear below the office heading in inline mode.</p>
- <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button></div>
+ <div id="caseEditList"></div><div id="draftControls"></div><div class=row><button onclick="showCaseEditor()">Edit cases individually</button><button type="button" class="go" onclick="renderCaseGrid()">Open editable table</button></div><div id="caseGrid" style="margin-top:10px"></div>
   <section class="scopePanel" style="border:1px solid #b8cfe5;background:#f7faff;margin-top:16px">
    <h3>Step 2 · Prepare the report</h3><p class="muted">Choose once. The same selection is used for the draft preview and final copy.</p>
    <div class="row">
@@ -992,6 +992,17 @@ function regenerateDraft(){
 }
 async function generateFinalCopy(){
  try{const d=parse(),signature=draftGenerationFingerprint(d);if(!generatedDraftSignature||generatedDraftSignature!==signature)throw Error('Generate and inspect a fresh draft before creating the final copy.');if(document.querySelectorAll('.verify:checked').length!==5||document.querySelectorAll('.officeVerify:checked').length!==d.cfg.units.length)throw Error('Complete all category and office verification checks first.');const scope=$('regenScope').value,mode=$('regenLayout').value;const result=mode==='both'?await exportMixedReport(scopedReport(d,scope),'FINAL'):await exportImportedReport(scopedReport(d,scope),mode,mode==='summary'?$('regenSummaryOutput').value:$('regenDetailsOutput').value,'FINAL');if(!result)throw Error('The final copy could not be generated.');$('generatedPreview').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){alert(e.message)}
+}
+function renderCaseGrid(){
+ const host=$('caseGrid'),raw=$('raw').value,rows=raw.split('\n').filter(x=>x.trim()).map(x=>x.split('\t')),officeOptions=names(draft.cfg)
+ host.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>Editable case register · '+rows.length+' rows</b><button type="button" class="go" onclick="saveCaseGrid()">Save table changes</button></div><div style="overflow:auto;max-height:62vh;border:1px solid #cbd8e5;border-radius:9px"><table id="caseGridTable" style="min-width:1050px;text-align:left"><thead><tr><th>#</th><th>Office</th><th>Division</th><th>Category</th><th>Registration number</th><th>Receipt date</th><th>Note</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><select class="cgOffice" style="width:100%;min-width:120px">'+officeOptions.map(x=>'<option '+(x===r[0]?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></td><td><input class="cgDivision" value="'+esc(r[1]||'')+'" style="width:100%;min-width:120px"></td><td><select class="cgCategory" style="width:100%">'+labels.map(x=>'<option '+(x===r[2]?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></td><td><input class="cgReg" value="'+esc(r[3]||'')+'" style="width:100%;min-width:190px"></td><td><input class="cgDate" type="date" value="'+esc(r[4]||'')+'" style="width:100%;min-width:145px"></td><td><input class="cgNote" value="'+esc(r[5]||'')+'" maxlength="160" style="width:100%;min-width:150px"></td></tr>').join('')+'</tbody></table></div><p class="muted">Edit cells directly, then save the table. The original paste area remains available.</p>'
+}
+function saveCaseGrid(){
+ const table=$('caseGridTable');if(!table)return
+ const rows=[...table.querySelectorAll('tbody tr')].map(tr=>[tr.querySelector('.cgOffice').value,tr.querySelector('.cgDivision').value.trim(),tr.querySelector('.cgCategory').value,tr.querySelector('.cgReg').value.trim(),tr.querySelector('.cgDate').value,tr.querySelector('.cgNote').value.trim()])
+ $('raw').value=rows.map(r=>r.join('\t')).join('\n')
+ try{const d=parse();draft=d;review();scheduleEditorDraft();$('pasteValidation').innerHTML='<section style="background:#effaf5;border:1px solid #9bcdb8;padding:10px;border-radius:8px"><b>Editable table saved to the draft.</b> '+rows.length+' case rows updated.</section>'}
+ catch(e){$('pasteValidation').innerHTML='<section style="background:#fff4f2;border:1px solid #d9a7a7;padding:10px;border-radius:8px"><b>Not saved:</b> '+esc(e.message)+'</section>'}
 }
 function showCaseEditor(){
  try{
@@ -1056,7 +1067,12 @@ function smartValidatePaste(){
 }
 function parse(text=$('raw').value){
  // Reconcile a saved draft with the active shared directory before validating its rows.
- if(sharedDirectory&&draft?.cfg)draft=rebaseReportToDirectory(draft)
+ if(sharedDirectory&&draft?.cfg){
+  const current=rebaseReportToDirectory(draft),active=sharedDirectoryUnits()
+  const legacy=current.cfg.units.filter(unit=>!active.some(x=>normField(x.split('|')[0])===normField(unit.split('|')[0])))
+  current.cfg=Object.assign({},current.cfg,{units:[...active,...legacy]})
+  draft=current
+ }
  const date=$('day').value,entries=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set(),rows=entries.map(r=>r.slice(0,5)),notes=new Map()
  if(!date||date>today())throw Error('Report date is missing or later than today. Check the report date field.')
  rows.forEach((r,i)=>{
