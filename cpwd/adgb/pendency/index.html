@@ -33,6 +33,7 @@ const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;')
 const labels=['RTI','RTI Appeal','PG','PG Appeal','Physical PG Appeal'],colors=['#1964cb','#5141b8','#007669','#ab5308','#8834ad','#102f53']
 const base={name:'CPWD • O/o ADG(B), Bengaluru',units:['ADG(B)|Admin|QA','CE(B)|HQ|D1|D2|D3|D4|HORT|ED1|ED2','CE(HAL)|HQ|HALPD-I|HALPD-II|HALPD-III|HALPED','SE&PD|HQ|PD1|PD2|PED','SE Mysore|HQ|EE Mysore|EE(E) Mysore|EE Challakere|EE Mangalore','SE Hubli|HQ|EE(C) Hubli|EE(E) Hubli|EE(C) Kalaburagi'],limits:[30,30,21,30,30]}
 const bound=!!window.google?.script?.run, today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+const fallbackOfficeUnits=[...base.units]
 const demo={cfg:base,date:'2026-12-26',demo:true,rows:[]}
 ;[[[12]],[[24,14,38,7],[26],[45,16,18],[19]],[[22,9,6],[],[12,15],[64]],[],[[21,13,7,5],[72],[14,26],[],[24]],[[18,34,14],[22],[19,8,15],[36],[78]]].forEach((a,i)=>a.forEach((b,k)=>b.forEach(age=>demo.rows.push([base.units[i].split('|')[0],'Admin,D1,D1,D3,HORT,ED1,D1,D1,D3,ED1,HALPD-I,HALPD-II,HALPED,HALPD-I,HALPD-II,HALPD-I,EE Mysore,EE Mangalore,EE Mangalore,EE Mangalore,EE Challakere,EE Mysore,EE Challakere,EE Mysore,EE(C) Hubli,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Hubli,EE(C) Hubli,HQ,EE(C) Hubli,EE(C) Hubli'.split(',')[demo.rows.length],labels[k],'SAMPLE-'+(demo.rows.length+1),new Date(Date.parse(demo.date)-age*86400000).toISOString().slice(0,10)]))))
 const portalMode=window.location?.hostname==='saradasutar.github.io'
@@ -1070,7 +1071,8 @@ function parse(text=$('raw').value){
  if(sharedDirectory&&draft?.cfg){
   const current=rebaseReportToDirectory(draft),active=sharedDirectoryUnits()
   const legacy=current.cfg.units.filter(unit=>!active.some(x=>normField(x.split('|')[0])===normField(unit.split('|')[0])))
-  current.cfg=Object.assign({},current.cfg,{units:[...active,...legacy]})
+  const merged=[...active,...fallbackOfficeUnits,...legacy],unique=merged.filter((unit,i)=>merged.findIndex(x=>normField(x.split('|')[0])===normField(unit.split('|')[0]))===i)
+  current.cfg=Object.assign({},current.cfg,{units:unique})
   draft=current
  }
  const date=$('day').value,entries=text.split('\n').filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim())),ids=new Set(),rows=entries.map(r=>r.slice(0,5)),notes=new Map()
