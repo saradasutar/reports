@@ -110,8 +110,8 @@ function authorityForOffice(parentName){
 }
 function authorityReportText(parentName){
  const a=authorityForOffice(parentName),parts=[]
- if(a.aa)parts.push('AA/FAA: '+a.aa.officerName+' ('+a.aa.designation+')')
- if(a.cpios.length)parts.push('CPIO: '+a.cpios.map(c=>c.subjectCategory+' - '+c.officerName).join('; '))
+ if(a.aa)parts.push('FAA: '+a.aa.officerName+' ('+a.aa.designation+')')
+ if(a.cpios.length)parts.push(...a.cpios.map(c=>'CPIO'+(c.targetOfficeName?' · '+c.targetOfficeName:c.subjectCategory?' · '+c.subjectCategory:'')+': '+c.officerName+' ('+c.designation+')'))
  return parts.join(' | ')
 }
 function reportDivisionLabel(parentName,divisionName){
