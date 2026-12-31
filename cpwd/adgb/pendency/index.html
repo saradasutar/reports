@@ -105,10 +105,7 @@ function directoryChildForName(parentId,name,includeInactive=false){
 function reportDivisionLabel(parentName,divisionName){
  const division=String(divisionName||'Unassigned')
  if(reportOfficerDisplay!=='officer'||!sharedDirectory||!division||division==='Unassigned')return division
- const key=v=>pdfNorm(v).replace(/[^a-z0-9]/g,'')
- const parent=directoryParentForName(parentName,true)||sharedDirectory.parents.find(p=>directoryParentAliases(p).some(a=>key(a)===key(parentName)))
- const office=parent&&(directoryChildForName(parent.id,division,true)||sharedDirectory.offices.find(o=>o.parentOfficeId===parent.id&&directoryChildAliases(o).some(a=>key(a)===key(division))))
- const officer=String(office?.officerName||office?.concernedOfficerName||office?.officer||'').trim()
+ const match=officerForCase(parentName,division),officer=match.name
  return officer?division+' / '+officer:division
 }
 function renderOfficerLabelPreview(){
