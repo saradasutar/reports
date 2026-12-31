@@ -102,6 +102,18 @@ function directoryChildForName(parentId,name,includeInactive=false){
  const wanted=pdfNorm(name)
  return sharedDirectory.offices.find(o=>o.parentOfficeId===parentId&&(includeInactive||o.status==='ACTIVE')&&directoryChildAliases(o).some(alias=>pdfNorm(alias)===wanted))||null
 }
+function authorityForOffice(parentName){
+ if(!sharedDirectory?.authorities)return {aa:null,cpios:[]}
+ const parent=directoryParentForName(parentName,true);if(!parent)return {aa:null,cpios:[]}
+ const active=sharedDirectory.authorities.filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE')
+ return {aa:active.find(a=>a.authorityType==='AA')||null,cpios:active.filter(a=>a.authorityType==='CPIO').sort((a,b)=>String(a.subjectCategory).localeCompare(String(b.subjectCategory)))}
+}
+function authorityReportText(parentName){
+ const a=authorityForOffice(parentName),parts=[]
+ if(a.aa)parts.push('AA/FAA: '+a.aa.officerName+' ('+a.aa.designation+')')
+ if(a.cpios.length)parts.push('CPIO: '+a.cpios.map(c=>c.subjectCategory+' - '+c.officerName).join('; '))
+ return parts.join(' | ')
+}
 function reportDivisionLabel(parentName,divisionName){
  const division=String(divisionName||'Unassigned')
  if(reportOfficerDisplay!=='officer'||!sharedDirectory||!division||division==='Unassigned')return division
@@ -129,7 +141,9 @@ async function loadSharedDirectory(){
  if(!token)throw Error('Administrator login is required to load the shared Office & Division Directory.')
  const result=await directoryJsonp('ipDirectoryBootstrap',{sessionToken:token})
  if(!result?.ok||!Array.isArray(result.parents)||!Array.isArray(result.offices))throw Error(result?.message||'The shared Office & Division Directory could not be loaded.')
- sharedDirectory={parents:result.parents,offices:result.offices,loadedAt:new Date().toISOString()}
+ const authorityResult=await directoryJsonp('ipAuthorityList',{sessionToken:token})
+ if(!authorityResult?.ok||!Array.isArray(authorityResult.authorities))throw Error(authorityResult?.message||'The RTI authority register could not be loaded.')
+ sharedDirectory={parents:result.parents,offices:result.offices,authorities:authorityResult.authorities,loadedAt:new Date().toISOString()}
  const units=sharedDirectoryUnits()
  if(!units.length)throw Error('No active offices/divisions are registered. Open Office & Division Directory and add or reactivate the required units.')
  base.units=units
@@ -1345,7 +1359,7 @@ function pdfPlan(d,i,filter,split,mode='summary',noteChoice=false){
    const divisionLabel=reportDivisionLabel(r[0],r[1]||'Unassigned'),compact=reportTableDensity!=='standard';const columns=withNotes?[wrapCell(r[0],compact?17:13),wrapCell(divisionLabel,compact?19:13),wrapCell(r[3],compact?25:20),wrapCell(r[2],12),wrapCell(caseNote(d,r),compact?30:24)]:[chunks(r[0],compact?17:13),chunks(divisionLabel,compact?23:16),chunks(r[3],compact?30:23)]
    const noteLines=inlineNotes?wrapCell(caseNote(d,r),88):['']
    const height=Math.max(2,columns[1].length,columns[2].length,...columns.slice(3).map(a=>a.length))*10+4+(noteLines[0]?10+noteLines.length*10:0)
-   const groupNote=(withNotes||inlineNotes)&&officeNote(d,r[0])?wrapCell('Office note: '+officeNote(d,r[0]),withNotes?24:88):[''],sectionHeight=(withNotes||inlineNotes)&&groupNote[0]?Math.max(19,groupNote.length*10+7):19
+   const groupNote=(withNotes||inlineNotes)&&officeNote(d,r[0])?wrapCell('Office note: '+officeNote(d,r[0]),withNotes?24:88):[''],authHeight=key(r)===r[0]&&authorityReportText(r[0])?30:19,sectionHeight=Math.max(authHeight,(withNotes||inlineNotes)&&groupNote[0]?Math.max(19,groupNote.length*10+7):19)
    const newGroup=!page||key(page.cases.at(-1).r)!==key(r)
    if(!page||page.height+height+(newGroup?sectionHeight:0)>580){
     page={name:who,items:rows,cases:[],height:0}
@@ -1450,6 +1464,7 @@ function buildReportPDF(plan){
     box(26,top,543,sh,pdfColor(theme.soft))
     box(26,top,4,sh,blue)
     txt(36,top+13,title,11,true,navy,plan.withNotes?385:519)
+    if(region){const auth=authorityReportText(r[0]);if(auth)txt(36,top+25,auth,7.2,false,gray,plan.withNotes?385:519)}
     if(plan.withNotes&&gn[0])gn.forEach((line,k)=>txt(noteColumnX[6],top+12+k*10,line,8.4,true,navy,noteColumnWidths[6]));else if(plan.inlineNotes&&gn[0])gn.forEach((line,k)=>txt(42,top+12+k*10,line,8.4,true,blue,515))
     return top+sh
    }
