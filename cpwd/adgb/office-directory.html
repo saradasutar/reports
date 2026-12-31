@@ -65,7 +65,7 @@
 <div class="comp-toolbar">
  <div class="field"><label>Controlling office</label><select id="completenessOfficeFilter"><option value="ALL">All active controlling offices</option></select></div>
  <div class="field"><label>Show positions</label><select id="completenessFilter"><option value="NEEDS">Needs attention only</option><option value="ALL">All active positions</option></select></div>
- <button class="btn comp-export" id="exportCompletenessCsv">↓ Export office-wise CSV</button>
+ <button class="btn comp-export" id="exportCompletenessCsv">↓ Export office-wise CSV</button> <button class="btn secondary" id="printCompletenessA4">Print A4 report</button>
  <span id="completenessCount" class="muted"></span>
 </div>
 <h4 style="margin:16px 0 8px;color:#194a79">Office-wise completeness summary</h4>
@@ -408,33 +408,42 @@ function renderAuthorityCompleteness(){
 }
 function csvSafe(value){
  const valueText=String(value??'');
- const first=valueText.charAt(0);
- return ['=','+','-','@','\\t','\\r'].includes(first)?"'"+valueText:valueText;
+ const probe=valueText.replace(/^[\u0000-\u0020]+/,'');
+ return (/^[=+\-@]/.test(probe)||/^[\t\r]/.test(valueText))?"'"+valueText:valueText;
 }
-function csvCell(value){
- const valueText=csvSafe(value);
- return '"'+valueText.replace(/"/g,'""')+'"';
-}
+function csvCell(value){const valueText=csvSafe(value);return '"'+valueText.replace(/"/g,'""')+'"';}
 function exportAuthorityCompletenessCsv(){
- const all=authorityCompletenessRows();
- const selected=$('completenessOfficeFilter').value||'ALL';
- const filter=$('completenessFilter').value||'NEEDS';
+ const all=authorityCompletenessRows(),selected=$('completenessOfficeFilter').value||'ALL',filter=$('completenessFilter').value||'NEEDS';
  const officeRows=authorityCompletenessSummary(all).filter(x=>selected==='ALL'||x.parentId===selected);
  const detailRows=all.filter(r=>(selected==='ALL'||r.parentId===selected)&&(filter==='ALL'||r.missing.length>0));
  const headers=['Row Type','Controlling Office','Office ID','Division / Special Role','Responsibility','Officer Name','Designation','Official Email','Mobile / Telephone','Review Status','Missing Particulars','Positions in Office','Complete Positions','Positions Needing Attention','Completion %','Missing Officer Name','Missing Designation','Missing Email','Missing Mobile'];
  const rows=[];
- officeRows.forEach(x=>{
-  const pct=x.positions?Math.round(x.complete/x.positions*100):0;
-  rows.push(['OFFICE SUMMARY',x.parentName,x.parentId,'','','','','','','','',x.positions,x.complete,x.needs,pct+'%',x.missingName,x.missingDesignation,x.missingEmail,x.missingMobile]);
- });
+ officeRows.forEach(x=>{const pct=x.positions?Math.round(x.complete/x.positions*100):0;rows.push(['OFFICE SUMMARY',x.parentName,x.parentId,'','','','','','','','',x.positions,x.complete,x.needs,pct+'%',x.missingName,x.missingDesignation,x.missingEmail,x.missingMobile])});
  detailRows.forEach(r=>rows.push(['POSITION DETAIL',r.parentName,r.parentId,r.targetName,r.role,r.officerName,r.designation,r.email,r.mobile,r.status,r.missing.join('; '),'','','','','','','','']));
- const csv='\\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\\r\\n');
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');
+ const csv='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  const officeTag=selected==='ALL'?'All_Offices':(st.parents.find(p=>p.id===selected)?.id||'Office');
  a.href=url;a.download='ADGB_RTI_Completeness_'+officeTag+'_'+new Date().toISOString().slice(0,10)+'.csv';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  say('Office-wise completeness CSV exported. Summary rows cover all active positions; detail rows follow the selected position filter.');
+}
+function printAuthorityCompletenessA4(){
+ const all=authorityCompletenessRows(),selected=$('completenessOfficeFilter').value||'ALL',filter=$('completenessFilter').value||'NEEDS';
+ const parents=st.parents.filter(p=>p.status==='ACTIVE'&&(selected==='ALL'||p.id===selected)).slice().sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.name).localeCompare(String(b.name)));
+ if(!parents.length)return say('No active controlling office is available for this print selection.',false);
+ const win=window.open('','_blank');if(!win)return say('Allow pop-ups to print the A4 completeness report.',false);
+ const sections=parents.map(parent=>{
+  const officeRows=all.filter(r=>r.parentId===parent.id),shown=officeRows.filter(r=>filter==='ALL'||r.missing.length>0);
+  const complete=officeRows.filter(r=>!r.missing.length).length,needs=officeRows.length-complete,pct=officeRows.length?Math.round(complete/officeRows.length*100):0;
+  const body=shown.map((r,i)=>{
+   const status=r.missing.length?(r.officerName?'Needs update':'Officer not entered'):'Complete';
+   return '<tr><td class="num">'+(i+1)+'</td><td><strong>'+esc(r.targetName)+'</strong><small>'+esc(r.role==='FAA'?'First Appellate Authority (FAA)':'Central Public Information Officer (CPIO)')+'</small></td><td><strong>'+esc(r.officerName||'Not entered')+'</strong><small>'+esc(r.designation||'Designation not entered')+'</small></td><td>'+esc(r.email||'—')+'</td><td>'+esc(r.mobile||'—')+'</td><td>'+esc(r.missing.join(', ')||'—')+'</td><td><span class="'+(r.missing.length?'needs':'good')+'">'+esc(status)+'</span></td></tr>';
+  }).join('');
+  return '<section class="office"><header><div class="kicker">Office-wise RTI authority verification</div><h2>'+esc(parent.name)+'</h2><div class="meta"><span>Permanent ID: '+esc(parent.id)+'</span><span>Positions: '+officeRows.length+'</span><span>Complete: '+complete+'</span><span>Needs attention: '+needs+'</span><span>Completion: '+pct+'%</span></div></header><table><thead><tr><th class="num">Sl.</th><th>Division / responsibility</th><th>Officer / designation</th><th>Official email</th><th>Mobile / telephone</th><th>Missing particulars</th><th>Status</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="empty">'+(filter==='NEEDS'?'No positions need attention in this office.':'No active positions are listed for this office.')+'</td></tr>')+'</tbody></table><p class="note">'+(filter==='NEEDS'?'Only positions with missing particulars are listed.':'All active FAA and CPIO positions are listed.')+' Update source records in the Office &amp; Division Directory; do not create duplicate authority records.</p><div class="signature">Verified by / Authorised officer</div></section>';
+ }).join('');
+ const title=selected==='ALL'?'All Controlling Offices':(parents[0]?.name||'Office'),mode=filter==='ALL'?'All active positions':'Positions needing attention';
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>ADG(B) RTI Completeness · '+esc(title)+'</title><style>*{box-sizing:border-box}body{font:8.5pt Arial,sans-serif;color:#1a2f44;margin:0}h1{font-size:16pt;color:#174b7c;margin:0 0 4px}h2{font-size:13pt;color:#174b7c;margin:0}.kicker{font-size:7pt;text-transform:uppercase;letter-spacing:.12em;font-weight:bold;color:#087f70;margin-bottom:4px}.office{padding:0 0 8mm;margin:0 0 8mm;break-after:page;page-break-after:always}.office:last-child{break-after:auto;page-break-after:auto}header{border-bottom:2px solid #1e5d91;padding:0 0 8px;margin-bottom:10px}.meta{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:7px;color:#526779;font-size:7.5pt}.meta span{white-space:nowrap}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th,td{border:1px solid #cbd6df;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;line-height:1.25}th{background:#eaf1f7;color:#234c6e;font-size:7pt;text-transform:uppercase}td{font-size:7.6pt}td small{display:block;color:#526779;font-size:6.8pt;margin-top:2px}.num{text-align:center;width:4%}th:nth-child(1){width:4%}th:nth-child(2){width:17%}th:nth-child(3){width:19%}th:nth-child(4){width:18%}th:nth-child(5){width:12%}th:nth-child(6){width:19%}th:nth-child(7){width:11%}.good,.needs{font-size:7pt;font-weight:bold}.good{color:#14634b}.needs{color:#9a5a05}.empty{text-align:center;color:#526779;padding:14px}.note{font-size:7pt;color:#526779;margin:8px 0}.signature{margin:24px 0 0 auto;width:35%;border-top:1px solid #667b8d;padding-top:4px;text-align:center;color:#526779;font-size:7pt}@page{size:A4 landscape;margin:9mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>ADG(B), CPWD · RTI Authority Completeness Report</h1><p style="font-size:8pt;color:#526779;margin:0 0 10px">Scope: '+esc(title)+' · View: '+esc(mode)+' · Generated: '+esc(new Date().toLocaleString())+'</p>'+sections+'</body></html>';
+ win.document.open();win.document.write(html);win.document.close();
 }
 function authorityPopulateOfficers(selected){
  const select=$('authorityExistingOfficer'),previous=selected??select.value;
@@ -571,7 +580,7 @@ function printAuthorities(){
   '</style></head><body><header><h1>RTI Authority Register</h1><h2>'+esc(parent.name)+'</h2><div class="meta"><span>Office ID: '+esc(parent.id)+'</span><span>Generated: '+esc(new Date().toLocaleString())+'</span></div></header><p>'+esc(description)+'</p><table><thead><tr><th class="num">Sl.</th><th>Division / role</th><th>Responsibility</th><th>Officer / designation</th><th>Official email</th><th>Mobile</th><th>Status</th></tr></thead><tbody>'+(body||'<tr><td colspan="7">No responsibility entries found.</td></tr>')+'</tbody></table><div class="note">This printout reflects the selected office and the current directory records. Please update missing officer particulars in the Office &amp; Division Directory before issuing or circulating the register.</div><div class="sign"><div>Authorised Signatory<br>O/o ADG(B), CPWD</div></div><script>window.onload=()=>window.print()<\\/script></body></html>';
  win.document.open();win.document.write(html);win.document.close();
 }
-$('authorityClose').onclick=$('authorityCancel').onclick=()=>$('authorityModal').classList.add('hidden');$('authoritySave').onclick=saveAuthority;$('authorityFormType').onchange=authorityTypeChanged;$('authorityFormParent').onchange=authorityTypeChanged;$('authorityExistingOfficer').onchange=authorityExistingChanged;$('authorityRefresh').onclick=()=>loadAuthorities().catch(e=>say(e.message,false));$('authorityPrint').onclick=printAuthorities;$('authorityPrintAll').onclick=printAllAuthorities;['authorityParent','authorityTypeFilter','authorityStatusFilter'].forEach(id=>$(id).onchange=renderAuthorities);$('authoritySearch').oninput=renderAuthorities;$('completenessFilter').onchange=renderAuthorityCompleteness;$('completenessOfficeFilter').onchange=renderAuthorityCompleteness;$('exportCompletenessCsv').onclick=exportAuthorityCompletenessCsv;
+$('authorityClose').onclick=$('authorityCancel').onclick=()=>$('authorityModal').classList.add('hidden');$('authoritySave').onclick=saveAuthority;$('authorityFormType').onchange=authorityTypeChanged;$('authorityFormParent').onchange=authorityTypeChanged;$('authorityExistingOfficer').onchange=authorityExistingChanged;$('authorityRefresh').onclick=()=>loadAuthorities().catch(e=>say(e.message,false));$('authorityPrint').onclick=printAuthorities;$('authorityPrintAll').onclick=printAllAuthorities;['authorityParent','authorityTypeFilter','authorityStatusFilter'].forEach(id=>$(id).onchange=renderAuthorities);$('authoritySearch').oninput=renderAuthorities;$('completenessFilter').onchange=renderAuthorityCompleteness;$('completenessOfficeFilter').onchange=renderAuthorityCompleteness;$('exportCompletenessCsv').onclick=exportAuthorityCompletenessCsv;$('printCompletenessA4').onclick=printAuthorityCompletenessA4;
 $('completenessOfficeRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.compReview)return;$('completenessOfficeFilter').value=b.dataset.compReview;renderAuthorityCompleteness();$('authorityCompletenessPanel').scrollIntoView({behavior:'smooth',block:'start'})});
 $('completenessRows').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
