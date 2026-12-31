@@ -161,6 +161,7 @@ function importNorm(v){return String(v||'').toLowerCase().replace(/&/g,'and').re
 function importParent(row){
  const raw=importNorm(row.controlling_office),div=importNorm(row.division);
  if(div.includes('kalaburagi'))return st.parents.find(p=>/hubli/i.test(p.name+' '+p.id));
+ if(raw==='ce b'||raw==='ce blr')return st.parents.find(p=>/ce/i.test(p.name+' '+p.id)&&/(bangalore|blr)/i.test(p.name+' '+p.id));
  return st.parents.find(p=>{const n=importNorm(p.name);return raw===n||(raw.includes('ce bangalore')&&n.includes('ce b'))||(raw.includes('ce hal')&&n.includes('ce hal'))||(raw.includes('se pd bangalore')&&n.includes('se pd'))||(raw.includes('se mysore')&&n.includes('mysore'))||(raw.includes('se hubli')&&n.includes('hubli'))||(raw.includes('adg')&&n.includes('adg'))});
 }
 let cpioImportStage=[];
