@@ -101,6 +101,12 @@ function directoryChildForName(parentId,name,includeInactive=false){
  const wanted=pdfNorm(name)
  return sharedDirectory.offices.find(o=>o.parentOfficeId===parentId&&(includeInactive||o.status==='ACTIVE')&&directoryChildAliases(o).some(alias=>pdfNorm(alias)===wanted))||null
 }
+function reportDivisionLabel(parentName,divisionName){
+ const division=String(divisionName||'Unassigned')
+ if(reportOfficerDisplay!=='officer'||!sharedDirectory)return division
+ const parent=directoryParentForName(parentName,true),office=parent&&directoryChildForName(parent.id,division,true)
+ return office?.officerName?division+' / '+office.officerName:division
+}
 function sharedDirectoryUnits(){
  if(!sharedDirectory)return []
  return sharedDirectory.parents.filter(p=>p.status==='ACTIVE').map(parent=>{
@@ -314,10 +320,10 @@ function render(n=0){
 function view(i){shown=historyList[i]||draft;render()}
 function copyDraft(i){if(confirm('Replace the current draft with this snapshot?')){draft=rebaseReportToDirectory(historyList[i]);view(-1)}}
 const scopeOptions={all:{name:'RTI & PG',label:'RTI & PG · Combined',indexes:[0,1,2,3,4]},rti:{name:'RTI & Appeals',label:'RTI & RTI Appeals',indexes:[0,1]},pg:{name:'PG & Appeals',label:'PG, PG Appeals & Physical PG Appeals',indexes:[2,3,4]}}
-let reportScope='all',reportExportLayout='both'
+let reportScope='all',reportExportLayout='both',reportOfficerDisplay='name',reportTableDensity='standard'
 let generatedDraftSignature='',generatedPreviewUrls=[]
 function draftGenerationFingerprint(d){
- return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],d.disposedCases||[],noteModeFor(d),reportScope,reportExportLayout,$('regenSummaryOutput')?.value||'jpg',$('regenDetailsOutput')?.value||'pdf'])
+ return JSON.stringify([d.cfg,d.date,d.rows,d.caseNotes||[],d.officeNotes||[],d.disposedCases||[],noteModeFor(d),reportScope,reportExportLayout,$('regenSummaryOutput')?.value||'jpg',$('regenDetailsOutput')?.value||'pdf',reportOfficerDisplay,reportTableDensity])
 }
 function deriveDisposedCases(d){
  const prev=historyList.filter(x=>x.cfg.name===d.cfg.name).at(-1);
@@ -958,7 +964,7 @@ function editor(){
    <div class="row">
     <label style="flex:1;min-width:190px">Report type<select id="regenScope" style="width:100%;min-height:42px"><option value="all">Combined · RTI &amp; PG</option><option value="rti">RTI only · RTI + Appeals</option><option value="pg">PG only · PG + Appeals</option></select></label>
     <label style="flex:1;min-width:170px">Summary format<select id="regenSummaryOutput" style="width:100%;min-height:42px"><option value="jpg">JPEG</option><option value="pdf">PDF</option></select></label><label style="flex:1;min-width:170px">Office-wise details format<select id="regenDetailsOutput" style="width:100%;min-height:42px"><option value="pdf">PDF</option><option value="jpg">JPEG</option></select></label>
-    <label style="flex:1;min-width:190px">Report contents<select id="regenLayout" style="width:100%;min-height:42px"><option value="both">Complete · Summary + Office-wise details</option><option value="summary">Executive summary only</option><option value="office">Office-wise details only</option></select></label>
+    <label style="flex:1;min-width:170px">Division label<select id="regenOfficerDisplay" style="width:100%;min-height:42px"><option value="name">Division name only</option><option value="officer">Division / concerned officer</option></select></label><label style="flex:1;min-width:170px">Office-wise table spacing<select id="regenTableDensity" style="width:100%;min-height:42px"><option value="standard">Standard</option><option value="compact">Compact</option><option value="extra">Extra compact</option></select></label><label style="flex:1;min-width:190px">Report contents<select id="regenLayout" style="width:100%;min-height:42px"><option value="both">Complete · Summary + Office-wise details</option><option value="summary">Executive summary only</option><option value="office">Office-wise details only</option></select></label>
    </div>
    <button class="go" id="generateDraftBtn" style="width:100%;min-height:46px;margin-top:8px" onclick="regenerateDraft()">1 · Generate draft &amp; preview</button>
   </section>
@@ -968,7 +974,7 @@ function editor(){
    <p class="muted">The final PDF or JPEG will appear above with download links. You can inspect and save it before publishing the snapshot.</p>
   </section>
   <div class=row><button class="go" id="publishSnapshot" onclick="publish()" disabled>3 · Publish verified snapshot</button></div><p class="muted">Physical appeals remain in subsequent drafts until removed. Publishing saves the verified report in portal history. Generating the final file does not itself publish or overwrite an earlier snapshot.</p></section>`
- divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenSummaryOutput').value='jpg';$('regenDetailsOutput').value='pdf';$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenSummaryOutput').onchange=review;$('regenDetailsOutput').onchange=review;renderDraftControls();review()
+ divisions();renderPDFQueue();$('regenScope').value=reportScope;$('regenLayout').value=reportExportLayout;$('regenSummaryOutput').value='jpg';$('regenDetailsOutput').value='pdf';$('regenOfficerDisplay').value=reportOfficerDisplay;$('regenTableDensity').value=reportTableDensity;$('noteMode').value=noteModeFor(draft);const onEdit=()=>{review();scheduleEditorDraft()};$('raw').oninput=$('day').oninput=onEdit;$('noteMode').onchange=onEdit;document.querySelectorAll('.officeNoteInput').forEach(e=>e.oninput=onEdit);$('regenScope').onchange=()=>{reportScope=$('regenScope').value;review()};$('regenLayout').onchange=()=>{reportExportLayout=$('regenLayout').value;review()};$('regenSummaryOutput').onchange=review;$('regenDetailsOutput').onchange=review;$('regenOfficerDisplay').onchange=()=>{reportOfficerDisplay=$('regenOfficerDisplay').value;review()};$('regenTableDensity').onchange=()=>{reportTableDensity=$('regenTableDensity').value;review()}renderDraftControls();review()
 }
 async function exportMixedReport(d,prefix='DRAFT'){
  const host=$('generatedPreview'),items=[],so=$('regenSummaryOutput').value,dd=$('regenDetailsOutput').value;
@@ -1239,7 +1245,7 @@ function pdfPlan(d,i,filter,split,mode='summary',noteChoice=false){
   let page
   for(const [index,r] of sorted.entries()){
    const chunks=(v,k)=>String(v).match(new RegExp('.{1,'+k+'}','g'))||['']
-   const columns=withNotes?[wrapCell(r[0],13),wrapCell(r[1]||'Unassigned',13),wrapCell(r[3],20),wrapCell(r[2],12),wrapCell(caseNote(d,r),24)]:[chunks(r[0],13),chunks(r[1]||'Unassigned',16),chunks(r[3],23)]
+   const divisionLabel=reportDivisionLabel(r[0],r[1]||'Unassigned'),compact=reportTableDensity!=='standard';const columns=withNotes?[wrapCell(r[0],compact?17:13),wrapCell(divisionLabel,compact?19:13),wrapCell(r[3],compact?25:20),wrapCell(r[2],12),wrapCell(caseNote(d,r),compact?30:24)]:[chunks(r[0],compact?17:13),chunks(divisionLabel,compact?23:16),chunks(r[3],compact?30:23)]
    const noteLines=inlineNotes?wrapCell(caseNote(d,r),88):['']
    const height=Math.max(2,columns[1].length,columns[2].length,...columns.slice(3).map(a=>a.length))*10+4+(noteLines[0]?10+noteLines.length*10:0)
    const groupNote=(withNotes||inlineNotes)&&officeNote(d,r[0])?wrapCell('Office note: '+officeNote(d,r[0]),withNotes?24:88):[''],sectionHeight=(withNotes||inlineNotes)&&groupNote[0]?Math.max(19,groupNote.length*10+7):19
@@ -1824,9 +1830,9 @@ function caseJPEGGraphic(p,i){
   rect(26,y,543,rowH,index%2?'#fff':'#f2f6fb');rect(26,y,2,rowH,c)
   if(p.withNotes){const w=noteColumnWidths;rect(cols[6]-3,y,.5,rowH,'#dce4eb');txt(cols[0],b,index+1,8,gray,false,w[0]);columns[1].forEach((v,k)=>txt(cols[1],b+k*10,v,8.8,navy,false,w[1]));columns[3].forEach((v,k)=>txt(cols[2],b+k*10,v,8.7,navy,true,w[2]));columns[2].forEach((v,k)=>txt(cols[3],b+k*10,v,8.7,theme.primary,true,w[3]));txt(cols[4],b,shortDate(r[4]),8.4,gray,false,w[4]);txt(cols[4],b+10,shortDate(reviewDate(d,r)),8.4,c,true,w[4]);txt(cols[5],b,age(d,r)+'d old',8.7,gray,false,w[5]);txt(cols[5],b+10,remaining<0?-remaining+'d overdue':remaining===0?'Due today':remaining+'d left',8.3,c,true,w[5]);columns[4].forEach((v,k)=>txt(cols[6],b+k*10,v||'—',8.7,navy,false,w[6]));y+=rowH;continue}
   txt(cols[0],b,index+1,8,gray,false,19)
-  columns[1].forEach((v,k)=>txt(cols[1],b+k*10,v,9.2,navy,false,100))
-  txt(cols[2],b,r[2],9,navy,true,100)
-  columns[2].forEach((v,k)=>txt(cols[3],b+k*10,v,9.6,theme.primary,true,137))
+  columns[1].forEach((v,k)=>txt(cols[1],b+k*(reportTableDensity==='extra'?8:10),v,reportTableDensity==='extra'?8:9.2,navy,false,reportTableDensity==='extra'?110:100))
+  txt(cols[2],b,r[2],reportTableDensity==='extra'?8:9,navy,true,100)
+  columns[2].forEach((v,k)=>txt(cols[3],b+k*(reportTableDensity==='extra'?8:10),v,reportTableDensity==='extra'?8.2:9.6,theme.primary,true,137))
   txt(cols[4],b,shortDate(r[4]),8.8,gray,false,61)
   txt(cols[4],b+10,shortDate(reviewDate(d,r)),8.8,c,true,61)
   txt(cols[5],b,age(d,r)+'d',9,navy,true,33)
