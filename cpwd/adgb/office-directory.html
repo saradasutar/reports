@@ -226,7 +226,7 @@ function stageParentFaaImport(){
  try{
   const rows=parseImportCsv($('faaImportText').value);
   parentFaaStage=rows.map(r=>{
-   const p=importParent(r),valid=p&&!authorityIsAdg(p);
+   const p=importParent(r),valid=p&&p.status==='ACTIVE'&&!authorityIsAdg(p);
    return {...r,parentId:valid?p.id:'',parentName:valid?p.name:r.controlling_office};
   });
   const mapped=parentFaaStage.filter(r=>r.parentId).length;
@@ -243,7 +243,7 @@ async function applyParentFaaImport(){
  const btn=$('faaImportApply');btn.disabled=true;let ok=0,failed=[];
  for(const r of parentFaaStage){
   const p=st.parents.find(x=>x.id===r.parentId);
-  if(!p){failed.push(r.controlling_office+': controlling office no longer exists');continue}
+  if(!p||p.status!=='ACTIVE'||authorityIsAdg(p)){failed.push(r.controlling_office+': controlling office is missing, inactive or reserved for the ADG special-authority register');continue}
   try{
    await post('ipDirectoryParentSave',{sessionToken:st.token,officeId:p.id,officeName:p.name,securityCode:'',officerName:r.officer_name,officerDesignation:r.designation||p.officerDesignation||p.designation||'',email:r.email||p.email||'',mobile:r.mobile||p.mobile||''});
    ok++;
