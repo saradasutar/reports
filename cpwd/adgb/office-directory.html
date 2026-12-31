@@ -140,6 +140,7 @@ function authorityTypeChanged(){
 }
 async function loadAuthorities(){
  const r=await jsonp('ipOfficerRegisterList',{sessionToken:st.token});
+ if(!r||r.ok===false)throw new Error(r?.message||'The RTI Officer Register could not be loaded.');
  authorityState.officers=Array.isArray(r.officers)?r.officers:[];
  authorityState.offices=Array.isArray(r.offices)?r.offices:st.offices;
  const officerMap=Object.fromEntries(authorityState.officers.map(o=>[o.officerId,o]));
