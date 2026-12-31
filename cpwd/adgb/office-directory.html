@@ -124,17 +124,32 @@ async function saveParentOrder(){
 function renderOrder(){const p=$('orderParent').value||st.parents.find(x=>x.status==='ACTIVE')?.id;const arr=st.offices.filter(o=>o.parentOfficeId===p&&o.status==='ACTIVE').sort((a,b)=>a.sortOrder-b.sortOrder);st.order=arr.map(o=>o.officeId);$('orderList').innerHTML=arr.map((o,i)=>'<div style="display:flex;align-items:center;gap:9px;border:1px solid #dce6ef;padding:9px;border-radius:9px;background:#fff"><strong style="flex:1">'+esc(o.officeName)+'</strong><span class="muted">'+esc(o.officeId)+'</span><button class="btn secondary" data-up="'+i+'" '+(i===0?'disabled':'')+'>↑</button><button class="btn secondary" data-down="'+i+'" '+(i===arr.length-1?'disabled':'')+'>↓</button></div>').join('')||'<span class="muted">No active offices under this controlling office.</span>'}
 function openModal(o){st.editId=o?.officeId||'';$('modalTitle').textContent=o?'Edit office / division':'Add office / division';$('formParent').value=o?.parentOfficeId||st.parents.find(p=>p.status==='ACTIVE')?.id||'';$('formParent').disabled=!!o;$('formName').value=o?.officeName||'';$('formOfficer').value=o?.officerName||'';$('formDesignation').value=o?.officerDesignation||'';$('formEmail').value=o?.email||'';$('formMobile').value=o?.mobile||'';$('formId').value=o?.officeId||'';$('formId').readOnly=true;$('idWrap').classList.remove('hidden');$('modal').classList.remove('hidden')}
 function parseImportCsv(text){
+ const input=String(text||'').replace(/^\uFEFF/,'');
  const rows=[];let row=[],cell='',quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\\n'||c==='\\r')&&!quoted){if(c==='\\r'&&n==='\\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=''}else cell+=c}
+ for(let i=0;i<input.length;i++){
+  const c=input[i],n=input[i+1];
+  if(c==='"'&&quoted&&n==='"'){cell+='"';i++}
+  else if(c==='"')quoted=!quoted;
+  else if(c===','&&!quoted){row.push(cell);cell=''}
+  else if((c==='\n'||c==='\r')&&!quoted){
+   if(c==='\r'&&n==='\n')i++;
+   row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+   row=[];cell='';
+  }else cell+=c;
+ }
+ if(quoted)throw Error('The CSV contains an unclosed quotation mark. Check quoted names or fields.');
  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
  if(!rows.length)throw Error('Paste the CSV data first.');
  const heads=rows.shift().map(x=>x.trim().toLowerCase().replace(/[ -]+/g,'_'));
  const required=['controlling_office','division','officer_name','designation','email','mobile'];
  const ix=Object.fromEntries(required.map(k=>[k,heads.indexOf(k)]));
  const missing=required.filter(k=>ix[k]<0);if(missing.length)throw Error('Missing CSV columns: '+missing.join(', '));
- return rows.map((r,i)=>Object.fromEntries(required.map(k=>[k,String(r[ix[k]]||'').trim()]).concat([['sourceRow',i+2]]))).filter(x=>x.division||x.officer_name);
+ return rows.map((r,i)=>{
+  if(r.length<heads.length)r=[...r,...Array(heads.length-r.length).fill('')];
+  return Object.fromEntries(required.map(k=>[k,String(r[ix[k]]||'').trim()]).concat([['sourceRow',i+2]]));
+ }).filter(x=>x.division||x.officer_name);
 }
-function importNorm(v){return String(v||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ')}
+function importNorm(v){return String(v||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')}
 function importParent(row){
  const raw=importNorm(row.controlling_office),div=importNorm(row.division);
  if(div.includes('kalaburagi'))return st.parents.find(p=>/hubli/i.test(p.name+' '+p.id));
@@ -142,13 +157,18 @@ function importParent(row){
 }
 let cpioImportStage=[];
 function renderCpioImport(){
- const body=$('cpioImportRows');if(!cpioImportStage.length){body.innerHTML='<tr><td colspan="5" class="muted">No staged rows.</td></tr>';return}
+ const body=$('cpioImportRows');if(!cpioImportStage.length){body.innerHTML='<tr><td colspan="5" class="muted">No staged rows.</td></tr>';$('cpioImportApply').disabled=true;return}
+ const targetCounts=new Map();cpioImportStage.forEach(r=>{if(r.targetId)targetCounts.set(r.targetId,(targetCounts.get(r.targetId)||0)+1)});
+ const duplicates=new Set([...targetCounts].filter(([,count])=>count>1).map(([id])=>id));
  body.innerHTML=cpioImportStage.map((r,i)=>{
-  const opts=st.offices.filter(o=>o.status==='ACTIVE'&&(!r.parentId||o.parentOfficeId===r.parentId)).map(o=>'<option value="'+esc(o.officeId)+'" '+(o.officeId===r.targetId?'selected':'')+'>'+esc(o.officeName)+' · '+esc(o.officeId)+'</option>').join('');
-  return '<tr><td><strong>'+esc(r.division)+'</strong><div class="muted">CSV row '+r.sourceRow+'</div></td><td>'+esc(r.parentName||r.controlling_office||'Unmatched')+'</td><td><strong>'+esc(r.officer_name)+'</strong><div class="muted">'+esc(r.designation)+' · '+esc(r.email)+' · '+esc(r.mobile)+'</div></td><td><select data-import-target="'+i+'" style="min-width:230px"><option value="">Choose existing division…</option>'+opts+'</select></td><td><span class="status '+(r.targetId?'active':'inactive')+'">'+(r.targetId?'Suggested match':'Needs mapping')+'</span></td></tr>'
+  const assignedElsewhere=new Set(cpioImportStage.filter((x,j)=>j!==i).map(x=>x.targetId).filter(Boolean));
+  const opts=st.offices.filter(o=>o.status==='ACTIVE'&&(!r.parentId||o.parentOfficeId===r.parentId)&&(!assignedElsewhere.has(o.officeId)||o.officeId===r.targetId)).map(o=>'<option value="'+esc(o.officeId)+'" '+(o.officeId===r.targetId?'selected':'')+'>'+esc(o.officeName)+' · '+esc(o.officeId)+'</option>').join('');
+  const duplicate=!!r.targetId&&duplicates.has(r.targetId);
+  return '<tr><td><strong>'+esc(r.division)+'</strong><div class="muted">CSV row '+r.sourceRow+'</div></td><td>'+esc(r.parentName||r.controlling_office||'Unmatched')+'</td><td><strong>'+esc(r.officer_name)+'</strong><div class="muted">'+esc(r.designation)+' · '+esc(r.email)+' · '+esc(r.mobile)+'</div></td><td><select data-import-target="'+i+'" style="min-width:230px"><option value="">Choose existing division…</option>'+opts+'</select></td><td><span class="status '+(duplicate?'inactive':r.targetId?'active':'inactive')+'">'+(duplicate?'Duplicate target — fix mapping':r.targetId?'Suggested match':'Needs mapping')+'</span></td></tr>'
  }).join('');
  body.querySelectorAll('[data-import-target]').forEach(el=>el.onchange=()=>{const r=cpioImportStage[Number(el.dataset.importTarget)];r.targetId=el.value;const o=st.offices.find(x=>x.officeId===el.value);r.parentId=o?.parentOfficeId||'';r.parentName=o?parentName(o.parentOfficeId):r.parentName;renderCpioImport()});
- $('cpioImportApply').disabled=!cpioImportStage.some(r=>r.targetId);
+ $('cpioImportApply').disabled=!cpioImportStage.some(r=>r.targetId)||duplicates.size>0;
+ if(duplicates.size)$('cpioImportStatus').textContent='Review required: '+duplicates.size+' existing division(s) have been selected more than once. Choose a unique target for every row before applying.';
 }
 function stageCpioImport(){
  try{
