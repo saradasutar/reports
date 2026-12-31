@@ -115,6 +115,12 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await directoryPage.locator('#addParentBtn').count(),1,'Administrator must be able to add a controlling office');
  assert.equal(await directoryPage.locator('#parentOrderList').count(),1,'Parent-office display order control must be present');
  assert.equal(await directoryPage.locator('#parentModal').count(),1,'New controlling offices must use the secured parent-office form');
+ for(const id of ['parentOfficer','parentEmail','parentMobile','formOfficer','formEmail','formMobile'])assert.equal(await directoryPage.locator('#'+id).count(),1,'Directory must allow concerned officer name, email and mobile: '+id);
+ for(const id of ['printAll','printParent','printSelected','printInactive'])assert.equal(await directoryPage.locator('#'+id).count(),1,'Directory must provide consolidated and main-office-wise print controls: '+id);
+ assert.match(await directoryPage.locator('body').innerText(),/Print all controlling offices \+ sub-offices/,'Consolidated print action must be clearly labelled');
+ assert.match(directoryHtml,/function printDirectory\(parentId\)/,'Directory must implement the formatted A4 print view');
+ assert.match(directoryHtml,/size:A4 portrait/,'Directory print must use A4 portrait paper');
+
  assert.equal(await directoryPage.locator('#formId').evaluate(el=>el.readOnly),true,'Existing subordinate Office IDs must remain immutable in the editor');
  assert.equal(await directoryPage.locator('#parentId').evaluate(el=>el.readOnly),false,'New parent Office IDs must be entered only at creation and become immutable afterwards');
  await directoryContext.close();
