@@ -61,7 +61,13 @@
  <div class="comp-stat"><small>Officer name entered</small><strong id="compNamed">—</strong></div>
  <div class="comp-stat"><small>Needs attention</small><strong id="compNeeds">—</strong></div>
 </div>
-<div class="hint">A position is marked <strong>Complete</strong> when officer name, designation, official email and mobile are all present. Missing fields are listed individually. Use <strong>Edit</strong> or <strong>Assign</strong> to update the existing source record; no duplicate officer register is created. This review does not change the consolidated-print filter.</div>
+<section class="panel" id="authorityStructureCheck" style="margin:12px 0;background:#fbfdff;border:1px solid #dce6ef">
+<div class="section-head"><h4 style="margin:0;color:#194a79">Required six-office structure & appointment verification</h4><span class="muted">Checks expected offices and responsibility slots</span></div>
+<div class="comp-stats"><div class="comp-stat"><small>Required controlling offices</small><strong id="structureRequired">6</strong></div><div class="comp-stat"><small>Active offices matched</small><strong id="structureMatched">—</strong></div><div class="comp-stat"><small>Action required</small><strong id="structureActions">—</strong></div><div class="comp-stat"><small>Possible contact duplicates</small><strong id="structureDuplicates">—</strong></div></div>
+<div class="hint">Expected offices: O/o ADG(B), CE(Bangalore), CE(HAL), SE&PD Bangalore, SE Mysore and SE Hubli. ADG(B) requires FAA (SE TLQA), CPIO (Admin) and CPIO (TLQA). Other offices use the controlling-office head as FAA and each active division head/contact as CPIO. Duplicate contact findings are advisory; verify whether shared contacts are intentional.</div>
+<h4 style="margin:14px 0 7px;color:#194a79">Expected office register</h4><div class="table-wrap"><table style="min-width:720px"><thead><tr><th>Expected controlling office</th><th>Registered office</th><th>Structure status</th><th>Responsibility check</th></tr></thead><tbody id="structureOfficeRows"></tbody></table></div>
+<h4 style="margin:14px 0 7px;color:#194a79">Verification exceptions</h4><div class="table-wrap"><table style="min-width:720px"><thead><tr><th>Severity</th><th>Office / contact</th><th>Check</th><th>Finding / action</th></tr></thead><tbody id="structureFindingRows"></tbody></table></div>
+</section><div class="hint">A position is marked <strong>Complete</strong> when officer name, designation, official email and mobile are all present. Missing fields are listed individually. Use <strong>Edit</strong> or <strong>Assign</strong> to update the existing source record; no duplicate officer register is created. This review does not change the consolidated-print filter.</div>
 <div class="comp-toolbar">
  <div class="field"><label>Controlling office</label><select id="completenessOfficeFilter"><option value="ALL">All active controlling offices</option></select></div>
  <div class="field"><label>Show positions</label><select id="completenessFilter"><option value="NEEDS">Needs attention only</option><option value="ALL">All active positions</option></select></div>
@@ -412,8 +418,81 @@ function authorityCompletenessSummary(rows){
  });
  return [...map.values()].sort((a,b)=>String(a.parentName).localeCompare(String(b.parentName)));
 }
+const authorityExpectedOffices=[
+ {key:'ADG',label:'O/o ADG(B)',match:p=>String(p?.id||'').toUpperCase()==='HEAD_OFFICE'||/ADG\s*\(?B\)?/i.test(String(p?.name||''))},
+ {key:'CEB',label:'CE(Bangalore)',match:p=>{const n=importNorm(String(p?.name||'')+' '+String(p?.id||''));return !n.includes('ce hal')&&(n.includes('ce bangalore')||n.includes('ce blr')||n==='ce b'||n.includes('ce b '))}},
+ {key:'CEHAL',label:'CE(HAL)',match:p=>{const n=importNorm(String(p?.name||'')+' '+String(p?.id||''));return n.includes('ce hal')||(n.includes('chief engineer')&&n.includes('hal'))}},
+ {key:'SEPD',label:'SE&PD Bangalore',match:p=>{const n=importNorm(String(p?.name||'')+' '+String(p?.id||''));return (n.includes('se pd')||n.includes('sepd')||n.includes('se and pd'))&&(n.includes('bangalore')||n.includes('blr')||n.includes('sepd'))}},
+ {key:'MYSORE',label:'SE Mysore',match:p=>{const n=importNorm(String(p?.name||'')+' '+String(p?.id||''));return n.includes('se mysore')||n.includes('mysore')||n.includes('mysuru')}},
+ {key:'HUBLI',label:'SE Hubli',match:p=>{const n=importNorm(String(p?.name||'')+' '+String(p?.id||''));return n.includes('se hubli')||n.includes('hubli')||n.includes('hubballi')}}
+];
+function authorityStructureAudit(){
+ const findings=[],officeChecks=[],allParents=st.parents||[],activeParents=allParents.filter(p=>p.status==='ACTIVE');
+ const add=(level,parentId,office,check,detail)=>findings.push({level,parentId:parentId||'',office:office||'Overall structure',check,detail});
+ authorityExpectedOffices.forEach(def=>{
+  const allMatches=allParents.filter(def.match),active=allMatches.filter(p=>p.status==='ACTIVE'),inactive=allMatches.filter(p=>p.status!=='ACTIVE');
+  let parent=null,status='Missing',responsibility='Not checked';
+  if(active.length===1){parent=active[0];status='Active'}
+  else if(active.length>1){status='Duplicate active entries';add('ACTION','',def.label,'Controlling-office identity',active.length+' active parent records match this expected office. Retain one verified permanent Office ID and resolve duplicate records without deleting historical data.')}
+  else if(inactive.length){status='Inactive';add('ACTION',inactive[0].id,def.label,'Controlling-office status','A matching office exists but is inactive. Reactivate the verified permanent Office ID or confirm that the entry is obsolete.')}
+  else add('ACTION','',def.label,'Required controlling office','No matching controlling-office record was found. Add or correct the expected office entry after checking existing permanent Office IDs.');
+  if(active.length===1&&parent){
+   if(def.key==='ADG'){
+    const required=[{type:'FAA',category:'COMMON',label:'FAA · SE (TLQA)'},{type:'CPIO',category:'ADMIN',label:'CPIO · Admin'},{type:'CPIO',category:'TLQA',label:'CPIO · TLQA'}],bits=[];
+    required.forEach(slot=>{
+     const matches=authorityState.rows.filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE'&&a.authorityType===slot.type&&String(a.subjectCategory||'').toUpperCase()===slot.category);
+     if(!matches.length){bits.push(slot.label+': missing');add('ACTION',parent.id,parent.name,slot.label,'Required ADG(B) responsibility is not assigned. Use the ADG(B) authority register to assign the correct officer.')}
+     else if(matches.length>1){bits.push(slot.label+': duplicate');add('ACTION',parent.id,parent.name,slot.label,matches.length+' active assignments occupy this required slot. Verify the valid appointment and deactivate duplicate assignments.')}
+     else bits.push(slot.label+': assigned');
+    });
+    authorityState.rows.filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE'&&!required.some(slot=>slot.type===a.authorityType&&slot.category===String(a.subjectCategory||'').toUpperCase())).forEach(a=>add('REVIEW',parent.id,parent.name,'Additional / legacy ADG(B) assignment',(a.authorityType||'Responsibility')+' · '+(a.subjectCategory||'Uncategorised')+' is active outside the three configured slots. Confirm its classification before changing it; QA and TLQA are not assumed to be equivalent.'));
+    responsibility=bits.join(' · ');
+   }else{
+    const name=String(parent.officerName||'').trim();
+    if(!name){responsibility='FAA contact missing';add('ACTION',parent.id,parent.name,'Main-office FAA','The controlling-office head / FAA name is blank. Enter the FAA contact in the controlling-office master.')}
+    else responsibility='FAA contact entered';
+    const divisions=authorityState.offices.filter(o=>o.parentOfficeId===parent.id&&o.status==='ACTIVE'),noCpio=divisions.filter(o=>!String(o.officerName||'').trim());
+    if(!divisions.length){responsibility+=' · no active divisions';add('REVIEW',parent.id,parent.name,'Division / CPIO coverage','No active subordinate divisions are registered under this controlling office. Confirm whether the directory is complete.')}
+    else if(noCpio.length){responsibility+=' · '+noCpio.length+' CPIO contact(s) missing';add('ACTION',parent.id,parent.name,'Division-wise CPIO coverage',noCpio.length+' of '+divisions.length+' active divisions have no officer name/contact assigned. Add the concerned officer in the existing division record.')}
+    else responsibility+=' · '+divisions.length+' division CPIO contacts entered';
+   }
+  }
+  officeChecks.push({key:def.key,label:def.label,parent,status,responsibility});
+ });
+ activeParents.filter(p=>!authorityExpectedOffices.some(def=>def.match(p))).forEach(p=>add('REVIEW',p.id,p.name,'Additional controlling office','This active parent is outside the six-office expected structure. Confirm whether it is an authorised additional office or a duplicate/obsolete entry.'));
+ const rows=authorityCompletenessRows();
+ const contactGroups=(field,label,normalise)=>{
+  const map=new Map();
+  rows.forEach(r=>{const raw=String(r[field]||'').trim(),key=normalise(raw);if(key){if(!map.has(key))map.set(key,[]);map.get(key).push(r)}});
+  map.forEach(group=>{
+   if(group.length<2)return;
+   const locations=group.map(r=>r.parentName+' — '+r.targetName).filter((v,i,a)=>a.indexOf(v)===i);
+   if(locations.length<2)return;
+   const people=new Set(group.map(r=>importNorm(r.officerName)).filter(Boolean));
+   add('REVIEW','',locations.length+' responsibilities','Possible duplicate '+label,label+' is used by '+locations.join('; ')+'. '+(people.size>1?'Different officer names are recorded. Verify possible contact reuse or data entry error.':'The same contact appears in multiple responsibility positions. Confirm that the shared contact is intentional.'));
+  });
+ };
+ contactGroups('email','official email',v=>v.toLowerCase());
+ contactGroups('mobile','mobile / telephone',v=>v.replace(/\D/g,'').length>=7?v.replace(/\D/g,''):'');
+ const counts={action:findings.filter(x=>x.level==='ACTION').length,review:findings.filter(x=>x.level==='REVIEW').length,duplicates:findings.filter(x=>x.check.includes('Possible duplicate')).length};
+ return {findings,officeChecks,counts,matched:officeChecks.filter(x=>x.status==='Active').length};
+}
+function renderAuthorityStructure(){
+ const audit=authorityStructureAudit(),selected=$('completenessOfficeFilter')?.value||'ALL';
+ $('structureRequired').textContent=authorityExpectedOffices.length;
+ $('structureMatched').textContent=audit.matched;
+ $('structureActions').textContent=audit.counts.action;
+ $('structureDuplicates').textContent=audit.counts.duplicates;
+ $('structureOfficeRows').innerHTML=audit.officeChecks.map(x=>{
+  const status=x.status==='Active'?'<span class="comp-good">Active</span>':x.status==='Missing'||x.status==='Inactive'||x.status==='Duplicate active entries'?'<span class="comp-empty">'+esc(x.status)+'</span>':'<span class="comp-needs">'+esc(x.status)+'</span>';
+  return '<tr><td><strong>'+esc(x.label)+'</strong></td><td>'+esc(x.parent?.name||'—')+(x.parent?'<div class="muted">'+esc(x.parent.id)+'</div>':'')+'</td><td>'+status+'</td><td>'+esc(x.responsibility)+'</td></tr>';
+ }).join('')||'<tr><td colspan="4" class="muted">No expected offices found.</td></tr>';
+ const findings=audit.findings.filter(x=>selected==='ALL'||!x.parentId||x.parentId===selected);
+ $('structureFindingRows').innerHTML=findings.map(x=>'<tr><td><span class="'+(x.level==='ACTION'?'comp-empty':'comp-needs')+'">'+esc(x.level==='ACTION'?'Action required':'Review')+'</span></td><td><strong>'+esc(x.office)+'</strong></td><td>'+esc(x.check)+'</td><td>'+esc(x.detail)+'</td></tr>').join('')||'<tr><td colspan="4" class="comp-good">No structural or duplicate-contact exceptions detected for this selection.</td></tr>';
+}
 function renderAuthorityCompleteness(){
  const all=authorityCompletenessRows();
+ renderAuthorityStructure();
  const named=all.filter(r=>!!r.officerName).length;
  const complete=all.filter(r=>r.missing.length===0).length;
  $('compTotal').textContent=all.length;
@@ -453,10 +532,11 @@ function exportAuthorityCompletenessCsv(){
  const all=authorityCompletenessRows(),selected=$('completenessOfficeFilter').value||'ALL',filter=$('completenessFilter').value||'NEEDS';
  const officeRows=authorityCompletenessSummary(all).filter(x=>selected==='ALL'||x.parentId===selected);
  const detailRows=all.filter(r=>(selected==='ALL'||r.parentId===selected)&&(filter==='ALL'||r.missing.length>0));
- const headers=['Row Type','Controlling Office','Office ID','Division / Special Role','Responsibility','Officer Name','Designation','Official Email','Mobile / Telephone','Review Status','Missing Particulars','Positions in Office','Complete Positions','Positions Needing Attention','Completion %','Missing Officer Name','Missing Designation','Missing Email','Missing Mobile'];
+ const headers=['Row Type','Controlling Office','Office ID','Division / Special Role','Responsibility','Officer Name','Designation','Official Email','Mobile / Telephone','Review Status','Missing Particulars','Positions in Office','Complete Positions','Positions Needing Attention','Completion %','Missing Officer Name','Missing Designation','Missing Email','Missing Mobile','Verification Severity','Verification Detail'];
  const rows=[];
- officeRows.forEach(x=>{const pct=x.positions?Math.round(x.complete/x.positions*100):0;rows.push(['OFFICE SUMMARY',x.parentName,x.parentId,'','','','','','','','',x.positions,x.complete,x.needs,pct+'%',x.missingName,x.missingDesignation,x.missingEmail,x.missingMobile])});
- detailRows.forEach(r=>rows.push(['POSITION DETAIL',r.parentName,r.parentId,r.targetName,r.role,r.officerName,r.designation,r.email,r.mobile,r.status,r.missing.join('; '),'','','','','','','','']));
+ officeRows.forEach(x=>{const pct=x.positions?Math.round(x.complete/x.positions*100):0;rows.push(['OFFICE SUMMARY',x.parentName,x.parentId,'','','','','','','','',x.positions,x.complete,x.needs,pct+'%',x.missingName,x.missingDesignation,x.missingEmail,x.missingMobile,'',''])});
+ detailRows.forEach(r=>rows.push(['POSITION DETAIL',r.parentName,r.parentId,r.targetName,r.role,r.officerName,r.designation,r.email,r.mobile,r.status,r.missing.join('; '),'','','','','','','','','','']));
+ authorityStructureAudit().findings.filter(x=>selected==='ALL'||!x.parentId||x.parentId===selected).forEach(x=>rows.push(['STRUCTURE CHECK',x.office,x.parentId,'',x.check,'','','','','','','','','','','','','','',x.level,x.detail]));
  const csv='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  const officeTag=selected==='ALL'?'All_Offices':(st.parents.find(p=>p.id===selected)?.id||'Office');
@@ -479,7 +559,9 @@ function printAuthorityCompletenessA4(){
   return '<section class="office"><header><div class="kicker">Office-wise RTI authority verification</div><h2>'+esc(parent.name)+'</h2><div class="meta"><span>Permanent ID: '+esc(parent.id)+'</span><span>Positions: '+officeRows.length+'</span><span>Complete: '+complete+'</span><span>Needs attention: '+needs+'</span><span>Completion: '+pct+'%</span></div></header><table><thead><tr><th class="num">Sl.</th><th>Division / responsibility</th><th>Officer / designation</th><th>Official email</th><th>Mobile / telephone</th><th>Missing particulars</th><th>Status</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="empty">'+(filter==='NEEDS'?'No positions need attention in this office.':'No active positions are listed for this office.')+'</td></tr>')+'</tbody></table><p class="note">'+(filter==='NEEDS'?'Only positions with missing particulars are listed.':'All active FAA and CPIO positions are listed.')+' Update source records in the Office &amp; Division Directory; do not create duplicate authority records.</p><div class="signature">Verified by / Authorised officer</div></section>';
  }).join('');
  const title=selected==='ALL'?'All Controlling Offices':(parents[0]?.name||'Office'),mode=filter==='ALL'?'All active positions':'Positions needing attention';
- const html='<!doctype html><html><head><meta charset="utf-8"><title>ADG(B) RTI Completeness · '+esc(title)+'</title><style>*{box-sizing:border-box}body{font:8.5pt Arial,sans-serif;color:#1a2f44;margin:0}h1{font-size:16pt;color:#174b7c;margin:0 0 4px}h2{font-size:13pt;color:#174b7c;margin:0}.kicker{font-size:7pt;text-transform:uppercase;letter-spacing:.12em;font-weight:bold;color:#087f70;margin-bottom:4px}.office{padding:0 0 8mm;margin:0 0 8mm;break-after:page;page-break-after:always}.office:last-child{break-after:auto;page-break-after:auto}header{border-bottom:2px solid #1e5d91;padding:0 0 8px;margin-bottom:10px}.meta{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:7px;color:#526779;font-size:7.5pt}.meta span{white-space:nowrap}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th,td{border:1px solid #cbd6df;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;line-height:1.25}th{background:#eaf1f7;color:#234c6e;font-size:7pt;text-transform:uppercase}td{font-size:7.6pt}td small{display:block;color:#526779;font-size:6.8pt;margin-top:2px}.num{text-align:center;width:4%}th:nth-child(1){width:4%}th:nth-child(2){width:17%}th:nth-child(3){width:19%}th:nth-child(4){width:18%}th:nth-child(5){width:12%}th:nth-child(6){width:19%}th:nth-child(7){width:11%}.good,.needs{font-size:7pt;font-weight:bold}.good{color:#14634b}.needs{color:#9a5a05}.empty{text-align:center;color:#526779;padding:14px}.note{font-size:7pt;color:#526779;margin:8px 0}.signature{margin:24px 0 0 auto;width:35%;border-top:1px solid #667b8d;padding-top:4px;text-align:center;color:#526779;font-size:7pt}@page{size:A4 landscape;margin:9mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>ADG(B), CPWD · RTI Authority Completeness Report</h1><p style="font-size:8pt;color:#526779;margin:0 0 10px">Scope: '+esc(title)+' · View: '+esc(mode)+' · Generated: '+esc(new Date().toLocaleString())+'</p>'+sections+'</body></html>';
+ const structure=authorityStructureAudit(),structureFindings=structure.findings.filter(x=>selected==='ALL'||!x.parentId||x.parentId===selected);
+ const structureHtml='<section class="office"><header><div class="kicker">Pre-circulation structural verification</div><h2>Required six-office structure & appointment checks</h2><div class="meta"><span>Expected offices: 6</span><span>Active matches: '+structure.matched+'</span><span>Action required: '+structure.counts.action+'</span><span>Contact duplicate warnings: '+structure.counts.duplicates+'</span></div></header><table><thead><tr><th>Expected office</th><th>Registered office</th><th>Status</th><th>Responsibility check</th></tr></thead><tbody>'+structure.officeChecks.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.parent?.name||'—')+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.responsibility)+'</td></tr>').join('')+'</tbody></table><h3 style="font-size:10pt;margin:12px 0 6px">Structural and contact exceptions</h3><table><thead><tr><th>Severity</th><th>Office / contact</th><th>Check</th><th>Finding</th></tr></thead><tbody>'+(structureFindings.map(x=>'<tr><td>'+esc(x.level)+'</td><td>'+esc(x.office)+'</td><td>'+esc(x.check)+'</td><td>'+esc(x.detail)+'</td></tr>').join('')||'<tr><td colspan="4">No structural exceptions detected for this selection.</td></tr>')+'</tbody></table></section>';
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>ADG(B) RTI Completeness · '+esc(title)+'</title><style>*{box-sizing:border-box}body{font:8.5pt Arial,sans-serif;color:#1a2f44;margin:0}h1{font-size:16pt;color:#174b7c;margin:0 0 4px}h2{font-size:13pt;color:#174b7c;margin:0}.kicker{font-size:7pt;text-transform:uppercase;letter-spacing:.12em;font-weight:bold;color:#087f70;margin-bottom:4px}.office{padding:0 0 8mm;margin:0 0 8mm;break-after:page;page-break-after:always}.office:last-child{break-after:auto;page-break-after:auto}header{border-bottom:2px solid #1e5d91;padding:0 0 8px;margin-bottom:10px}.meta{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:7px;color:#526779;font-size:7.5pt}.meta span{white-space:nowrap}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th,td{border:1px solid #cbd6df;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;line-height:1.25}th{background:#eaf1f7;color:#234c6e;font-size:7pt;text-transform:uppercase}td{font-size:7.6pt}td small{display:block;color:#526779;font-size:6.8pt;margin-top:2px}.num{text-align:center;width:4%}th:nth-child(1){width:4%}th:nth-child(2){width:17%}th:nth-child(3){width:19%}th:nth-child(4){width:18%}th:nth-child(5){width:12%}th:nth-child(6){width:19%}th:nth-child(7){width:11%}.good,.needs{font-size:7pt;font-weight:bold}.good{color:#14634b}.needs{color:#9a5a05}.empty{text-align:center;color:#526779;padding:14px}.note{font-size:7pt;color:#526779;margin:8px 0}.signature{margin:24px 0 0 auto;width:35%;border-top:1px solid #667b8d;padding-top:4px;text-align:center;color:#526779;font-size:7pt}@page{size:A4 landscape;margin:9mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>ADG(B), CPWD · RTI Authority Completeness Report</h1><p style="font-size:8pt;color:#526779;margin:0 0 10px">Scope: '+esc(title)+' · View: '+esc(mode)+' · Generated: '+esc(new Date().toLocaleString())+'</p>'+structureHtml+sections+'</body></html>';
  win.document.open();win.document.write(html);win.document.close();
 }
 function authorityPopulateOfficers(selected){
