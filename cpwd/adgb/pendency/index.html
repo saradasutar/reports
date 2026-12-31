@@ -103,15 +103,22 @@ function directoryChildForName(parentId,name,includeInactive=false){
  return sharedDirectory.offices.find(o=>o.parentOfficeId===parentId&&(includeInactive||o.status==='ACTIVE')&&directoryChildAliases(o).some(alias=>pdfNorm(alias)===wanted))||null
 }
 function authorityForOffice(parentName){
- if(!sharedDirectory?.authorities)return {aa:null,cpios:[]}
+ if(!sharedDirectory)return {aa:null,cpios:[]}
  const parent=directoryParentForName(parentName,true);if(!parent)return {aa:null,cpios:[]}
- const active=sharedDirectory.authorities.filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE')
- return {aa:active.find(a=>a.authorityType==='AA')||null,cpios:active.filter(a=>a.authorityType==='CPIO').sort((a,b)=>String(a.subjectCategory).localeCompare(String(b.subjectCategory)))}
+ const isAdg=String(parent.id||'').toUpperCase()==='HEAD_OFFICE'||/ADG\\s*\\(?B\\)?/i.test(String(parent.name||''))
+ if(isAdg){
+  const active=(sharedDirectory.authorities||[]).filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE')
+  return {aa:active.find(a=>a.authorityType==='AA'||a.authorityType==='FAA')||null,cpios:active.filter(a=>a.authorityType==='CPIO'&&['ADMIN','TLQA'].includes(String(a.subjectCategory||'').toUpperCase())).sort((a,b)=>String(a.subjectCategory).localeCompare(String(b.subjectCategory)))}
+ }
+ const children=(sharedDirectory.offices||[]).filter(o=>o.parentOfficeId===parent.id&&o.status==='ACTIVE').sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.officeName).localeCompare(String(b.officeName)))
+ const aa={officerName:parent.officerName||'Not entered',designation:parent.name,email:parent.email||'',mobile:parent.mobile||''}
+ const cpios=children.map(o=>({subjectCategory:'Division Head / CPIO',targetOfficeName:o.officeName,officerName:o.officerName||'Not entered',designation:'Division Head',email:o.email||'',mobile:o.mobile||''}))
+ return {aa:aa,cpios:cpios}
 }
 function authorityReportText(parentName){
  const a=authorityForOffice(parentName),parts=[]
- if(a.aa)parts.push('FAA: '+a.aa.officerName+' ('+a.aa.designation+')')
- if(a.cpios.length)parts.push(...a.cpios.map(c=>'CPIO'+(c.targetOfficeName?' · '+c.targetOfficeName:c.subjectCategory?' · '+c.subjectCategory:'')+': '+c.officerName+' ('+c.designation+')'))
+ if(a.aa)parts.push('FAA · '+(a.aa.designation||parentName)+': '+(a.aa.officerName||'Not entered'))
+ if(a.cpios.length)parts.push(...a.cpios.map(c=>'CPIO · '+(c.targetOfficeName||c.subjectCategory||'')+': '+(c.officerName||'Not entered')))
  return parts.join(' | ')
 }
 function reportDivisionLabel(parentName,divisionName){
