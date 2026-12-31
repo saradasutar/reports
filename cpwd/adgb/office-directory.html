@@ -143,7 +143,7 @@ async function loadAuthorities(){
  authorityState.officers=Array.isArray(r.officers)?r.officers:[];
  authorityState.offices=Array.isArray(r.offices)?r.offices:st.offices;
  const officerMap=Object.fromEntries(authorityState.officers.map(o=>[o.officerId,o]));
- authorityState.rows=(Array.isArray(r.assignments)?r.assignments:[]).map(a=>{
+ authorityState.rows=(Array.isArray(r.assignments)?r.assignments:[]).filter(a=>['FAA','CPIO'].includes(a.responsibilityType)).map(a=>{
   const o=officerMap[a.officerId]||{};
   let cat=a.subjectCategory||'COMMON',status=a.status||'ACTIVE';
   if(a.responsibilityType==='CPIO'&&cat!=='ADMIN'&&cat!=='TLQA'&&cat!=='DIVISION'&&!a.targetOfficeId)status='LEGACY';
