@@ -105,7 +105,7 @@ function directoryChildForName(parentId,name,includeInactive=false){
 function authorityForOffice(parentName){
  if(!sharedDirectory)return {aa:null,cpios:[]}
  const parent=directoryParentForName(parentName,true);if(!parent)return {aa:null,cpios:[]}
- const isAdg=String(parent.id||'').toUpperCase()==='HEAD_OFFICE'||/ADG\\s*\\(?B\\)?/i.test(String(parent.name||''))
+ const isAdg=String(parent.id||'').toUpperCase()==='HEAD_OFFICE'||/ADG\s*\(?B\)?/i.test(String(parent.name||''))
  if(isAdg){
   const active=(sharedDirectory.authorities||[]).filter(a=>a.parentOfficeId===parent.id&&a.status==='ACTIVE')
   return {aa:active.find(a=>a.authorityType==='AA'||a.authorityType==='FAA')||null,cpios:active.filter(a=>a.authorityType==='CPIO'&&['ADMIN','TLQA'].includes(String(a.subjectCategory||'').toUpperCase())).sort((a,b)=>String(a.subjectCategory).localeCompare(String(b.subjectCategory)))}
