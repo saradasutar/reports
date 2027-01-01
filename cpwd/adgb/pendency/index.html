@@ -205,7 +205,7 @@ function directoryCaseIssues(d){
  return issues
 }
 function portalHome(){
- $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a>'+$('tabs').innerHTML
+ $('tabs').innerHTML='<a style="color:#124a80;font-weight:700;padding:8px" href="../">← ADG(B) portal</a><a style="color:#124a80;font-weight:700;padding:8px" href="../performance.html">◷ Performance Check</a>'+$('tabs').innerHTML
 }
 function sameReport(a,b){
  const fields=d=>[d.cfg.name,d.cfg.units,d.cfg.limits,d.date,d.rows,d.verifiedOffices,d.verifiedCategories,noteTuples(d.rows,caseNoteMap(d)),d.officeNotes||[],noteModeFor(d),d.disposedCases||[]]
